@@ -189,7 +189,9 @@ stand in aprons; the bandit adventurers come bandana'd with hatchets. And
 nobody in Jericho dresses well: every coat and dress carries **sewn-on
 patch squares in a contrasting cloth**, and every hem is **tattered** — gaps
 in the last row of cloth that the poured outline reads as rags. The hero
-turns as you move (four facings, two-frame walk), townfolk bob as they
+turns as you move (four facings, two-frame walk — a **passing pose** with
+the feet together and a **wide stride**, the side step scissoring one foot
+ahead and one behind, with a 1px bounce on the stride), townfolk bob as they
 loiter, and the stranger is the same figure greying out with its head a
 touch off-true (his patches grey too). The abominations stay procedurally wrong on purpose —
 nothing in the deep should have a silhouette this honest.
@@ -255,7 +257,15 @@ up gets weighed anyway. The **law of the round: nothing is
 drawn on a building that does not depict a real object.** The old draw
 layer's artifacts — a floating smoke box over every roof corner, plank
 seams running through stone walls, purple bars hanging in mid-air, a black
-plaque nailed to nothing, a cross without a sign — are purged.
+plaque nailed to nothing, a cross without a sign — are purged. And the
+**rooflines are lawful ground now**: nothing stands on a building's roof —
+no freight crate, no cooking fire, no loitering idler (the door-picker no
+longer offers the roof side to fires or walkers, and the freight stream is
+filtered off every roof-edge tile after seeding, so every crate that ever
+stood legally stands exactly where it stood — only the thirty-nine that
+used to perch on the roofs are gone). **No letters hang above the buildings
+any more** — the name-plates, plaques and trade signs say the trade; the
+sky says nothing.
 
 **The delves wear the same law.** The seven landlords are **bodies now**,
 not glyphs nailed to a tile: each of the seven lineages has its own
@@ -847,6 +857,14 @@ carried for weeks suddenly keeps the reach it always promised.
   fiddle playing sparse, held notes in four breathing phrases over a
   descending lament bass - quiet under the rain, on while you are in the
   room, off when you leave, delve, or mute.
+- The **Pawnbroker buys used gear**: weapons and armor you swapped out of
+  your slots, at two-fifths of their pack value, priced per piece with the
+  wear named honestly. The Grave-Market still weighs loot; the pawn only
+  wants equipment.
+- **Sleep happens where you lay down** — waking no longer teleports you to
+  the middle of the house. And **climbing up in a delve puts you on the
+  upper floor's stairs down** — where the staircase actually comes out —
+  not on the far room's way up.
 - Aging: no time limits, but years pass as you train, delve, and rest;
   max HP declines past 40. Jericho keeps the receipts.
 - Inventory is slot-capped; the Deep Cellar upgrade adds 8 slots and lets

@@ -1542,3 +1542,117 @@ decross 35/35, combattrig 13/13, plaque probes ALL PASS, ragstrip OK,
 facerig 11/0, scalerig 14/0, firerig 15/0, gearrig 17/0, bossrig
 walk 14 + meet 8 + fight 17 + migrate 5 + shot 15 (all /0), torchrig
 20/0, musrig 10/0.
+
+## 39 - Lawful rooflines, a silent sky, and legs that walk
+
+**Ask.** "there should be no crates or fires on roof, can we remove also the
+annoying letters above buidlings, can we also get the player's sprite to
+have a leg moving animation when they walk?"
+
+**Audit.** The old engine put real weight on the roofs: `bldDoor` - the
+shared door-picker that places every cooking fire and every townfolk walk
+target - offered the ring row ABOVE each building (`[x, bl.y-1]`) as a
+candidate, and `computeProps` seeded its freight stream on the top ring row
+and the roof-edge side corners, which paint after the buildings and so land
+on the roof overhang. Rig-proven: the committed engine seeded **39 roofline
+crates**. And every building wore its name in bold letters above the roof.
+
+**Fix.**
+
+- `bldDoor` no longer offers the roof side: only the below row and the
+  flank tiles are candidates (with a comment where the loop used to push
+  them). The pick still spends its RNG, so the doors pick differently and
+  the fires move - they are wanted to move.
+- `computeProps` gained a post-stream filter: any prop on a top ring row or
+  a roof-edge side corner is dropped AFTER the seeded stream runs, so every
+  crate that ever stood legally stands exactly where the RNG put it - only
+  the roofline ones vanish. One fixed freight corner that seeded itself on
+  a tenement's roof corner was re-planted on the street.
+- The five cooking fires get a corner nudge: if the door-picker hands a
+  fire a roof-edge side corner, it steps down to the front step (or is
+  declined).
+- `drawBuilding`'s three label lines are gone. The plaques and trade signs
+  already say the trade; the sky says nothing.
+- The hero's walk frames became honest legs: A frames are a **passing
+  pose** (feet together), B frames a **wide stride** (dn/up feet apart,
+  side feet scissored); B keeps rows 0-12 shared by construction
+  (`slice(0,12)` + three leg rows) and sits one pixel higher - the 1px
+  bounce of a real step.
+
+**Verification (roundrig9.js, 15/15).** Engine-level: the old build seeds
+39 roofline crates, the new build zero; all five fires still placed and
+none on a roof side; the hero arts share body rows between frames, legs
+alternate, the stride reaches wider than the passing pose, the side stride
+scissors. Twin full-frame diff (committed HEAD vs patched, seeded
+identically, five camera stops, every 2nd pixel, tol 8): **not one building
+wall changed by a single pixel** outside the wanted regions - and the
+wanted regions were each proven before being excused:
+
+- street diffs where townfolk and crates legitimately moved;
+- the OLD fires' glow discs (`glow(r=20,a=0.13)` paints every surface near
+  a fire - the old fire's light on a wall moves with the fire);
+- the NEW fires' glow discs, same law;
+- the removed labels' glyph box - which exposed a RIG LESSON: node-canvas
+  falls back to a ~2x font for `bold 9px 'Courier New',monospace`
+  (measureText says 10.2px/char against the browser's 5.4), so in the rig
+  the old labels reach ~20px tall and poke below the eave band into the
+  wall zone; in a browser they never would. The mask is measured, not
+  guessed, and the lesson is recorded.
+
+Two classifier corrections were needed before the diff read true (both rig
+bugs, both proven, neither engine damage): the drawn building is not its
+tile rect (the roof band spans sy-2..sy+10 with an eave overhang past the
+tile edge, and ring-tile sprites spill ~3px into the walls), and townfolk
+on the door row are ~18px tall and reach that far up the wall. Letters
+probe: the band above the tavern held 3470 bright label pixels in the old
+engine, 0 in the new. VLM gestalt on the finished town: no letters, no
+crates or fires on roofs, buildings read cleanly, no glitches; the sprite
+strip reads passing/stride/stride with a clean outline.
+
+**Battery on the same build.** smoke 16/0, bumprig 6/6, combattrig 13/13,
+plaque probes ALL PASS, ragstrip OK, facerig 11/0, scalerig 14/0, firerig
+15/0, gearrig 17/0, torchrig 20/0, musrig 10/0, bossrig walk 14 + meet 8 +
+fight 17 + migrate 5 + shot 15 (all /0). decross keeps its 27 cross
+assertions but its whole-sweep stray counts now count this round's wanted
+changes (labels, crates, fires, legs) - superseded for this round by
+roundrig9, which is the same sweep with the wanted regions proven and
+excused by name.
+
+## 40 - The pawn buys back, sleep keeps your spot, stairs land where stairs land
+
+**Ask.** "Pawnshop should be able to buy your used equipment for cheap";
+later, "when you buy house and you sleep in bed you should not teleport to
+the middle of the room, also when you go back up you should not appear on
+stairs up but on stairs down on the upper delve level".
+
+**Fix.**
+
+- `pawnSellMenu`: the Pawnbroker's counter now offers "Sell used gear (he
+  pays for wear)" - it lists exactly the weapons and armor riding in your
+  pack (the pieces you swapped out of your slots; loot is the Grave-Market's
+  trade and stays theirs), each at **two-fifths of its pack value**
+  (`max(1, round(v*0.4))`), with its honest item description under it.
+  Selling pays, coins cascade, the piece leaves the pack, the counter
+  reopens for the next piece, and the sale is saved. An empty counter says
+  so without lying.
+- `openHome` preserves the sleeper's position across its rebuild: waking
+  finds you where you lay down, not at the house's middle (a kept spot that
+  has somehow turned solid falls back to the old center).
+- `useStair` climbing up now walks the upper floor's grid for the `>` tile
+  and lands you there - the staircase's own mouth on the floor above -
+  falling back to the old first-room center only if a floor somehow has no
+  down-stairs.
+
+**Verification (pawnrig.js, 31/31).** The pawn menu offers the sell; the
+pawn does not buy loot; the offer names the wear; the counter lists a 45g
+weapon at 18g and a 25g jerkin at 10g and no ring; each listing carries the
+item's story; selling credits 18g (5 to 23), removes the shard, reopens the
+counter, and the save carries gold 23 with no shard; the jerkin sells too
+(33g); the empty counter says so. The bed talks; sleep is offered; you wake
+where you lay down; still home; stamina full. Descend to floor 1, climb
+back: you arrive on floor 0's stairs DOWN, never on its stairs up - with a
+fight-skip retry because whatever lives up here does not get to eat the z
+press (a landlord's meeting opened mid-climb; the rig declines it and asks
+the stairs again).
+
+**Battery.** The §39 battery, plus pawnrig 31/31 - same build.

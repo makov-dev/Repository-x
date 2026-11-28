@@ -441,7 +441,7 @@ function resList(){ return BUILDINGS.filter(b=>b.res); }
 function workList(){ return BUILDINGS.filter(b=>b.work); }
 function bldDoor(bl){
   const cands=[];
-  for (let x=bl.x;x<bl.x+bl.w;x++){ cands.push([x,bl.y+bl.h]); cands.push([x,bl.y-1]); }
+  for (let x=bl.x;x<bl.x+bl.w;x++){ cands.push([x,bl.y+bl.h]); } /* the roof side is never a door: a fire or an idler there draws on the roof */
   for (let y=bl.y;y<bl.y+bl.h;y++){ cands.push([bl.x-1,y]); cands.push([bl.x+bl.w,y]); }
   const okc=cands.filter(c=>c[0]>=1&&c[1]>=1&&c[0]<CW-1&&c[1]<CH-1&&!citySolid(c[0],c[1]));
   return okc.length? okc[irnd(okc.length)] : null;
@@ -1261,6 +1261,8 @@ function openFacility(b){
                  names? "At the benches today: "+names+"." : "The benches are empty. Odd hour, or late debts."]); } }];
         if (WORK_JOBS[b.id] && game.player.stam>=35)
           opts.unshift({ t:"Take a shift (2 weeks, stamina -35)", d:WORK_JOBS[b.id].hint, fn:()=>workShift(b.id) });
+        if (b.id==="pawn")
+          opts.push({ t:"Sell used gear (he pays for wear)", d:"Weapons and armor you swapped out, priced the way he prices everything: downward.", fn:pawnSellMenu });
         if (b.id==="pawn" && LORE_KINGDOM.some(r=>r.src==="market" && !hasRumor(r.id)))
           opts.push({ t:"Ask about the crown's business", fn:()=>{
               const r=pick(LORE_KINGDOM.filter(x=>x.src==="market" && !hasRumor(x.id)));
@@ -1318,6 +1320,24 @@ function openMarket(){
     ...(game.player.stam>=35? [{ t:"Porter freight for the staggers (2 weeks, stamina -35)", d:WORK_JOBS.market.hint, fn:()=>workShift("market") }]:[]),
     { t:"Leave", fn:()=>{} }
   ]);
+}
+/* the pawn-counter buys used gear back, cheap: what you swapped out is worth
+   something to somebody, just not to him. Two-fifths of its pack value. */
+function pawnSellMenu(){
+  const p=game.player;
+  const gear=p.inv.filter(i=>i.kind==="weapon"||i.kind==="armor");
+  const opts=gear.map(i=>{
+    const val=Math.max(1,Math.round(i.v*(i.qty||1)*0.4));
+    return { t:i.n+(i.qty>1? " x"+i.qty:"")+" - "+fmt(val)+"g",
+      d:itemDesc(i),
+      fn:()=>{ p.gold+=val; p.inv.splice(p.inv.indexOf(i),1);
+        coinCascade(2); addFloat("+"+fmt(val), PAL.coin, W/2, 92); sfx("coin");
+        checkTitles(); saveGame();
+        say(["Feen turns it over once, finds every flaw, and pays "+fmt(val)+". \"Wear,\" he says, \"is honesty.\""], ()=>pawnSellMenu()); } };
+  });
+  if (!opts.length) opts.push({ t:"Nothing used to sell. He eyes your boots anyway.", fn:()=>{} });
+  opts.push({ t:"Back", fn:()=>{} });
+  showMenu("PAWN COUNTER - USED GEAR, PRICED ACCORDINGLY", opts);
 }
 function lootValue(){ let s=0; for (const it of game.player.inv) if (it.kind==="loot") s+=it.v*it.qty; return s; }
 function sellMenu(){
@@ -1977,7 +1997,9 @@ function homeApproach(tx,ty){
 function openHome(quiet){
   const p=game.player;
   if (!p.house){ say(["Wrecked rooms behind a rotted door. Yours someday, maybe. If you live and pay."]); return; }
+  const keep=game.home? [game.home.px,game.home.py] : null; /* waking up where you lay down */
   game.home=buildHome();
+  if (keep && !homeSolid(keep[0],keep[1])){ game.home.px=keep[0]; game.home.py=keep[1]; }
   game.state="home";
   if (quiet) return;
   const lines=["Home. The floor slants, the roof holds, the dead stay outside.",
@@ -4933,10 +4955,10 @@ const HERO_DN_A=[
 "..cclggccc..",
 "..cCcccCk...",
 "..cCcc.cL...",
-"...pp..pp...",
-"...pp..pp...",
-"...bb..bb..."];
-const HERO_DN_B=HERO_DN_A.slice(0,12).concat(["..pp...pp...","..pp...pp...",".bb.....bb.."]);
+"....pp.pp...",
+"....pp.pp...",
+"....bb.bb..."];
+const HERO_DN_B=HERO_DN_A.slice(0,12).concat(["..pp...pp...","..pp...pp...",".bb.....bb.."]); /* stride */
 const HERO_UP_A=[
 "....mmmm....",
 "...mMMMMm...",
@@ -4951,10 +4973,10 @@ const HERO_UP_A=[
 "..QPPPPPPQ..",
 "..QPPPPPPQ..",
 "..QpPPPPpQ..",
-"...pp..pp...",
-"...pp..pp...",
-"...bb..bb..."];
-const HERO_UP_B=HERO_UP_A.slice(0,12).concat(["..pp...pp...","..pp...pp...",".bb.....bb.."]);
+"....pp.pp...",
+"....pp.pp...",
+"....bb.bb..."];
+const HERO_UP_B=HERO_UP_A.slice(0,12).concat(["..pp...pp...","..pp...pp...",".bb.....bb.."]); /* stride */
 const HERO_SIDE_A=[
 "....mmmm....",
 "....mMMMm...",
@@ -4969,10 +4991,10 @@ const HERO_SIDE_A=[
 "..Qcggccc...",
 "..QPcccCk...",
 "..QPcc.cL...",
-"...pp.pp....",
-"...pp.pp....",
-"...bb.bb...."];
-const HERO_SIDE_B=HERO_SIDE_A.slice(0,12).concat(["..pp.pp.....",".pp...pp....",".bb...bb...."]);
+"....pp......",
+"....pp......",
+"....bb......"];
+const HERO_SIDE_B=HERO_SIDE_A.slice(0,12).concat(["..pp..pp....","..pp..pp....","..bb..bb...."]); /* scissor stride */
 const HERO_SET={ dn:[HERO_DN_A,HERO_DN_B], up:[HERO_UP_A,HERO_UP_B], sd:[HERO_SIDE_A,HERO_SIDE_B] };
 const HERO_MAP={ H:"#b98a6f", h:"#96684f", e:"#1d141c", k:"#1d141c",
   f:"#3d3028", F:"#57483a", c:"#6b4530", C:"#4d3222", l:"#835c40", s:"#8a6f4e",
@@ -5349,7 +5371,11 @@ function computeCityProps(){
   for (const id of ["tavern","market","guild","wash","tallow"]){
     const bl=BUILDINGS.find(b2=>b2.id===id);
     if (!bl) continue;
-    const dpos=bldDoor(bl);
+    let dpos=bldDoor(bl);
+    if (dpos && (dpos[0]===bl.x-1||dpos[0]===bl.x+bl.w) && (dpos[1]===bl.y||dpos[1]===bl.y+1)){
+      const alt=[dpos[0], bl.y+bl.h]; /* off the roof-edge corner, onto the front step */
+      dpos = !citySolid(alt[0],alt[1]) ? alt : null;
+    }
     if (dpos) FIRE_SPOTS.push([dpos[0],dpos[1], (id==="tavern"||id==="market")?1:0]);
   }
 }
@@ -5475,9 +5501,6 @@ function drawBuilding(bl, sx, sy){
   /* no painted ground shadow: the stone footing reads as the base; a soft
      ellipse pooled in front of every house read as a stain */
   const rnd=mulberry(bl.x*131+bl.y*17);
-  ctx.font="bold 9px 'Courier New',monospace"; ctx.textBaseline="top";
-  const tw=ctx.measureText(bl.label).width;
-  txt(bl.label, sx+w/2-tw/2, sy-10, "#efe7d4");
   if (bl.gate){ drawGatehouse(sx,sy,w,h); return; }
   /* ---- walls: warm roughcast between dark timber posts, on a stone footing ---- */
   const wash=["#8a7a5e","#94856a","#877566","#7e7a66","#8f7f62","#82705c"][(bl.x*7+bl.y*3)%6];
@@ -5668,8 +5691,20 @@ function computeProps(){
       else if (r<0.215){ PROPS.push({x:sp[0],y:sp[1],k:2,v:(rp()*2|0)}); used.add(sp[0]+","+sp[1]); }
     }
   }
+  /* nothing stands on a roofline: the ring rows that touch the roof overhang
+     (the top row, and the roof-edge corners of the side columns) drew their
+     crates over the eave - drop them after the fact so the seeded stream
+     stays identical for every crate that remains */
+  PROPS=PROPS.filter(pr=>{
+    for (const bl of BUILDINGS){
+      if (bl.home && !game.player.house) continue;
+      if (pr.y===bl.y-1 && pr.x>=bl.x-1 && pr.x<=bl.x+bl.w) return false;
+      if ((pr.x===bl.x-1||pr.x===bl.x+bl.w) && (pr.y===bl.y||pr.y===bl.y+1)) return false;
+    }
+    return true;
+  });
   /* deliberate freight corners: a load waiting by the Grave-Market, drift by the Pawnbroker */
-  const fix=[[33,8,1],[34,8,0],[34,7,1],[48,35,2],[55,30,1],[9,23,0]];
+  const fix=[[33,8,1],[34,8,0],[34,7,1],[48,35,2],[55,30,1],[9,26,0]];
   for (const fp of fix){
     if (cityGrid[fp[1]]&&cityGrid[fp[1]][fp[0]]==="."&&!used.has(fp[0]+","+fp[1]) && !LAMPS.some(lp=>lp[0]===fp[0]&&lp[1]===fp[1]) && !(FIRE_SPOTS||[]).some(fs=>fs[0]===fp[0]&&fs[1]===fp[1])) PROPS.push({x:fp[0],y:fp[1],k:fp[2],v:(fp[0]+fp[1])%2});
   }
@@ -6645,7 +6680,12 @@ function useStair(){
     }
     d.floorIx--;
     const fr=curFloor();
-    d.px=fr.rooms[0].cx; d.py=fr.rooms[0].cy;
+    /* you come out where the staircase comes out: on the upper floor's stairs
+       down, not wherever the first room keeps its way up */
+    let upSpot=null;
+    for (let y=0;y<fr.h&&!upSpot;y++) for (let x=0;x<fr.w;x++) if (fr.grid[y][x]===">"){ upSpot=[x,y]; break; }
+    if (upSpot){ d.px=upSpot[0]; d.py=upSpot[1]; }
+    else { d.px=fr.rooms[0].cx; d.py=fr.rooms[0].cy; }
     markSeen();
     say(["You climb back up. The air is one level less ancient."]);
     saveGame();
