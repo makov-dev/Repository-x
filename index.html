@@ -888,7 +888,8 @@ function newGame(){
       spouse:null, partner:null, tryChild:0, child:null,
       kills:0, delves:0, deep:0,
       titles:[], killsByKind:{}, bestiary:{}, maneuvers:[],
-      streak:0, gambleWins:0, lastAction:null
+      streak:0, gambleWins:0, lastAction:null,
+      statUse:{str:0,agi:0,wit:0,wll:0}
     },
     base:{ px:20, py:15 },
     dungeon:null,
@@ -1068,6 +1069,7 @@ function loadGame(){
       if (typeof Pl.streak!=="number") Pl.streak=0;
       if (typeof Pl.gambleWins!=="number") Pl.gambleWins=0;
       if (typeof Pl.lastAction!=="string") Pl.lastAction=null;
+      if (!Pl.statUse) Pl.statUse={str:0,agi:0,wit:0,wll:0};
       if (typeof Pl.gatekeeper!=="boolean") Pl.gatekeeper=false;
       if (!Pl.mail) Pl.mail=null;
       normGear();
@@ -2762,11 +2764,11 @@ function obstacleEvent(ev){
     showText(["A seam of collapsed roofing. Slabs the size of doors, packed like teeth."], ()=>{
       showMenu("RUBBLE", [
         { t:"Force it (Strength)", fn:()=>{
-            if (check("str",9)){ ev.done=true; say(["You brace, heave, and lose a layer of skin. The way opens."]); }
+            if (check("str",9)){ ev.done=true; say(["You brace, heave, and lose a layer of skin. The way opens."].concat(growLines())); }
             else hurt(2,"A slab answers with interest. You bleed. The rubble keeps its shape.");
             saveGame(); } },
         { t:"Wiggle through (Agility)", fn:()=>{
-            if (check("agi",9)){ ev.done=true; say(["You fold yourself through a gap a cat would refuse."]); }
+            if (check("agi",9)){ ev.done=true; say(["You fold yourself through a gap a cat would refuse."].concat(growLines())); }
             else hurt(2,"You squeeze through, minus some meat. The gap does not widen.");
             saveGame(); } },
         { t:"Leave it be", fn:()=>{ stepBack(); } }
@@ -2776,13 +2778,13 @@ function obstacleEvent(ev){
     showText(["The floor bristles with rusted spikes - grown, not placed. Someone's old blood browns the tips."], ()=>{
       showMenu("SPIKES", [
         { t:"Cross carefully (Agility)", fn:()=>{
-            if (check("agi",10)){ ev.done=true; say(["You pick a line between the teeth. Across."]); }
+            if (check("agi",10)){ ev.done=true; say(["You pick a line between the teeth. Across."].concat(growLines())); }
             else hurt(4,"A spike finds the meat of your calf. The teeth stay hungry.");
             saveGame(); } },
         { t:"Hunt for a release lever (Wits)", fn:()=>{
             if (check("wit",9)){ ev.done=true;
               say(["Behind a figured boss of stone: a sabotage lever, thrown by some earlier debtor of the dark.",
-                   "The teeth sink into the floor and stay sunk. This way is yours now."]); }
+                   "The teeth sink into the floor and stay sunk. This way is yours now."].concat(growLines())); }
             else say(["You spend the light and the minutes. Nothing but stone that has outlived its masons."]);
             saveGame(); } },
         ...(countItem("Rope & Hook")? [{ t:"Use Rope & Hook", fn:()=>{ ev.done=true;
@@ -2796,7 +2798,7 @@ function obstacleEvent(ev){
     showText(["A pocket of air that hates you: sweet, wet, wrong. Your eyes stream. Your knees disagree with standing."], ()=>{
       showMenu("FOUL AIR", [
         { t:"Hold your breath and press on (Will)", fn:()=>{
-            if (check("wll",10)){ ev.done=true; say(["You refuse the air's opinion. Through."]); }
+            if (check("wll",10)){ ev.done=true; say(["You refuse the air's opinion. Through."].concat(growLines())); }
             else { hurt(3,"Your lungs will remember this for days. The pocket does not empty for you."); drainStam(20); }
             saveGame(); } },
         ...(countItem("Antitoxin")? [{ t:"Drink Antitoxin", fn:()=>{ ev.done=true;
@@ -2810,13 +2812,13 @@ function obstacleEvent(ev){
     showText(["A seam of pale dust crosses the passage, dead straight. Nothing natural lays a line that honest."], ()=>{
       showMenu("SUSPICIOUS FLOOR", [
         { t:"Read the floor (Wits)", fn:()=>{
-            if (check("wit",9)){ ev.done=true; say(["A weighed slab under a hair-trigger. You find the two honest stones and cross without leaving a rumor."]); }
+            if (check("wit",9)){ ev.done=true; say(["A weighed slab under a hair-trigger. You find the two honest stones and cross without leaving a rumor."].concat(growLines())); }
             else hurt(3,"The plate sighs under your heel. Above the arch, something old lets go of a spring. The floor is no quieter for it.");
             saveGame(); } },
         { t:"Hunt the lever and pry it over (Strength)", fn:()=>{
             if (check("str",9)){ ev.done=true;
               say(["Under a shelf of settled dust: the maintenance lever, and the wrench marks of the hand that left it underground.",
-                   "You lean your weight into it. Somewhere, a spring gives up its ambition. The plate is furniture now."]); }
+                   "You lean your weight into it. Somewhere, a spring gives up its ambition. The plate is furniture now."].concat(growLines())); }
             else { hurt(1,"The lever locks; the mechanism notices the interest. A dart, old but willing, finds your forearm."); }
             saveGame(); } },
         ...(countItem("Rope & Hook")? [{ t:"Use Rope & Hook", fn:()=>{ ev.done=true;
@@ -2834,14 +2836,14 @@ function obstacleEvent(ev){
             say(["Anchor, swing, land, breathe."]);
             saveGame(); } }]:[]),
         { t:"Jump (Agility)", fn:()=>{ ev.done=true;
-            if (check("agi",11)) say(["You fly like a frightened, beautiful idiot. Across."]);
+            if (check("agi",11)){ say(["You fly like a frightened, beautiful idiot. Across."].concat(growLines())); }
             else hurt(8,"You hit the far lip badly. The wind laughs in a mammal way.");
             saveGame(); } },
         ...(countItem("Rope & Hook")? [{ t:"Climb down into it (Rope & Hook)", fn:()=>{ ev.done=true;
             useFromInv("Rope & Hook",1);
             chasmGo(["You feed the line out and go down the way the water would.","The hole was never decoration. One floor of the dark hands you to the next."]); } }]:[]),
         { t:"Lower yourself down and take the drop (Strength)", fn:()=>{ ev.done=true;
-            if (check("str",10)) chasmGo(["You lower yourself, drop, and land in a crouch you will brag about later."]);
+            if (check("str",10)){ chasmGo(["You lower yourself, drop, and land in a crouch you will brag about later."].concat(growLines())); }
             else { hurt(5,"The drop is honest about its height. You pay in blood and arrive below.");
                    chasmGo(["Bruised, one floor down, and still walking."]); } } },
         { t:"Back off", fn:()=>{ stepBack(); } }
@@ -3285,8 +3287,45 @@ function bossEvent(ev){
 }
 
 /* ----- checks, wounds, death ----- */
+/* ----- the body learns by doing: every check, swing, guard and run is a
+   use, and the dark sometimes pays a life back along the line it leans on */
+const STAT_NAMES={str:"Strength",agi:"Agility",wit:"Wits",wll:"Will"};
+function useStat(s){
+  const p=game.player;
+  if (!p.statUse) p.statUse={str:0,agi:0,wit:0,wll:0};
+  p.statUse[s]=(p.statUse[s]||0)+1;
+}
+function leadStat(){
+  const u=game.player.statUse||{str:0,agi:0,wit:0,wll:0};
+  let best="str";
+  for (const k of ["agi","wit","wll"]) if ((u[k]||0)>(u[best]||0)) best=k;
+  return best;
+}
+/* after a kill or a cleared obstacle: 1-in-10 the most-used stat grows */
+function statGainLine(){
+  const p=game.player;
+  if (!p.statUse) p.statUse={str:0,agi:0,wit:0,wll:0};
+  if (Math.random()>=0.10) return null;
+  const s=leadStat();
+  p[s]++;
+  const line=pick([
+    "Something in you remembers the work and keeps the shape of it. "+STAT_NAMES[s]+" grows.",
+    "The dark teaches by use, and tonight it taught. "+STAT_NAMES[s]+" grows.",
+    "You are a little more the thing you keep practicing. "+STAT_NAMES[s]+" grows."
+  ]);
+  addFloat(STAT_NAMES[s].toUpperCase()+" +1", PAL.coin, W/2, 60);
+  sfx("loot");
+  return line+" ("+STAT_NAMES[s]+" is now "+p[s]+")";
+}
+/* for say()/chasmGo() call sites: [] or [line], so the growth rides in the
+   same text box instead of replacing the obstacle's own words */
+function growLines(){
+  const gl=statGainLine();
+  return gl? [gl] : [];
+}
 function check(stat, dc){
   const p=game.player;
+  useStat(stat);
   return d10()+p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)>=dc;
 }
 function hurt(n, msg){
@@ -3454,6 +3493,7 @@ function combatPlayerAction(a){
   game.player.lastAction=a;
   if (a==="guard"){
     c.guard=true;
+    useStat("wll");
     clog("You set yourself behind steel and fear.");
     combatEnemyTurn();
     return;
@@ -3478,6 +3518,8 @@ function combatPlayerAction(a){
     combatEnemyTurn();
     return;
   }
+  if (a==="strike"||a==="heavy") useStat("str");
+  if (a==="flee") useStat("agi");
   armDice("atk", a);
   c.dice.onDone=(v1,v2)=>resolvePlayerAction(a,v1,v2);
 }
@@ -3627,6 +3669,7 @@ function winCombat(){
   const c=game.combat, p=game.player;
   if (c.settled) return; c.settled=true;
   p.kills++;
+  { const gl=statGainLine(); if (gl) clog(gl); }
   const bk=p.bestiary[c.e.n]; if (bk) bk.killed=true;
   if (!c.e.human){
     p.killsByKind[c.e.n]=(p.killsByKind[c.e.n]||0)+1;

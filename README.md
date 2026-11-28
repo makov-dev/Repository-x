@@ -339,6 +339,16 @@ The Iron Shard and the Balanced Hand Axe stay honest, opinionless iron.
 Old saves keep their gear: properties attach by name on load, and a spear
 carried for weeks suddenly keeps the reach it always promised.
 
+**The body learns by doing.** Every stat check attempted, every swing, every
+guard set and every run for the exit is a *use* — Jericho keeps the ledger of
+which of your four stats you have been leaning on. Defeat a monster, or force
+your way through rubble, spikes, foul air, a pressure plate or a chasm, and
+there is a **1-in-10 chance the dark pays a life back along that line**: the
+stat you have used the most grows by one, named in the text ("Wits grows")
+and stamped on the screen. Brawlers thicken; trap-readers sharpen; the ones
+who keep their nerve against the foul air find more of it. Old saves wake
+with an empty ledger and start their own.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

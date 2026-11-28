@@ -1779,3 +1779,45 @@ render fuzz (bandvis Part 1) covers the crash-safety visrig2 was sweeping
 for. The static event audit reaches 20 check sites across the 78 menus
 (variable-built option arrays that no builder name reaches are outside a
 static audit's sight); the round adds no new menus.
+
+## 42 - The body learns by doing (growth by use)
+
+Request: "if you defeat a monster or manage to get through an obstacle a 10%
+chance of increasing a stat depending on what is being used the most."
+
+- **The ledger.** Every player now carries `statUse = {str,agi,wit,wll}`,
+  seeded in `newGame`, migrated into old saves on `loadGame` (empty ledger,
+  starts its own record). A *use* is counted, not a success:
+  - every `check(stat, dc)` attempt counts, pass or fail - trying is using;
+  - every Strike and Cut Deep is a Strength use (swinging steel is strength);
+  - Guard is a Will use (holding your nerve); Flee is an Agility use.
+  Riddles and lever-hunts therefore pull the ledger toward Wits; foul air
+  and holds pull toward Will; brawling pulls toward Strength.
+- **The pay-off.** On a kill (`winCombat`) and on every obstacle success
+  (rubble str/agi, spikes agi/wit-lever, foul air wll, plate wit/str-lever,
+  chasm jump agi, chasm lower str), a **1-in-10 roll** grows the *lead* stat
+  - the one with the highest count, ties falling to the earlier stat - by
+  one, with a float stamp (`AGILITY +1`), a sound, and a named line. The
+  line rides **inside the same `say()`/`chasmGo()` call as the obstacle's
+  own words** (a `growLines()` concat), so no text replaces another; in
+  combat it goes to the fight log. Item-only routes (Rope & Hook, Antitoxin)
+  pay no growth - no stat was used.
+- **Evidence (growrig, 29/29):** ledger seeded and migrated; passing and
+  failing checks both count; `leadStat` strict-max with tie fallback; the
+  10% gate fires under it and never over it; the gain lands on the lead
+  stat with a named line; rubble/spikes/gas success boxes carry the growth
+  line inside the obstacle's own text (and a dry roll carries none); a real
+  dice-driven kill counts the swing as a Strength use and logs its growth;
+  guard counts Will; flee counts Agility; 400 forced rolls leave the ledger
+  shaped and bounded.
+- **No rendering changed.** A twin-engine seeded sweep
+  (`growdiff`, 5/5) proves zero diff pixels at five town stops between the
+  committed HEAD and the patched build. decross Part 1 (stray-pixel sweep)
+  also passes clean; its Part 2 now reports 4 stale failures *by design* -
+  it asserts the decross round's own cross-removal diffs, which legitimately
+  no longer exist between adjacent commits.
+- **Battery:** bandrig 41/41, bandvis 12/12, bossrig walk 15 / cage 2 /
+  meet 9 / flee 2 / kill 2 (all 0 fail), bumprig 6/6, combattrig 13/13,
+  gearrig 17/17, musrig 10/10, pawnrig 31/31, roundrig9 15/15, torchrig
+  21/21, smoke 16/16, facerig 11/11, eventaudit 78 menus / 0 violations
+  (the round adds no new menus), growrig 29/29, growdiff 5/5.
