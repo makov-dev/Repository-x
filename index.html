@@ -255,16 +255,15 @@ const PAL = {
 
 /* ---------------- data: world ---------------- */
 const OPENINGS = [
-  { name:"The Weeping Cessgate", tier:1, desc:"Storm-drains beneath the tannery quarter. Things grow fat in the dark water.", tint:[80,120,105] },
-  { name:"Ossuary of the Gilded Ward", tier:2, desc:"An old burial district the city built over. The gold stayed with the dead.", tint:[150,120,70] },
-  { name:"The Cathedral Under Roots", tier:3, desc:"A temple older than Jericho. The roots drink something that is not water.", tint:[110,85,150] }
+  { name:"The Opening Beneath Jericho", tier:1, depth100:true,
+    desc:"The one crack under the city, a hundred floors deep. Every five floors the world down there changes its mind about what it is: it starts as clean streets lined with the rooms of a normal town, and it ends where it ends." }
 ];
 
 const SECRET_OPENINGS=[
-  { name:"The Maw Behind Plaster", tier:2, desc:"Between two ruined tenements the plaster hangs like skin over a mouth. It was always there. Now it is a door.", tint:[150,95,80] },
-  { name:"The Debt Vaults", tier:3, desc:"A counting-house went down whole - ledgers, debtors, and all. The interest has never stopped compounding.", tint:[120,105,150] },
-  { name:"The Ninth Seam", tier:3, desc:"Where the ninth seam opens, the city's arithmetic ends. The Holy Gate sings it wrong on purpose.", tint:[95,110,140] },
-  { name:"The Barrow Cellars", tier:2, desc:"Under the city, under the house: the first Jericho buried its patience here. The dead did not stay done.", tint:[105,120,105], undead:true }
+  { name:"The Maw Behind Plaster", tier:2, entry:26, desc:"Between two ruined tenements the plaster hangs like skin over a mouth. It was always there. Now it is a door.", tint:[150,95,80] },
+  { name:"The Debt Vaults", tier:3, entry:51, desc:"A counting-house went down whole - ledgers, debtors, and all. The interest has never stopped compounding.", tint:[120,105,150] },
+  { name:"The Ninth Seam", tier:3, entry:76, desc:"Where the ninth seam opens, the city's arithmetic ends. The Holy Gate sings it wrong on purpose.", tint:[95,110,140] },
+  { name:"The Barrow Cellars", tier:2, entry:26, desc:"Under the city, under the house: the first Jericho buried its patience here. The dead did not stay done.", tint:[105,120,105], undead:true }
 ];
 const SEC_BY_NAME=n=>SECRET_OPENINGS.find(o=>o.name===n);
 
@@ -1072,6 +1071,19 @@ function loadGame(){
       if (typeof Pl.gatekeeper!=="boolean") Pl.gatekeeper=false;
       if (!Pl.mail) Pl.mail=null;
       normGear();
+      if (game.dungeon && game.dungeon.floors){
+        /* the one opening keeps a hundred stamped floors. Old saves carry no
+           stamp: the floor you stand on keeps the save's own depth and the
+           rest hang relative to it (floors re-generate on re-descent, so the
+           here-and-now is the truth worth keeping). */
+        const dd=game.dungeon;
+        dd.floors.forEach((fl,i)=>{
+          if (fl && fl.depth==null) fl.depth=Math.max(1,
+            (typeof dd.depth==="number" && i<=dd.floorIx)? dd.depth-(dd.floorIx-i) : i+1);
+        });
+        const cf=dd.floors[dd.floorIx];
+        if (cf){ dd.depth=cf.depth; dd.tierNow=tierForDepth(cf.depth); }
+      }
       if (!Array.isArray(game.flags.sentinels)){ try{ const cm=JSON.parse(localStorage.getItem("openings_cosmos")||"{}"); game.flags.sentinels=Array.isArray(cm.sentinels)? cm.sentinels.slice(0,3):[]; }catch(e){ game.flags.sentinels=[]; } }
       if (typeof game.flags.cosmosClosed!=="boolean"){ try{ game.flags.cosmosClosed=!!(JSON.parse(localStorage.getItem("openings_cosmos")||"{}").closed); }catch(e){ game.flags.cosmosClosed=false; } }
       if (game.state==="base" && citySolid(game.base.px,game.base.py)){ /* old saves may stand inside what is now solid (yard, gate doors) - step out to the nearest open cobble */
@@ -2358,7 +2370,9 @@ function openGate(){
   say(intro, ()=>{
     const known=OPENINGS.concat((game.flags.secrets||[]).map(SEC_BY_NAME).filter(Boolean));
     const opts=known.map(o=>({
-      t:o.name+"  (danger "+"|".repeat(o.tier)+")",
+      t:o.name+(o.depth100? "  (one opening - a hundred floors)":
+               o.entry? "  (deep entrance - it starts at floor "+o.entry+")":
+               "  (danger "+"|".repeat(o.tier)+")"),
       d:o.desc,
       fn:()=>launchDelve(o)
     }));
@@ -2379,14 +2393,18 @@ function openGate(){
    ============================================================ */
 function launchDelve(opening){
   if (typeof opening==="number") opening=OPENINGS[opening];
-  const d={ opening:opening, depth:1, floors:[], px:0, py:0, steps:0 };
+  const d={ opening:opening, depth:opening.entry||1, floors:[], px:0, py:0, steps:0 };
+  game.player.deep=Math.max(game.player.deep||0, d.depth);
   game.dungeon=d;
   game.state="dungeon";
   game.player.delves++;
   game.player.echoUsed=false;
   game.player.pantryUsed=false; game.player.washUsed=false; game.player.scrubbed=false;
   genFloor(d);
-  say(["You descend into "+opening.name+".",
+  say(opening.entry?
+      ["You take the chalked door. It saves you the first "+(opening.entry-1)+" floors of the hundred.",
+       "It does not save you anything else."] :
+      ["You descend into "+opening.name+".",
        "The city noise dies in about nine steps. Something else starts."]);
 }
 function genFloor(d){
@@ -2419,7 +2437,7 @@ function genFloor(d){
     while (x!==b.cx){ carve(x,y); x+=Math.sign(b.cx-x); }
     while (y!==b.cy){ carve(x,y); y+=Math.sign(b.cy-y); }
   }
-  const floor={ w:w,h:h,grid:grid,rooms:rooms, seen:new Set(), events:[], visitedRooms:new Set() };
+  const floor={ w:w,h:h,grid:grid,rooms:rooms, seen:new Set(), events:[], visitedRooms:new Set(), depth:d.depth };
   const evs=floor.events;
   const start=rooms[0];
   floor.grid[start.cy][start.cx]="<";
@@ -2435,7 +2453,7 @@ function genFloor(d){
   shuffle(freeTiles, rg);
   let fi=0;
   const nextFree=()=>freeTiles[fi++];
-  const tierNow=clamp(d.opening.tier+(d.depth-1),1,3);
+  const tierNow=tierForDepth(d.depth);   /* the deep pools its horrors by band, not by opening */
   const nLoot=3+irnd(3)+Math.min(3,Math.floor((d.depth-1)/3));
   for (let i=0;i<nLoot;i++){ const t=nextFree(); if(!t) break;
     evs.push({x:t[0],y:t[1],type:"loot",items:rollLoot(tierNow,1+irnd(2))}); }
@@ -2515,13 +2533,20 @@ function genFloor(d){
     placed.push(t);
     evs.push({x:t[0],y:t[1],type:"obstacle", kind:pick(trapKinds)});
   }
-  /* ----- the floor's one landlord ----- */
-  if (rooms.length>2){
+  /* ----- the floor's one landlord: every fifth floor keeps one, guaranteed ----- */
+  const wantBoss=(d.depth%5)===0 && d.depth<=DEPTH100;
+  if (rooms.length>2 && wantBoss){
     let bt=null, btR=null;
     for (let i=freeTiles.length-2;i>=fi && !bt;i--){
       const t=freeTiles[i];
       const inR=rooms.find(r=>t[0]>=r.x&&t[0]<r.x+r.w&&t[1]>=r.y&&t[1]<r.y+r.h);
       if (inR && inR!==start && inR!==far){ bt=t; btR=inR; }
+    }
+    if (!bt){ /* a boss floor always finds a room: fall back into the far room, off its stair tile */
+      btR=far;
+      for (let y=far.y;y<far.y+far.h && !bt;y++) for (let x=far.x;x<far.x+far.w && !bt;x++){
+        if (grid[y][x]==="." && !(x===far.cx&&y===far.cy)) bt=[x,y];
+      }
     }
     if (bt){
       const bpool=FLOOR_BOSSES.filter(b=>b.minTier<=tierNow);
@@ -2554,11 +2579,12 @@ function tierEnemy(){
   const tier=game.dungeon.tierNow;
   const dep=game.dungeon.depth||1;
   let base;
-  if (!game.dungeon.opening.undead && dep>=4 && Math.random()<(dep-3)*0.08){
+  if (!game.dungeon.opening.undead && dep>=4 && Math.random()<Math.min(0.6,(dep-3)*0.08)){
     base=APEX_HORRORS[irnd(APEX_HORRORS.length)];
   } else base= game.dungeon.opening.undead? UNDEAD[irnd(UNDEAD.length)] : HORRORS[tier][irnd(HORRORS[tier].length)];
-  const hp=ngHp(Math.max(3,Math.round(base.hp*(0.85+Math.random()*0.3))));
-  return { n:base.n, mhp:hp, hp:hp, atk:base.atk+ngAtkBump(), tr:base.tr, artSeed:irnd(2147483647), human:false };
+  const deepMul=1+0.022*(dep-1);   /* a hundred floors: the same horror, three floors deeper, is a worse horror */
+  const hp=ngHp(Math.max(3,Math.round(base.hp*(0.85+Math.random()*0.3)*deepMul)));
+  return { n:base.n, mhp:hp, hp:hp, atk:base.atk+ngAtkBump()+Math.floor((dep-1)/12), tr:base.tr, artSeed:irnd(2147483647), human:false };
 }
 function markSeen(){
   const d=game.dungeon, f=curFloor();
@@ -2689,7 +2715,7 @@ function secretEvent(ev){
   }
 }
 function fallThrough(d){
-  d.depth+=2;
+  d.depth=Math.min(DEPTH100,d.depth+2);
   game.player.deep=Math.max(game.player.deep,d.depth);
   maybeDepthLore(d.depth);
   droneHush();
@@ -3198,7 +3224,14 @@ function bossLive(ev,f){
   }
   return ev;
 }
-function bossFoe(B,ev){ const e=miniFoe(B,game.dungeon.tierNow); e.bossRef=1; return e; }
+function bossFoe(B,ev){
+  const e=miniFoe(B,game.dungeon.tierNow);
+  const dep=(curFloor()&&curFloor().depth)||game.dungeon.depth||1;
+  const sc=1+0.045*(dep-1);   /* every five floors down, the landlord is a fifth again */
+  e.hp=e.mhp=Math.max(8,Math.round(e.hp*sc));
+  e.atk+=Math.floor((dep-1)/10);
+  e.bossRef=1; return e;
+}
 function bossStepEvery(B){ return B.kind==="beast"? 52 : 38; }
 function updateBosses(f,d){
   for (const ev of f.events){
@@ -5944,16 +5977,281 @@ function drawStairs(x,y,down){
     ctx.fillRect(x+3,y+1,2,1);
   }
 }
-function depthAir(dep){
-  if (dep<=1) return { bg:"#060409", tint:[26,22,52],  a:0.06 };
-  if (dep===2) return { bg:"#050610", tint:[20,30,62], a:0.10 };
-  if (dep===3) return { bg:"#060310", tint:[60,22,58], a:0.13 };
-  if (dep===4) return { bg:"#040609", tint:[18,48,56], a:0.16 };
-  return       { bg:"#070405", tint:[70,18,26],  a:0.19 };
+/* ============================================================
+   THE HUNDRED FLOORS - twenty bands of five
+   One opening. Floors 1-5 are clean streets with rooms like the
+   facilities of a normal city; every band after that is one step
+   further from a town and one step further into a body. Band 20
+   (floors 96-100) is the Mouth: organic flooring, crying faces in
+   the floor, limbs moving out of the walls, blood pools, and at
+   the bottom of it, on floor 100, the Gate.
+   ============================================================ */
+const BANDS=[
+ { n:"The Street Below", flesh:0, blood:0,
+   arrive:"Cobbled lanes under the city, swept by nobody but kept anyway. Rooms down here are rooms a town could use.",
+   air:{bg:"#0a0a10",tint:[40,44,70],a:0.10}, wall:"#3a3a44", wallHi:"#575664",
+   rA:"#4a4740", rB:"#565349", cA:"#33323a", cB:"#3a3942",
+   props:["cobble","cobble","grate","gutter","thresh"] },
+ { n:"The Cellar Ward", flesh:0, blood:0,
+   arrive:"Storage cellars: barrels, crates, coal bins. The dust is old, and the dark keeps the inventory.",
+   air:{bg:"#080705",tint:[46,36,28],a:0.11}, wall:"#3a3128", wallHi:"#55483a",
+   rA:"#443a2c", rB:"#4c4132", cA:"#2c2620", cB:"#332c25",
+   props:["crate","barrel","dust","rack","cobble"] },
+ { n:"The Tannery Dark", flesh:0, blood:0,
+   arrive:"Lime pits and vats, and hides hanging to dry in air that has not moved in years. The reek arrived before you did.",
+   air:{bg:"#080604",tint:[70,58,30],a:0.13}, wall:"#3c3527", wallHi:"#574c35",
+   rA:"#4a4028", rB:"#524830", cA:"#2e2818", cB:"#352e1d",
+   props:["vat","hide","lime","drip","stain"] },
+ { n:"The Gilt Ossuary", flesh:0, blood:0,
+   arrive:"Bone niches from floor to ceiling, and gold dust on all of it. The dead here were paid more than the living are.",
+   air:{bg:"#080705",tint:[90,78,44],a:0.13}, wall:"#3f3a30", wallHi:"#5d5544",
+   rA:"#4e483a", rB:"#575040", cA:"#302c22", cB:"#373327",
+   props:["niche","bonepile","gilt","dust"] },
+ { n:"The Drowned Chapel", flesh:0, blood:0, flood:true,
+   arrive:"A nave, flooded to the ankles. Candles burn under the water, patiently, and nobody has ever come to snuff them.",
+   air:{bg:"#04070a",tint:[40,70,86],a:0.15}, wall:"#333c40", wallHi:"#4a565c",
+   rA:"#3c464e", rB:"#434e56", cA:"#242c31", cB:"#2a3338",
+   props:["water","candle","sheen","wet"] },
+ { n:"The Root Warren", flesh:0, blood:0,
+   arrive:"The walls are woven root, and the roots drink something that is not water. Sap lights in the seams.",
+   air:{bg:"#060504",tint:[58,62,30],a:0.15}, wall:"#38301f", wallHi:"#524528",
+   rA:"#453a22", rB:"#4d4227", cA:"#2a2415", cB:"#312a19",
+   props:["root","sap","knot","root"] },
+ { n:"The Coal Gallery", flesh:0, blood:0,
+   arrive:"Black seams and abandoned tools. The spark in the dark is not a fire anyone lit.",
+   air:{bg:"#040405",tint:[30,30,40],a:0.16}, wall:"#2a2a2c", wallHi:"#404045",
+   rA:"#343438", rB:"#3b3b40", cA:"#1e1e21", cB:"#242428",
+   props:["seam","spark","tool","coal"] },
+ { n:"The Suture Halls", flesh:1, blood:0,
+   arrive:"The walls are hide, stitched in long seams. The stitches are new in a way that means somebody is still sewing.",
+   air:{bg:"#070404",tint:[64,36,34],a:0.16}, wall:"#3c2e2c", wallHi:"#57403c",
+   rA:"#473430", rB:"#4f3a35", cA:"#2c211f", cB:"#332624",
+   props:["stitch","bench","hook","stain"] },
+ { n:"The Womb Vaults", flesh:2, blood:0, pulse:true,
+   arrive:"Warm. Wet. The floor has a heartbeat, and it is not yours, and it is not worried about yours.",
+   air:{bg:"#080405",tint:[86,32,40],a:0.16}, wall:"#40292c", wallHi:"#5c3a3e",
+   rA:"#4b2f33", rB:"#543639", cA:"#2f1e21", cB:"#362326",
+   props:["vein","membrane","wet","stain"] },
+ { n:"The Choir of Teeth", flesh:1, blood:0,
+   arrive:"The walls are set with teeth, all of them in rows, all of them facing in. When you sing, they keep the tune.",
+   air:{bg:"#060605",tint:[80,76,54],a:0.16}, wall:"#3e3c34", wallHi:"#5b574a",
+   rA:"#4a483c", rB:"#535147", cA:"#2e2c24", cB:"#35332a",
+   props:["teeth","enamel","jaw","bonepile"] },
+ { n:"The Marrow Roads", flesh:2, blood:0, pulse:true,
+   arrive:"Channels of marrow run the corridors like canals, and the warmth coming off them is body-warmth.",
+   air:{bg:"#080504",tint:[92,44,30],a:0.17}, wall:"#40302c", wallHi:"#5d453e",
+   rA:"#4d3830", rB:"#563f36", cA:"#302319", cB:"#372a1f",
+   props:["marrow","steam","channel","vein"] },
+ { n:"The Flayed Gardens", flesh:2, blood:0, pulse:true,
+   arrive:"Something here grows gardens out of skin, and tends them. The flowers turn to watch you pass.",
+   air:{bg:"#050604",tint:[56,70,40],a:0.17}, wall:"#36382a", wallHi:"#4f5138",
+   rA:"#424431", rB:"#4a4c36", cA:"#282a1c", cB:"#2e3021",
+   props:["skinflower","dew","vine","membrane"] },
+ { n:"The Weeping Stacks", flesh:1, blood:0,
+   arrive:"Everything down here drips. Not water. The walls are stacked with whatever it was.",
+   air:{bg:"#04060a",tint:[40,50,66],a:0.17}, wall:"#333640", wallHi:"#4a4e5a",
+   rA:"#3d414c", rB:"#454a55", cA:"#252830", cB:"#2b2f37",
+   props:["drip","salt","wet","stain"] },
+ { n:"The Nail Chapel", flesh:1, blood:0,
+   arrive:"Iron nails carpet the floor, set point-up, trodden flat by something heavy that walked here before you. Somebody prayed here. Hard.",
+   air:{bg:"#070506",tint:[66,36,44],a:0.17}, wall:"#3a3134", wallHi:"#54474c",
+   rA:"#463b3f", rB:"#4e4346", cA:"#2b2426", cB:"#322a2d",
+   props:["nail","rust","icon","nail"] },
+ { n:"The Long Birth", flesh:2, blood:1, pulse:true,
+   arrive:"The corridors narrow and slacken. Whatever this floor is, it is in the middle of something, and has been for centuries.",
+   air:{bg:"#080404",tint:[96,34,38],a:0.18}, wall:"#422e30", wallHi:"#5f4244",
+   rA:"#4e3638", rB:"#563c3e", cA:"#332324", cB:"#3a292b",
+   props:["birth","cord","blood","stain"] },
+ { n:"The Hunger Archive", flesh:1, blood:0,
+   arrive:"Shelves, and on the shelves, things kept fresh. Everything here is a record of a meal, filed awaiting its turn.",
+   air:{bg:"#060503",tint:[74,58,34],a:0.18}, wall:"#3c3226", wallHi:"#574a36",
+   rA:"#493d2c", rB:"#514432", cA:"#2f271c", cB:"#362e21",
+   props:["shelf","jar","kept","dust"] },
+ { n:"The Second Skin", flesh:3, blood:0, pulse:true,
+   arrive:"The walls breathe. You check twice, and then keep checking. Hair grows from the floor in quiet crops.",
+   air:{bg:"#080405",tint:[104,36,46],a:0.18}, wall:"#452c31", wallHi:"#633f46",
+   rA:"#513439", rB:"#593a3f", cA:"#352226", cB:"#3c272c",
+   props:["face","hair","wrinkle","blood"] },
+ { n:"The Mother's Kitchen", flesh:2, blood:1,
+   arrive:"Render-pots and hooks and a grease fire that never goes out. The kitchen is not closed. You are the sort of thing it keeps in the pantry.",
+   air:{bg:"#080503",tint:[98,48,30],a:0.18}, wall:"#40302a", wallHi:"#5d453a",
+   rA:"#4d3930", rB:"#554035", cA:"#30241e", cB:"#372a23",
+   props:["pot","hookfire","grease","blood"] },
+ { n:"The Nerve Forest", flesh:3, blood:0, pulse:true,
+   arrive:"Nerves grow here like cables, miles of them, and they twitch when your lantern light touches them. Something feels you walking.",
+   air:{bg:"#070408",tint:[86,36,80],a:0.19}, wall:"#3c2a38", wallHi:"#573c52",
+   rA:"#483349", rB:"#503a50", cA:"#2e202e", cB:"#352635",
+   props:["nerve","node","cable","face","blood"] },
+ { n:"The Mouth", flesh:3, blood:2, pulse:true,
+   arrive:"The floor is skin. Faces in it cry without sound. Limbs come out of the walls and move, and the blood pools have shores. Floor a hundred is somewhere in this. The Gate is somewhere in this.",
+   air:{bg:"#080304",tint:[110,24,32],a:0.20}, wall:"#43222a", wallHi:"#613038",
+   rA:"#512a32", rB:"#5a3037", cA:"#341c22", cB:"#3b2027",
+   props:["face","face","blood","blood","teeth","spawn","vein","face"] }
+];
+const DEPTH100=100;
+function bandOf(dep){ return Math.max(0, Math.min(BANDS.length-1, Math.floor((((dep||1))-1)/5))); }
+function tierForDepth(dep){ return 1+Math.min(2, Math.floor(bandOf(dep)/7)); }
+function depthAir(dep){ return BANDS[bandOf(dep)].air; }
+
+/* ---------- band dressing: what each floor is made of ---------- */
+function bandTile(band, px, py, wx, wy, hsc, inR){
+  const BAND=BANDS[band];
+  const mods=BAND.props.length, den=band===BANDS.length-1? 2:3;
+  const m=hsc%(mods*den);
+  if (m<mods) drawBandProp(BAND.props[m], px, py, wx, wy, hsc, band);
+  if (BAND.flesh>0 && inR){
+    const blot=(hsc>>>7)%17;
+    ctx.fillStyle="rgba(0,0,0,0.22)";
+    if (blot<5) ctx.fillRect(px+((blot*7)%5)+1, py+((blot*3)%5)+1, 2, 1);
+    if (BAND.flesh>=2){
+      if (blot<3) ctx.fillRect(px+((blot*11)%6), py+((blot*5)%6)+1, 2, 2);
+      if (blot%4===0){ ctx.fillStyle="rgba(122,16,26,0.12)"; ctx.fillRect(px+1,py+3,5,1); }
+    }
+    if (BAND.flesh>=3){ ctx.fillStyle="rgba(0,0,0,0.16)"; ctx.fillRect(px+((hsc>>>3)%5), py+2, 1, 4); }
+  }
+  if (BAND.pulse && inR){
+    ctx.fillStyle="rgba(196,42,52,"+(0.02+0.03*Math.sin(worldTick/16+wx*0.9+wy*1.1)).toFixed(3)+")";
+    ctx.fillRect(px,py,8,8);
+  }
+  if (BAND.flood && inR){                                  /* the nave is under water */
+    ctx.fillStyle="rgba(70,120,150,0.17)"; ctx.fillRect(px,py,8,8);
+    if (Math.floor(worldTick/21+wx*1.3+wy*0.7)%19<3){ ctx.fillStyle="rgba(170,210,225,0.30)"; ctx.fillRect(px+(hsc%5),py+((hsc>>>3)%5),3,1); }
+  }
+}
+function drawBandProp(p, px, py, wx, wy, hsc, band){
+  const tk=worldTick;
+  switch(p){
+    case "cobble": ctx.fillStyle="rgba(0,0,0,0.18)"; ctx.fillRect(px+2,py+4,2,1); ctx.fillRect(px+5,py+2,1,1); break;
+    case "grate": ctx.fillStyle="#141318"; ctx.fillRect(px+2,py+3,4,1); ctx.fillStyle="#0b0a0e"; ctx.fillRect(px+3,py+3,1,1); ctx.fillRect(px+5,py+3,1,1); break;
+    case "gutter": ctx.fillStyle="#17151c"; ctx.fillRect(px,py+6,8,1); ctx.fillStyle="#2a2833"; ctx.fillRect(px+(hsc%4),py+6,1,1); break;
+    case "thresh": ctx.fillStyle="#5a5248"; ctx.fillRect(px+1,py,6,1); break;
+    case "crate": ctx.fillStyle="#3c2e1c"; ctx.fillRect(px+1,py+2,5,4); ctx.fillStyle="#2a1f12"; ctx.fillRect(px+1,py+3,5,1); ctx.fillRect(px+3,py+2,1,4); ctx.fillStyle="#574428"; ctx.fillRect(px+1,py+2,5,1); break;
+    case "barrel": ctx.fillStyle="#3a2a18"; ctx.fillRect(px+2,py+1,3,5); ctx.fillStyle="#241a0e"; ctx.fillRect(px+2,py+2,3,1); ctx.fillRect(px+2,py+4,3,1); ctx.fillStyle="#574428"; ctx.fillRect(px+2,py+1,3,1); break;
+    case "dust": ctx.fillStyle="rgba(190,175,150,0.32)"; ctx.fillRect(px+2,py+3,1,1); ctx.fillRect(px+5,py+5,1,1); break;
+    case "rack": ctx.fillStyle="#33261a"; ctx.fillRect(px+1,py+1,1,5); ctx.fillRect(px+5,py+1,1,5); ctx.fillRect(px+1,py+3,5,1); ctx.fillStyle="#1c1410"; ctx.fillRect(px+3,py+2,1,1); break;
+    case "vat": ctx.fillStyle="#2c2418"; ctx.fillRect(px+1,py+2,5,4); ctx.fillStyle="#3e4a2a"; ctx.fillRect(px+1,py+2,5,1); ctx.fillStyle="#4e5c34"; ctx.fillRect(px+(hsc%3)+2,py+2,1,1); break;
+    case "hide": ctx.fillStyle="#8a7458"; ctx.fillRect(px+3,py,2,5); ctx.fillStyle="#6a5840"; ctx.fillRect(px+4,py,1,5); ctx.fillStyle="#3a3020"; ctx.fillRect(px+3,py,2,1); break;
+    case "lime": ctx.fillStyle="rgba(226,220,200,0.5)"; ctx.fillRect(px+2,py+3,2,2); ctx.fillRect(px+5,py+5,1,1); break;
+    case "drip": if (Math.floor(tk/23+wx*3+wy)%40<8){ ctx.fillStyle="rgba(150,180,205,0.5)"; ctx.fillRect(px+4,py+1+(Math.floor(tk/23+wx*3+wy)%8),1,2); } break;
+    case "stain": ctx.fillStyle="rgba(10,6,8,0.35)"; ctx.fillRect(px+1,py+3,4,2); ctx.fillRect(px+2,py+2,2,4); break;
+    case "niche": ctx.fillStyle="#141014"; ctx.fillRect(px+2,py+1,3,5); ctx.fillStyle="#c8bca8"; ctx.fillRect(px+3,py+3,1,2); break;
+    case "bonepile": ctx.fillStyle="#c8bca8"; ctx.fillRect(px+2,py+3,3,1); ctx.fillRect(px+3,py+2,1,3); ctx.fillStyle="#9a8e7a"; ctx.fillRect(px+5,py+4,1,1); break;
+    case "gilt": ctx.fillStyle="#c9a44a"; ctx.fillRect(px+3,py+2,1,1); ctx.fillStyle="#efe7d4"; ctx.fillRect(px+4,py+4,1,1); break;
+    case "water": ctx.fillStyle="rgba(90,140,160,0.26)"; ctx.fillRect(px,py,T,T); if (Math.floor(tk/17+wx*2+wy)%24<5){ ctx.fillStyle="rgba(190,220,230,0.42)"; ctx.fillRect(px+1,py+3,4,1); } break;
+    case "candle": ctx.fillStyle="#d8d0c0"; ctx.fillRect(px+3,py+4,1,2); if (Math.floor(tk/9+wx)%14<10){ ctx.fillStyle="#e8b84a"; ctx.fillRect(px+3,py+3,1,1); } break;
+    case "sheen": ctx.fillStyle="rgba(160,200,215,0.28)"; ctx.fillRect(px+1,py+2,3,1); ctx.fillRect(px+4,py+4,2,1); break;
+    case "wet": ctx.fillStyle="rgba(6,10,14,0.4)"; ctx.fillRect(px+1,py+3,4,2); ctx.fillStyle="rgba(160,200,215,0.34)"; ctx.fillRect(px+1,py+3,4,1); break;
+    case "root": ctx.fillStyle="#4e3a1c"; ctx.fillRect(px+1,py+2,1,1); ctx.fillRect(px+2,py+3,1,1); ctx.fillRect(px+3,py+3,1,1); ctx.fillRect(px+4,py+4,1,1); ctx.fillStyle="#6a5226"; ctx.fillRect(px+2,py+3,1,1); break;
+    case "sap": ctx.fillStyle="#c8b84a"; ctx.fillRect(px+3,py+3,1,1); ctx.fillStyle="rgba(200,184,74,0.3)"; ctx.fillRect(px+2,py+2,3,3); break;
+    case "knot": ctx.fillStyle="#2c2010"; ctx.fillRect(px+2,py+2,2,2); ctx.fillStyle="#5a4a2a"; ctx.fillRect(px+2,py+2,1,1); break;
+    case "seam": ctx.fillStyle="#0a0a0c"; ctx.fillRect(px+3,py+1,1,5); ctx.fillStyle="#3e3e44"; ctx.fillRect(px+3,py+2,1,1); ctx.fillRect(px+3,py+4,1,1); break;
+    case "spark": if (Math.floor(tk+wx*13+wy*7)%90<6){ ctx.fillStyle="#e8a44a"; ctx.fillRect(px+(hsc%5)+1,py+(hsc%3)+2,1,1); } break;
+    case "tool": ctx.fillStyle="#6a6a72"; ctx.fillRect(px+1,py+3,3,1); ctx.fillStyle="#3a2a18"; ctx.fillRect(px+4,py+3,2,1); break;
+    case "coal": ctx.fillStyle="#0c0c0e"; ctx.fillRect(px+2,py+3,2,2); ctx.fillStyle="#2e2e34"; ctx.fillRect(px+4,py+4,1,1); break;
+    case "stitch": ctx.fillStyle="#6f665e"; ctx.fillRect(px+1,py+2,2,1); ctx.fillRect(px+4,py+2,2,1); ctx.fillRect(px+2,py+5,2,1); ctx.fillRect(px+5,py+5,1,1); break;
+    case "bench": ctx.fillStyle="#3a2426"; ctx.fillRect(px+1,py+2,5,2); ctx.fillStyle="#241416"; ctx.fillRect(px+1,py+4,1,2); ctx.fillRect(px+5,py+4,1,2); break;
+    case "hook": ctx.fillStyle="#7a7a82"; ctx.fillRect(px+4,py,1,1); ctx.fillStyle="#3a3a42"; ctx.fillRect(px+4,py+1,1,3); break;
+    case "vein": ctx.fillStyle="#5c1218"; ctx.fillRect(px+1,py+3,3,1); ctx.fillRect(px+3,py+4,1,2); ctx.fillStyle="#7a2028"; ctx.fillRect(px+2,py+3,1,1); break;
+    case "membrane": ctx.fillStyle="rgba(214,150,160,0.10)"; ctx.fillRect(px,py,T,T); ctx.fillStyle="rgba(160,100,110,0.35)"; ctx.fillRect(px+2,py+2,2,1); break;
+    case "teeth": ctx.fillStyle="#d8d2c4"; ctx.fillRect(px+2,py+2,1,2); ctx.fillRect(px+4,py+2,1,2); ctx.fillRect(px+3,py+3,1,1); break;
+    case "enamel": ctx.fillStyle="rgba(226,222,208,0.4)"; ctx.fillRect(px+3,py+3,1,1); ctx.fillRect(px+2,py+4,2,1); break;
+    case "jaw": ctx.fillStyle="#d8d2c4"; ctx.fillRect(px+2,py+1,1,3); ctx.fillRect(px+5,py+1,1,3); ctx.fillStyle="#0c0a0c"; ctx.fillRect(px+3,py+1,2,3); break;
+    case "marrow": ctx.fillStyle="#a56a6e"; ctx.fillRect(px+1,py+3,4,1); ctx.fillStyle="#5c1218"; ctx.fillRect(px+1,py+4,4,1); ctx.fillStyle="#c89a9e"; ctx.fillRect(px+2,py+3,1,1); break;
+    case "steam": if (Math.floor(tk/17+wx)%12<3){ ctx.fillStyle="rgba(210,190,190,0.30)"; ctx.fillRect(px+3,py+2,1,2); ctx.fillRect(px+4,py+4,1,1); } break;
+    case "channel": ctx.fillStyle="#4a0e14"; ctx.fillRect(px+3,py+1,1,4); ctx.fillStyle="#7a1620"; ctx.fillRect(px+3,py+2,1,1); break;
+    case "skinflower": ctx.fillStyle="#a56270"; ctx.fillRect(px+2,py+2,2,2); ctx.fillStyle="#e0b8c0"; ctx.fillRect(px+2,py+2,1,1); ctx.fillStyle="#3a3020"; ctx.fillRect(px+3,py+4,1,2); break;
+    case "dew": ctx.fillStyle="rgba(200,220,225,0.5)"; ctx.fillRect(px+2,py+3,1,1); ctx.fillRect(px+5,py+5,1,1); break;
+    case "vine": ctx.fillStyle="#2e3a1c"; ctx.fillRect(px+1,py+2,1,1); ctx.fillRect(px+2,py+3,1,1); ctx.fillRect(px+3,py+4,1,1); ctx.fillRect(px+4,py+4,1,1); break;
+    case "salt": ctx.fillStyle="#d8d4c8"; ctx.fillRect(px+3,py+2,1,1); ctx.fillStyle="rgba(216,212,200,0.4)"; ctx.fillRect(px+3,py+3,1,2); break;
+    case "nail": ctx.fillStyle="#8a8a92"; ctx.fillRect(px+2,py+2,1,2); ctx.fillRect(px+5,py+4,1,2); ctx.fillStyle="#5a4a3a"; ctx.fillRect(px+5,py+5,1,1); break;
+    case "rust": ctx.fillStyle="rgba(150,84,40,0.5)"; ctx.fillRect(px+2,py+2,2,2); ctx.fillRect(px+4,py+4,1,1); break;
+    case "icon": ctx.fillStyle="#5c1a20"; ctx.fillRect(px+3,py+1,1,3); ctx.fillRect(px+2,py+2,3,1); ctx.fillStyle="#c8bca8"; ctx.fillRect(px+2,py+1,1,1); break;
+    case "birth": ctx.fillStyle="#b4888a"; ctx.fillRect(px+2,py+2,2,2); ctx.fillStyle="#6a4046"; ctx.fillRect(px+3,py+3,1,1); ctx.fillStyle="#7a1620"; ctx.fillRect(px+5,py+5,1,1); break;
+    case "cord": ctx.fillStyle="#5c1a20"; ctx.fillRect(px+1,py+2,1,1); ctx.fillRect(px+2,py+3,1,1); ctx.fillRect(px+3,py+3,1,1); ctx.fillRect(px+4,py+4,1,1); break;
+    case "shelf": ctx.fillStyle="#3a2c1a"; ctx.fillRect(px+1,py+3,5,1); ctx.fillStyle="#8f8468"; ctx.fillRect(px+2,py+2,1,1); ctx.fillRect(px+4,py+2,1,1); break;
+    case "jar": ctx.fillStyle="rgba(200,210,200,0.45)"; ctx.fillRect(px+3,py+2,2,3); ctx.fillStyle="#3a3a30"; ctx.fillRect(px+3,py+1,2,1); ctx.fillStyle="#241a1a"; ctx.fillRect(px+3,py+4,1,1); break;
+    case "kept": ctx.fillStyle="#8f8468"; ctx.fillRect(px+2,py+2,2,2); ctx.fillStyle="#4a0e14"; ctx.fillRect(px+4,py+4,2,1); break;
+    case "hair": ctx.fillStyle="#241820"; ctx.fillRect(px+2,py+2,1,2); ctx.fillRect(px+4,py+3,1,2); ctx.fillRect(px+6,py+2,1,1); break;
+    case "wrinkle": ctx.fillStyle="rgba(0,0,0,0.3)"; ctx.fillRect(px+1,py+2,2,1); ctx.fillRect(px+3,py+3,2,1); ctx.fillRect(px+5,py+2,1,1); break;
+    case "pot": ctx.fillStyle="#241a18"; ctx.fillRect(px+1,py+3,4,3); ctx.fillStyle="#4a3a34"; ctx.fillRect(px+1,py+3,4,1); if (Math.floor(tk/11+wx)%9<6){ ctx.fillStyle="#c86a2a"; ctx.fillRect(px+2,py+4,2,1); } break;
+    case "hookfire": ctx.fillStyle="#3a3a42"; ctx.fillRect(px+4,py,1,2); if (Math.floor(tk/9+wy)%12<8){ ctx.fillStyle="#e8a44a"; ctx.fillRect(px+3,py+3,2,2); ctx.fillStyle="#f8d88a"; ctx.fillRect(px+4,py+4,1,1); } break;
+    case "grease": ctx.fillStyle="rgba(120,100,40,0.4)"; ctx.fillRect(px+2,py+3,3,2); ctx.fillRect(px+4,py+2,2,1); break;
+    case "nerve": { const tw=Math.floor(tk/19+wx)%6<3? 1:0;
+      ctx.fillStyle="#7a4a8a"; ctx.fillRect(px+1,py+3,4,1); ctx.fillRect(px+4,py+3+tw,1,2);
+      ctx.fillStyle="#a886b8"; ctx.fillRect(px+1,py+3,1,1); break; }
+    case "node": ctx.fillStyle="#5c3a6a"; ctx.fillRect(px+2,py+2,2,2); ctx.fillStyle="#b896c8"; ctx.fillRect(px+2,py+2,1,1); break;
+    case "cable": ctx.fillStyle="#3c2a44"; ctx.fillRect(px+2,py+1,2,5); ctx.fillStyle="#6a4a7a"; ctx.fillRect(px+2,py+2,1,1); break;
+    case "face": { ctx.fillStyle="#cfc3b4"; ctx.fillRect(px+2,py+1,3,4);
+      ctx.fillStyle="#241a20"; ctx.fillRect(px+2,py+2,1,1); ctx.fillRect(px+4,py+2,1,1);
+      ctx.fillStyle="#3a2028"; ctx.fillRect(px+3,py+4,1,1);
+      if (Math.floor(tk/9+wx+wy)%14<2){ ctx.fillStyle="#7a9ac0"; ctx.fillRect(px+2,py+3,1,1); } break; }
+    case "spawn": { const xo=Math.floor(tk/13+wx+wy)%6<3? 0:1;
+      ctx.fillStyle="#b4888a"; ctx.fillRect(px+2+xo,py+3,1,2); ctx.fillStyle="#4e2a33"; ctx.fillRect(px+2+xo,py+3,1,1); break; }
+    case "blood": { ctx.fillStyle="#4a0e14"; ctx.fillRect(px+1,py+2,5,3); ctx.fillRect(px+2,py+1,3,5);
+      ctx.fillStyle="#7a1620"; ctx.fillRect(px+2+(hsc%2),py+3,2,1);
+      if (band>=19) ctx.fillRect(px+4,py+5,3,1); break; }
+  }
+}
+function bandWall(band, px, py, wx, wy, hsc, f){
+  const BAND=BANDS[band];
+  if (band>=16 && Math.floor(worldTick/45+wx*0.8)%22<3){   /* the wall breathes */
+    ctx.fillStyle="rgba(200,90,100,0.14)"; ctx.fillRect(px,py+7,8,1);
+  }
+  if (band>=18){                                            /* limbs come out of the walls, and move */
+    const dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(q=>{
+      const nx=wx+q[0], ny=wy+q[1];
+      return nx>=0&&ny>=0&&nx<f.w&&ny<f.h&&f.grid[ny][nx]!=="#"&&f.seen.has(nx+","+ny);
+    });
+    if (dirs.length && (hsc%5)<2){
+      const q=dirs[(hsc>>>2)%dirs.length];
+      const sw=Math.sin(worldTick/23+wx*1.7+wy*2.3);
+      for (let k=0;k<3;k++){
+        const off=Math.round(sw*k*0.8);
+        const bx=px+3+q[0]*(1+k*2)+(q[0]?0:off-1);
+        const by=py+3+q[1]*(1+k*2)+(q[1]?0:off-1);
+        ctx.fillStyle=k===2? "#a86a74":"#8a4c58";
+        ctx.fillRect(bx,by,2,2);
+        ctx.fillStyle="rgba(0,0,0,0.35)";
+        ctx.fillRect(bx,by+(q[1]?2:0),q[0]?2:1,q[1]?2:1);
+        ctx.fillRect(bx+(q[0]?2:0),by,q[0]?2:1,q[1]?1:2);
+      }
+      ctx.fillStyle="#c8a0aa";
+      ctx.fillRect(px+3+q[0]*6+(q[0]?0:Math.round(sw*1.6)-1), py+3+q[1]*6+(q[1]?0:Math.round(sw*1.6)-1),1,1);
+    } else if (band===19 && (hsc%9)===0){                   /* faces in the wall itself */
+      ctx.fillStyle="#c8b8ac"; ctx.fillRect(px+2,py+2,3,3);
+      ctx.fillStyle="#241a20"; ctx.fillRect(px+2,py+3,1,1); ctx.fillRect(px+4,py+3,1,1);
+      if (Math.floor(worldTick/11+wx)%16<2){ ctx.fillStyle="#7a9ac0"; ctx.fillRect(px+4,py+4,1,1); }
+    }
+  }
+}
+/* band 0 keeps a town's manners: the rooms are facilities, and the furniture says which */
+function drawFacilities(f,camX,camY){
+  for (const r of f.rooms){
+    const gx=r.x-camX, gy=r.y-camY;
+    if (gx<-3||gy<-3||gx>VWz+2||gy>VHz+2) continue;
+    const vk=(r.cx*7+r.cy*13+r.w*31+r.h*17)%10;
+    const solid=(tx,ty)=>{ const g2=f.grid[r.y+ty]&&f.grid[r.y+ty][r.x+tx]; return g2!=="."; };
+    const put=(tx,ty,w2,h2,col)=>{ if (solid(tx,ty)) return; ctx.fillStyle=col; ctx.fillRect(gx*8+tx*8+1, gy*8+ty*8+1, w2, h2); };
+    switch(vk){
+      case 0: for (let tx=1;tx<r.w-1;tx++){ put(tx,1,6,3,"#3f2e1e"); if(!solid(tx,1)){ ctx.fillStyle="#5a4530"; ctx.fillRect(gx*8+tx*8+1, gy*8+9, 6,1); } } break;
+      case 1: if (r.h>4) for (let tx=1;tx<r.w-1;tx++){ put(tx,2,6,2,"#3a2626"); } break;
+      case 2: put(2,Math.max(1,(r.h>>1)-1),20,14,"#2c5566"); if(!solid(2,Math.max(1,(r.h>>1)-1))){ ctx.fillStyle="#7aa0ac"; ctx.fillRect(gx*8+17, gy*8+Math.max(1,(r.h>>1)-1)*8+1, 20,1); } break;
+      case 3: put(1,1,10,4,"#6a5f4e"); if(!solid(1,1)){ ctx.fillStyle="#cfc3b4"; ctx.fillRect(gx*8+9,gy*8+9,2,2); } put(Math.max(2,r.w-3),1,10,4,"#6a5f4e"); break;
+      case 4: put(Math.max(1,(r.w>>1)-1),Math.max(1,(r.h>>1)-1),20,20,"#2c5566"); if(!solid(Math.max(1,(r.w>>1)-1),Math.max(1,(r.h>>1)-1))){ ctx.fillStyle="#101820"; ctx.fillRect(gx*8+Math.max(1,(r.w>>1)-1)*8+7, gy*8+Math.max(1,(r.h>>1)-1)*8+7, 8,8); } break;
+      case 5: put(1,1,2,10,"#3a2a18"); put(Math.max(2,r.w-2),1,2,10,"#3a2a18"); break;
+      case 6: put(2,2,10,5,"#3f2e1e"); if(!solid(2,2)){ ctx.fillStyle="#cfc3b4"; ctx.fillRect(gx*8+19, gy*8+18, 2,2); } put(Math.max(2,r.w-4),Math.max(2,r.h-3),10,5,"#3f2e1e"); break;
+      case 7: put(2,2,12,5,"#3a2c1c"); if(!solid(2,2)){ ctx.fillStyle="#cfc3b4"; ctx.fillRect(gx*8+19, gy*8+17, 3,2); ctx.fillStyle="#241a20"; ctx.fillRect(gx*8+21, gy*8+18, 1,1); } break;
+      case 8: put(2,1,12,8,"#241c1e"); if(!solid(2,1)){ ctx.fillStyle=(Math.floor(worldTick/9)%7<5)? "#c86a2a":"#e8a44a"; ctx.fillRect(gx*8+18, gy*8+10, 2,2); } break;
+      case 9: put(1,1,8,10,"#3a2c1c"); if(!solid(1,1)){ ctx.fillStyle="#5a4530"; ctx.fillRect(gx*8+9, gy*8+11, 6,1); ctx.fillRect(gx*8+9, gy*8+15, 6,1); } break;
+    }
+  }
 }
 function drawDungeon(){
   const d=game.dungeon, f=curFloor();
-  ctx.fillStyle=depthAir(d.depth).bg; ctx.fillRect(0,0,W,H);
+  const fdep=f.depth!=null? f.depth : d.floorIx+1;
+  const band=bandOf(fdep);
+  const BAND=BANDS[band];
+  ctx.fillStyle=BAND.air.bg; ctx.fillRect(0,0,W,H);
   const camX=clamp(d.px-Math.floor(VWz/2),0,f.w-VWz), camY=clamp(d.py-Math.floor(VHz/2),0,f.h-VHz);
   ctx.save(); ctx.scale(camZ,camZ);
   for (let y=0;y<VHz;y++){
@@ -5967,13 +6265,13 @@ function drawDungeon(){
       ctx.globalAlpha=dim;
       const inR=f.rooms.some(r=>wx>=r.x&&wx<r.x+r.w&&wy>=r.y&&wy<r.y+r.h);
       let col;
-      if (c==="#") col=(wx+wy)%2? PAL.wall:PAL.wallHi;
-      else if (c==="<"||c===">") col="#3d3141";
-      else if (inR) col=(wx+wy)%2? "#3b3049":"#483c59";
-      else col=(wx+wy)%2? "#201827":"#261e30";
+      if (c==="#") col=(wx+wy)%2? BAND.wall:BAND.wallHi;
+      else if (c==="<"||c===">") col=BAND.cA;
+      else if (inR) col=(wx+wy)%2? BAND.rA:BAND.rB;
+      else col=(wx+wy)%2? BAND.cA:BAND.cB;
       ctx.fillStyle=col;
       ctx.fillRect(x*T,y*T,T,T);
-      if (c==="#"){ ctx.fillStyle=PAL.wallHi; ctx.fillRect(x*T,y*T,T,2); }
+      if (c==="#"){ ctx.fillStyle=BAND.wallHi; ctx.fillRect(x*T,y*T,T,2); }
       if (c==="<") drawStairs(x*T,y*T,false);
       if (c===">"){
         const pul=(0.10+0.10*Math.sin(worldTick/7+wx*1.3)).toFixed(3);
@@ -5985,16 +6283,11 @@ function drawDungeon(){
       else if (c!=="#"){
         const hsc=((wx*73856093)^(wy*19349663)^f.seed)>>>0;
         if (!inR && hsc%5<2){ ctx.fillStyle="#0d0911"; ctx.fillRect(x*T+2,y*T+2,1,1); ctx.fillRect(x*T+5,y*T+4,1,1); }
-        const m=hsc%19;
-        if (m===0){ ctx.fillStyle="#a09a8c"; ctx.fillRect(x*T+2,y*T+5,1,1); ctx.fillRect(x*T+4,y*T+4,1,1); ctx.fillRect(x*T+5,y*T+3,1,1); }
-        else if (m===1){ ctx.fillStyle="#4b4349"; ctx.fillRect(x*T+1,y*T+2,2,1); ctx.fillRect(x*T+3,y*T+3,1,1); }
-        else if (m===2){ ctx.fillStyle="#0d0a10"; ctx.fillRect(x*T+1,y*T+3,3,1); ctx.fillRect(x*T+3,y*T+4,1,1); }
-        else if (m===3){
-          ctx.fillStyle="#101a22"; ctx.fillRect(x*T+1,y*T+1,5,2);
-          if ((worldTick+wx*3+wy*7)%240<10){ ctx.fillStyle="#5a7a8a"; ctx.fillRect(x*T+2,y*T+1,2,1); }
-        }
-        else if (m===4){ ctx.fillStyle="#3a2f18"; ctx.fillRect(x*T+6,y*T+6,1,1); }
-        else if (m===5){ ctx.fillStyle="#241d26"; ctx.fillRect(x*T+5,y*T+2,1,5); ctx.fillRect(x*T+2,y*T+5,1,2); }
+        bandTile(band,x*T,y*T,wx,wy,hsc,inR);
+      }
+      else {
+        const hsc=((wx*73856093)^(wy*19349663)^f.seed)>>>0;
+        bandWall(band,x*T,y*T,wx,wy,hsc,f);
       }
       const ev=f.events.find(e=>e.x===wx&&e.y===wy&&!e.done);
       if (ev){
@@ -6067,13 +6360,14 @@ function drawDungeon(){
     else if (dobj.s===2) ctx.fillRect((dobj.x+1-camX)*T-1,(dobj.y-camY)*T,1,T);
     else ctx.fillRect((dobj.x-camX)*T,(dobj.y-camY)*T,1,T);
   }
+  if (band===0) drawFacilities(f,camX,camY);
   drawBosses(f,camX,camY);
   glow((d.px-camX)*T+4,(d.py-camY)*T+3,30,[255,190,110],0.09);
   drawHero((d.px-camX)*T,(d.py-camY)*T,false);
   ctx.restore();
-  const tint=d.opening.tint||[100,95,115];
+  const tint=BAND.air.tint;
   ctx.fillStyle="rgba("+tint[0]+","+tint[1]+","+tint[2]+",0.07)"; ctx.fillRect(0,0,W,H);
-  const air=depthAir(d.depth);
+  const air=BAND.air;
   ctx.fillStyle="rgba("+air.tint[0]+","+air.tint[1]+","+air.tint[2]+","+air.a+")"; ctx.fillRect(0,0,W,H);
   const flick=Math.sin(worldTick/13)*4+Math.sin(worldTick/7)*3;
   const g=ctx.createRadialGradient(W/2,H/2-10,60+flick,W/2,H/2,190+flick*2);
@@ -6097,7 +6391,7 @@ function drawDungeon(){
   drawHeartVignette();
   const p=game.player;
   box(0,0,196,38,"rgba(6,4,9,0.9)");
-  txt(d.opening.name.slice(0,34)+" d"+d.depth+" (dgr "+d.tierNow+")",3,3,PAL.gold);
+  txt("d"+d.depth+"/"+DEPTH100+" - "+BAND.n,3,3,PAL.gold);
   txt("HP "+p.hp+"/"+p.maxhp+" STAM "+Math.round(p.stam)+(p.stam<0?" DEBT":"")+" "+fmt(p.gold),3,14, p.stam<0? PAL.bloodHi : null);
   let st=null, stn=1e9;
   for (let y2=0;y2<f.h;y2++) for (let x2=0;x2<f.w;x2++){
@@ -6121,7 +6415,7 @@ function drawDungeon(){
     walkTo(wx,wy, (sc==="<"||sc===">")? ()=>{ if (game.state==="dungeon" && !game.ui.mode && game.dungeon===dSave) useStair(); } : null, dungPass, f2.w, f2.h);
   });
   if (onUp) chip(d.depth===1? "CLIMB OUT" : "ASCEND", W-116, H-14, 54, ()=>pressZ("z"));
-  else if (onDown) chip(gateReady()? "THE GATE":"DESCEND", W-116, H-14, 54, ()=>pressZ("z"));
+  else if (onDown) chip(d.depth>=DEPTH100? "THE GATE":"DESCEND", W-116, H-14, 54, ()=>pressZ("z"));
   else chip("MENU", W-116, H-14, 54, ()=>pressZ("z"));
   chip("MAP", W-60, H-14, 30, ()=>pressZ("m"));
   }
@@ -6131,7 +6425,8 @@ function drawDungeon(){
 function drawMinimap(){
   const d=game.dungeon, f=curFloor();
   box(20,14,280,150,"rgba(6,4,9,0.96)",PAL.rust);
-  txt("- "+d.opening.name+" . depth "+d.depth+" -",26,18,PAL.gold);
+  txt("- "+d.opening.name+" . floor "+d.depth+" of "+DEPTH100+" -",26,18,PAL.gold);
+  txt(BANDS[bandOf(d.depth)].n,26,25,"#9a8f7a");
   const s=3, ox=Math.floor((280-f.w*s)/2)+20, oy=Math.floor((128-f.h*s)/2)+16;
   for (let y=0;y<f.h;y++) for (let x=0;x<f.w;x++){
     if (!f.seen.has(x+","+y)) continue;
@@ -6680,6 +6975,8 @@ function useStair(){
     }
     d.floorIx--;
     const fr=curFloor();
+    d.depth=fr.depth!=null? fr.depth : d.floorIx+1;
+    d.tierNow=tierForDepth(d.depth);
     /* you come out where the staircase comes out: on the upper floor's stairs
        down, not wherever the first room keeps its way up */
     let upSpot=null;
@@ -6692,10 +6989,19 @@ function useStair(){
     return true;
   }
   if (ch===">"){
-    if (gateReady()){
-      if (game.flags.priorKeeper && !game.flags.keeperFought){ priorKeeperGate(); return true; }
-      openTheGate(); return true;
+    const fd=f.depth!=null? f.depth : d.floorIx+1;
+    if (fd>=DEPTH100){
+      /* the bottom of the hundred: the Gate itself */
+      if (gateReady()){
+        if (game.flags.priorKeeper && !game.flags.keeperFought){ priorKeeperGate(); return true; }
+        openTheGate(); return true;
+      }
+      say(["The Gate. The one under all hundred floors of the one Opening.",
+           "It is shut, and it tells you, patiently, what it wants of you."],
+        ()=>thresholdMenu());
+      return true;
     }
+    const oldBand=bandOf(fd);
     d.depth++;
     game.player.deep=Math.max(game.player.deep,d.depth);
     maybeDepthLore(d.depth);
@@ -6703,7 +7009,10 @@ function useStair(){
     genFloor(d);
     advanceWeeks(1);
     saveGame();
-    say(["Down. The stone gets older. The things in it get less pretend."]);
+    say(bandOf(d.depth)>oldBand?
+      ["Down. And the world down here changes its mind about what it is.",
+       BANDS[bandOf(d.depth)].n+": "+BANDS[bandOf(d.depth)].arrive] :
+      ["Down. The stone gets older. The things in it get less pretend."]);
     return true;
   }
   return false;

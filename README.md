@@ -844,8 +844,29 @@ carried for weeks suddenly keeps the reach it always promised.
   deserters, the adviser's failure, the grey figure — and are
   therefore different news depending on whether you read them as a
   17-year-old delver or as your own child.
-- Every floor keeps a **miniboss** (7 landlord lineages: 3 beasts, 4
-  alien persons). Landlords can grant truth fragments, trade, assign
+- **One Opening, a hundred floors.** The cracks under Jericho turned out
+  to be one road straight down: **the Opening Beneath Jericho**, floors
+  1-100, plus **deep entrances** that skip you partway (the Maw opens at
+  floor 26, the Debt Vaults at 51, the Ninth Seam at 76, the Barrow
+  Cellars at 26). Every five floors the world changes **band**: twenty
+  bands, each with its own name, palette, floor-dressing and air — from
+  **The Street Below** (clean cobbled rooms a town could use: market
+  counters, chapel pews, bath water, barracks bedrolls, school desks) —
+  through the Cellar Ward, the Tannery Dark, the Gilt Ossuary, the
+  Drowned Chapel (a nave flooded to the ankles, candles burning under
+  the water), the Root Warren, the Coal Gallery, the Suture Halls, the
+  Womb Vaults, the Choir of Teeth, the Marrow Roads, the Flayed
+  Gardens, the Weeping Stacks, the Nail Chapel, the Long Birth, the
+  Hunger Archive, the Second Skin, the Mother's Kitchen, the Nerve
+  Forest — down to **The Mouth**: nightmarish organic flooring, crying
+  faces in the tiles and in the walls themselves, limbs that come out
+  of the walls and move, blood pools everywhere, and a floor that
+  pulses like something breathing. The deeper you go, the worse it
+  gets, and the enemies scale with it (tier pools by band, plus a
+  per-floor growth in enemy grit and landlord weight).
+- Every **fifth floor keeps a landlord** (7 lineages: 3 beasts, 4
+  alien persons) — guaranteed on floors 5, 10, ... 100, and on no other
+  floor. Landlords can grant truth fragments, trade, assign
   errands, and become permanent non-hostile **pacts** once an errand is
   honored. Their stats scale with the floor's danger tier.
 - The landlords are **bodies**: bespoke sprites that walk their rooms,
@@ -853,6 +874,10 @@ carried for weeks suddenly keeps the reach it always promised.
   killed landlord is done.
 - **Torches in the delve rooms start dark**, one beside an exit of each
   room. Step on one to light it; light marks the room on your map.
+- **The Gate is at the bottom.** The stair down on floor 100 is not a
+  stair: it is the Gate the whole descent was for. Until its six
+  conditions are kept it is shut, and it tells you, patiently, what it
+  wants of you.
 - The Flayed Lamp keeps **tavern music**: a slow A-minor shanty - a thin
   fiddle playing sparse, held notes in four breathing phrases over a
   descending lament bass - quiet under the rain, on while you are in the
@@ -875,7 +900,8 @@ carried for weeks suddenly keeps the reach it always promised.
 
 ## Status: draft
 
-Deliberately skeleton-clean: one city map, three openings, menu-driven
-facilities, one combat screen. Obvious next steps: interior scenes for
-facilities, more openings/enemies/loot, torch light radius as a resource,
-deep-city factions, the adult-child inheritance as a playable continuation.
+Deliberately skeleton-clean: one city map, one hundred-floor opening,
+menu-driven facilities, one combat screen. Obvious next steps: interior
+scenes for facilities, more enemies/loot per band, torch light radius as a
+resource, deep-city factions, the adult-child inheritance as a playable
+continuation.

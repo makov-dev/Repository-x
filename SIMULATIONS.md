@@ -1656,3 +1656,126 @@ press (a landlord's meeting opened mid-climb; the rig declines it and asks
 the stairs again).
 
 **Battery.** The §39 battery, plus pawnrig 31/31 - same build.
+
+## 41 - One Opening, a hundred floors, twenty bands of five
+
+**Ask.** "let's make it into just one opening but with 100 levels, each 5
+levels with same ambiance, the deeper it goes the more gruesome it should
+get starting from clean streets with rooms being various facilities of a
+normal city and ending in 100 with nightmarish organic floorings with
+crying faces and limbs coming from walls moving, blood pools and body
+horror everywhere. It should be changing every 5 levels and every 5th
+level there is a boss on the floor somewhere."
+
+**Design.** The Gate of Openings collapses to a single road straight down -
+**the Opening Beneath Jericho**, floors 1-100 - with **deep entrances**
+that skip you partway (Maw 26, Debt Vaults 51, Ninth Seam 76, Barrow
+Cellars 26; the menu says "(one opening - a hundred floors)" and
+"(deep entrance - it starts at floor N)", and launching stamps the
+dungeon's depth so the air, the foes, and the HUD agree you are deep). A
+table of **twenty bands of five** replaces the old per-opening air: each
+band carries its name, arrival line, air (background, tint multiply,
+alpha), wall/wallHi, room and corridor palettes, a prop list, and three
+gruesomeness dials (flesh 0-3, blood 0-2, pulse). `bandOf(depth) =
+clamp(floor((depth-1)/5), 0, 19)`; `tierForDepth` pulls enemy pools by
+band (tier 2 from floor 36, tier 3 from floor 71). Floors stamp
+`floor.depth` at generation (floors accumulate on re-descent; never
+assume `floors[i].depth = i+1`), the HUD reads `d<depth>/100 - <band>`,
+the descend chip says DESCEND until floor 100, where it says **THE GATE**.
+
+The twenty bands, in order: The Street Below, The Cellar Ward, The
+Tannery Dark, The Gilt Ossuary, The Drowned Chapel, The Root Warren, The
+Coal Gallery, The Suture Halls, The Womb Vaults, The Choir of Teeth, The
+Marrow Roads, The Flayed Gardens, The Weeping Stacks, The Nail Chapel,
+The Long Birth, The Hunger Archive, The Second Skin, The Mother's
+Kitchen, The Nerve Forest, The Mouth.
+
+**Dressing.** A new band-dressing engine paints every seen tile: a ~60-prop
+vocabulary drawn per-tile by coordinate hash (cobble/grate/gutter/thresh;
+crate/barrel/rack/vat/hide; bonepile/gilt/candle; water/sheen/wet/drip;
+root/sap/knot; seam/spark/tool/coal; stitch/bench/hook; vein/membrane/
+teeth/enamel/jaw/marrow; channel/skinflower/dew/vine/salt/nail/rust/icon;
+birth/cord/shelf/jar/kept/hair/wrinkle/pot; grease/nerve/node/cable; and
+the Mouth's own: **face** (a crying face, tear animating), spawn, and
+**blood** - pools, widest in band 19). Walls breathe from band 16; from
+band 18 **limbs come out of the walls** (three-segment flesh strokes with
+a pale tip, swaying on a per-wall sine; walls on band 19 grow faces).
+Band 0 keeps a town's manners: ten room kinds drawn as real furniture -
+market counters, chapel pews, a bath pool, barracks bedrolls, a cistern,
+stable posts, school desks, a counting-house desk, a cookhouse stove with
+a flicker, an office cabinet - guarded so furniture never paints over a
+stair. The air's alpha darkens monotonically with depth; the pulse (a red
+breathing wash over room tiles) rides bands 14 and 19; the Drowned Chapel
+floods its nave (a teal wash over room floors with animated ripples -
+strengthened after the first stills read too dry).
+
+**Bosses.** `wantBoss = depth % 5 === 0 && depth <= 100` - a landlord is
+guaranteed on floors 5, 10, ... 100 and generated on no other floor; the
+fallback drops it in the far room off its stair tile. Landlord foes scale
+deeper (`bossFoe` hp x(1+0.045*(depth-1)), atk +floor((depth-1)/10));
+wandering horrors too (`tierEnemy` hp x(1+0.022*(depth-1)), atk
++floor((depth-1)/12), apex-horror odds capped at 0.6).
+
+**The Gate.** Descending at floor 100 does not make a floor 101. If the
+Gatekeeper's six conditions are kept the Gate opens the way it always
+did; otherwise it is shut, and it tells you what it wants of you.
+
+**Old saves.** `loadGame` migrates: every stored floor is stamped with a
+depth relative to the current one (floors at or above you count down from
+your depth; unvisited deeper floors count up), and the dungeon's depth and
+tier re-derive from the current floor - a save from the three-openings
+world climbs back into the hundred as if it had always been one road.
+
+**Verification.**
+
+- **bandrig.js, 41/41.** Band arithmetic (five to a band, clamps at both
+  ends, `depthAir` identity), every band named/paletted/dressed
+  differently, air alpha never decreases with depth, tier pools at floors
+  1/36/71, all hundred floors generate with stamped depth, landlords
+  exactly on 5,10,...,100 and nowhere else, floor 100's `>` is the Gate
+  (shut: no floor 101 and the conditions menu; conditions faked: it
+  speaks and offers the duty), climb re-syncs depth and tier, descend
+  lands you past the stairs, old-save migration (relative depths, current
+  floor keeps its depth, monotone above), and the per-floor enemy/landlord
+  scaling.
+- **bandvis.js, 12/12 (new).** All hundred floors render fuzz-clean; then
+  the dressing is proven by **prop-diff**: each band's props mutated off
+  and on around one seeded frame, so every changed pixel IS a band prop -
+  floor 3 dresses as furniture and stays clean of red; floor 23 shows
+  water-teal and no red; floor 48 shows bone and no red; floor 73 bleeds;
+  floor 98 runs 1203 red-family px (blood pools) and 88 bone-family px
+  (faces/teeth), and red climbs monotonically 0 < 441 < 1203. The flood
+  overlay is its own diff (1400 px on floor 23, under 40 on floor 48);
+  limbs and wall-faces are proven by direct draw with exact colours, and
+  the limbs move (sway phase shifts the painted cells). Mean-colour probe
+  (floodmean): floor 23's frame mean is blue-shifted (b-r = +3) against
+  its dry neighbours (b-r = -11/-12) - the flood reads to the eye, not
+  just to the census.
+- **VLM gestalt at 3x zoom:** band 0 "muted grey-brown, orderly rooms, no
+  gore"; band 4 "leans cold and blue-teal overall" (ripple streaks are a
+  motion feature; static VLM misses them, the pixel diff does not);
+  band 9 "small white/ivory clusters, jaw-like pairs"; band 19 "dark red
+  and brown, pale bone-like shapes, eerie, body horror; cohesive".
+- **Full battery on the delve build:** bossrig walk 15/0, meet 9/0, fight
+  18/0, migrate 6/0, shot 30/0 (each landlord's sprite proven drawn in its
+  room by a with/without pixel delta - after fixing two rig bugs of our
+  own: the shot placement could land the hero adjacent, where the landlord
+  steps up and opens its meeting over the probe window, so the rig now
+  pins the landlord with its own movement law and stands in the
+  sight-but-out-of-reach ring; and wanderers had to be cleared like on any
+  stair action), torchrig 21/0, pawnrig 31/31, musrig 10/10, roundrig9
+  15/15, combattrig 13/13, bumprig 6/6, firerig 15/15, gearrig 17/17,
+  facerig 11/11, smoke 16/16, scalerig 14/14, plaque probes all pass, and
+  the reconstructed one-test-law audit (eventaudit.py, static: every
+  showMenu site plus the option builders it names) holds across all 78
+  menus with 0 violations.
+
+**Honest notes.** Several older-round rigs (dicetest, dressrig, sweepwalk,
+housee, lampcheck3, verif, visrig2) were lost to a /tmp wipe this session;
+their rounds are untouched by this one (the delve rewrite reaches only
+genFloor, useStair, drawDungeon, tierEnemy, bossFoe, and loadGame), their
+features shipped blob-verified at their own commits, and the hundred-floor
+render fuzz (bandvis Part 1) covers the crash-safety visrig2 was sweeping
+for. The static event audit reaches 20 check sites across the 78 menus
+(variable-built option arrays that no builder name reaches are outside a
+static audit's sight); the round adds no new menus.
