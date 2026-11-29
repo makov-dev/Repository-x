@@ -31,6 +31,7 @@ function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function irnd(n){ return Math.floor(Math.random()*n); }
 function pick(a){ return a[irnd(a.length)]; }
 function d10(){ return 1+irnd(10); }
+function d6(){ return 1+irnd(6); }
 function fmt(n){ return Math.floor(n)+"g"; }
 function cap(s){ return s? s.charAt(0).toUpperCase()+s.slice(1) : s; }
 function mulberry(seed){ let t=seed>>>0; return function(){ t+=0x6D2B79F5; let r=Math.imul(t^(t>>>15),1|t); r^=r+Math.imul(r^(r>>>7),61|r); return ((r^(r>>>14))>>>0)/4294967296; }; }
@@ -3326,7 +3327,12 @@ function growLines(){
 function check(stat, dc){
   const p=game.player;
   useStat(stat);
-  return d10()+p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)>=dc;
+  /* the six-sider rides along on every check: d10+d6-3.5 keeps the old mean
+     (5.5 - the d6 averages 3.5) so every DC keeps its center of gravity,
+     but the spread runs wider both ways: desperate checks get a little more
+     desperate (a min roll of -1.5) and strong matchups reach further (max
+     +12.5). Passes exactly when d10+d6 >= dc+4. */
+  return d10()+d6()-3.5+p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)>=dc;
 }
 function hurt(n, msg){
   const p=game.player;

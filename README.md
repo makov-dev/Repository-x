@@ -349,6 +349,14 @@ and stamped on the screen. Brawlers thicken; trap-readers sharpen; the ones
 who keep their nerve against the foul air find more of it. Old saves wake
 with an empty ledger and start their own.
 
+**Every check now rolls the six-sider too.** A stat check is `d10 + d6 −
+3.5 + stat − wounds − ills` against the difficulty: the d6 averages exactly
+3.5, so every difficulty keeps its old center of gravity — but the spread
+runs wider both ways. Comfortable matchups got a little safer and desperate
+ones a little more desperate; the floor of a check is now a −1.5 disaster
+and the ceiling a +12.5 longshot. Deserve the odds and they mostly hold;
+gamble at the edge and the dice have new opinions.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

@@ -1821,3 +1821,33 @@ chance of increasing a stat depending on what is being used the most."
   gearrig 17/17, musrig 10/10, pawnrig 31/31, roundrig9 15/15, torchrig
   21/21, smoke 16/16, facerig 11/11, eventaudit 78 menus / 0 violations
   (the round adds no new menus), growrig 29/29, growdiff 5/5.
+
+## 43 - The six-sider rides along (checks roll d10+d6)
+
+Request: "there should be a D6 roll for checks as well I think."
+
+- **The roll.** `check(stat, dc)` is now
+  `d10 + d6 - 3.5 + stat - wounds - ills >= dc`. The d6 averages exactly 3.5,
+  so the mean of the roll is unchanged at 5.5 - every DC at all 20 call sites
+  keeps its center of gravity, and nothing was silently re-tuned. What
+  changes is the spread: sd up from ~2.9 to ~3.3, effective floor -1.5 (was
+  +1), ceiling +12.5 (was +10). A check passes exactly when `d10+d6 >= dc+4`.
+- **The shape of it.** Thresholds above the mean get a little harder
+  (dc 9 at stat 0: 0.20 -> 0.167; dc 11: 0.10 -> 0.083) and thresholds below
+  the mean get a little easier - comfortable checks relax, desperate ones
+  get more desperate, and true longshots (high stat vs hard dc) open up
+  beyond the old d10 ceiling. Same average luck; more weather.
+- **Scope.** The two-d6 dopamine dice of combat (strike/heavy/guard/flee)
+  are untouched - this is the check system only. The growth ledger is
+  untouched: a use is still a use, pass or fail.
+- **Evidence (chkd6rig, 12/12):** exact enumeration of the 60 face-pairs
+  (mean preserved to 1e-9, pass iff d10+d6>=dc+4, exact rates 10/60 at dc9
+  and 3/60 at dc11), sd strictly wider, 60k seeded trials within 0.01 of
+  theory, wound+ill shift to theory, stat 100 always passes and stat -100
+  always fails at the new extremes, the ledger still counts, and rubble
+  still resolves through the new roll.
+- **Battery:** growrig 29/29, growdiff 5/5 (zero rendering diff), bandrig
+  41/41, bandvis 12/12, bossrig walk 15 / cage 2 / meet 9 / flee 2 / kill 2
+  (all 0 fail), bumprig 6/6, combattrig 13/13, gearrig 17/17, musrig 10/10,
+  pawnrig 31/31, roundrig9 15/15, torchrig 21/21, smoke 16/16, facerig
+  11/11, eventaudit 78 menus / 0 violations.
