@@ -357,6 +357,14 @@ ones a little more desperate; the floor of a check is now a −1.5 disaster
 and the ceiling a +12.5 longshot. Deserve the odds and they mostly hold;
 gamble at the edge and the dice have new opinions.
 
+**And you see it happen.** Every check now shows its roll: a small box over
+the screen where the ten-sider tumbles as a number face and the six-sider
+tumbles in pips, settles on the exact values that were rolled, and stamps
+its verdict — gold PASS, dull red FAIL — beside the difficulty you needed.
+The dice you see are the dice used: the numbers are captured the moment the
+roll resolves, then fade. Combat keeps its own catchable dice; the town and
+the deep get the honest replay.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

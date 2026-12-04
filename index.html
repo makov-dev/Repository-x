@@ -3332,7 +3332,11 @@ function check(stat, dc){
      but the spread runs wider both ways: desperate checks get a little more
      desperate (a min roll of -1.5) and strong matchups reach further (max
      +12.5). Passes exactly when d10+d6 >= dc+4. */
-  return d10()+d6()-3.5+p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)>=dc;
+  const r1=d10(), r2=d6();
+  if (!game.combat) checkFx={ label:(STAT_NAMES[stat]||stat).toUpperCase(), r1:r1, r2:r2, dc:dc, ok:false, t0:worldTick };
+  const ok= r1+r2-3.5+p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)>=dc;
+  if (checkFx) checkFx.ok=ok;
+  return ok;
 }
 function hurt(n, msg){
   const p=game.player;
@@ -6738,6 +6742,43 @@ function drawAmbience(){
   mainVignette(); grain();
 }
 
+/* ----- the check, made visible: every stat check leaves a brief replay of
+   its true roll - the ten-sider's number, the six-sider's pips, the need,
+   and the verdict - tumbling for a breath, then settling, then fading.
+   The dice shown ARE the dice rolled: the values were recorded in check()
+   the moment they were used. Combat keeps its own catchable dice. ----- */
+let checkFx=null;
+function checkFxFace(ix){ /* what die ix shows right now (display only) */
+  if (!checkFx) return 0;
+  const age=worldTick-checkFx.t0;
+  if (ix===0) return age<14? 1+worldTick%10 : checkFx.r1;
+  return age<22? 1+worldTick%6 : checkFx.r2;
+}
+function checkFxDraw(){
+  if (!checkFx) return;
+  if (game && game.combat){ checkFx=null; return; } /* combat rolls its own */
+  const age=worldTick-checkFx.t0;
+  if (age>150){ checkFx=null; return; }
+  const fade=age>130? (150-age)/20 : 1;
+  const bx=W/2-46, by=52, j=worldTick%2;
+  ctx.globalAlpha=fade;
+  box(bx,by,92,40,"rgba(8,6,10,0.92)");
+  txt("- "+checkFx.label+" CHECK",bx+6,by+4,"#cfc6b4");
+  txt("need "+checkFx.dc,bx+64,by+4,"#726a7c");
+  /* the ten-sider: a number face, tumbling then settling */
+  const ox= age<14? j:0;
+  ctx.fillStyle="#e8e0cf"; ctx.fillRect(bx+8+ox,by+15,22,18);
+  ctx.strokeStyle= age>=14? "#f5d67a":"#372c3a"; ctx.strokeRect(bx+8.5+ox,by+15.5,21,17);
+  txt(String(checkFxFace(0)),bx+14+ox,by+20,"#1c141f");
+  if (age===14) sfx("click");
+  /* the six-sider: honest pips */
+  const ox2= age<22? j:0;
+  drawDie(bx+36+ox2,by+15,checkFxFace(1),age>=22);
+  if (age===22) sfx(checkFx.r2===6? "six":"click");
+  /* the verdict */
+  if (age>=22) txt(checkFx.ok? "PASS":"FAIL",bx+72,by+21,checkFx.ok? "#e0b95a":"#b65f4a");
+  ctx.globalAlpha=1;
+}
 function drawJuice(){
   for (const f of floats){ f.t++; f.y-=0.4; }
   floats=floats.filter(f=>f.t<90);
@@ -6783,6 +6824,7 @@ function drawJuice(){
       for (const r of brows){ txtFit(r,bx+10,by,"#cfc6b4",bw-20); by+=11; }
     } else txtFit(bannerMsg[0],bx+10,46,PAL.gold,bw-20);
   }
+  checkFxDraw();
 }
 function drawDie(x,y,v,stopped){
   const six=v===6;

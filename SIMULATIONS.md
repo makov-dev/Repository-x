@@ -1851,3 +1851,39 @@ Request: "there should be a D6 roll for checks as well I think."
   (all 0 fail), bumprig 6/6, combattrig 13/13, gearrig 17/17, musrig 10/10,
   pawnrig 31/31, roundrig9 15/15, torchrig 21/21, smoke 16/16, facerig
   11/11, eventaudit 78 menus / 0 violations.
+
+## 44 - The check, made visible (a roll you can see)
+
+Request: "checks do not seem to have a roll" - the d10+d6 math existed but
+nothing on screen ever showed it.
+
+- **The widget.** Every stat check now arms a small overlay (`checkFx`,
+  drawn from `drawJuice` so it sits over any UI): the stat name and the
+  difficulty needed on the header row, the d10 as a number face and the d6
+  as honest pips below. Both dice tumble for a breath (deterministic,
+  worldTick-cycled faces - the display consumes no randomness), settle on
+  the exact values that were rolled, and stamp the verdict: gold PASS /
+  dull red FAIL beside the need. The whole box fades out after ~2.5s.
+- **Honesty.** The values are captured in `check()` the instant the roll
+  resolves - the dice you see ARE the dice used. A second check re-arms the
+  widget in place; the widget never fires during combat (combat keeps its
+  own catchable two-d6 dice), and consumes no Math.random calls, so every
+  seeded sequence in every rig is unchanged.
+- **Scope note.** The roll remains resolved-then-shown (non-blocking):
+  making checks *catchable* like combat dice would mean restructuring all
+  20 call sites into callbacks - offered as a future round, not taken.
+- **Evidence (chkfxrig, 21/21):** forced-dice roll records exact r1/r2/dc/
+  label/verdict; faces cycle mid-tumble then settle on the true values
+  (asserted through the same face function the renderer uses); the verdict
+  flips with a passing roll; the box fades and self-clears; 500 checks
+  consume exactly 1000 randoms; no widget during combat; the widget arms
+  the moment a menu option fires a check and survives into the result text;
+  170 frames with the widget live, no crash. Pixel probes on the render
+  evidence: tumble shows no stamp, settled-fail shows only the red FAIL
+  stamp (648 exact-color px), settled-pass shows only the gold PASS stamp
+  (648 px), both at the exact stamp coordinates.
+- **Battery (rebuilt after a /tmp wipe: stub + the four rigs this session
+  authored; older-round rigs remain lost to wipes, their features shipped
+  blob-verified at their own commits):** chkfxrig 21/21, chkd6rig 12/12,
+  growrig 29/29, growdiff 5/5 (twin-engine zero-pixel proof at five town
+  stops against the committed HEAD).
