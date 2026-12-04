@@ -365,6 +365,15 @@ The dice you see are the dice used: the numbers are captured the moment the
 roll resolves, then fade. Combat keeps its own catchable dice; the town and
 the deep get the honest replay.
 
+**Every doorway has its worn path.** Each building's doorway is carved once
+when the town is built: the front-row tile nearest the cobbles, ties falling
+to the middle of the wall — only the south-edge sheds, with no front on the
+map, hang their door on the side tile nearest the walk. From every doorstep
+a path of packed earth runs back to the nearest road, the shortest open walk
+the ground allows, and it stays worn: no trash, no crate, no lamp post, no
+cooking fire stands on it, and no fire squats on a doorstep — the fires
+stand beside the door, on dry ground when the ground offers any.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

@@ -1887,3 +1887,53 @@ nothing on screen ever showed it.
   blob-verified at their own commits):** chkfxrig 21/21, chkd6rig 12/12,
   growrig 29/29, growdiff 5/5 (twin-engine zero-pixel proof at five town
   stops against the committed HEAD).
+
+## 45 - Paths in town have to lead to doorways
+
+Request: "paths in town have to lead to doorways" - the town now wears its
+own roads deeper: from every doorway, packed earth runs back to the cobbles.
+
+- **One door per building, carved once.** `bldDoor` was a random pick per
+  call (any eye aiming at a door aimed somewhere new each time); now the
+  doorway is carved onto the BUILDINGS entry at build time (`b.door`) and
+  `bldDoor` is a pure getter. The law: the front row is the door side - the
+  door is the front-row candidate nearest the cobbles by BFS distance from
+  all road/plaza tiles, ties falling to the tile nearest the middle of the
+  wall; only south-edge sheds with no front row on the map (front row would
+  be out of bounds) hang their door on the side tile nearest the walk. Home
+  keeps the door it has always had (24,28).
+- **The worn path.** A BFS flood from every road/plaza tile over open ground
+  gives each open tile its distance and parent; from each doorway the parent
+  chain walks back to the cobbles, marking packed earth (`p`) as it goes -
+  the shortest open walk, marked once. The path renders warm (#453a2e with
+  pale and dark hash speckles) against the cool floor; the speckle offsets
+  use unsigned shifts so a speckle never wanders off its own tile onto a
+  neighbour (the signed-shift bug put a dark speckle from a path tile onto
+  the road two tiles up - the twin-engine diff caught it as a 1px sliver).
+- **The path stays clear.** Trash, props and stalls already spawn only on
+  wild ground (`.`), so any tile the path claims is auto-clear; the lamp
+  that stood in the new tenement alley path moved one tile; cooking fires
+  now stand beside the doorway, never on it, never on a path tile or a
+  doorstep, preferring dry (non-road) ground, keeping the old roof-corner
+  fallback.
+- **Evidence (pathrig, 63/63):** both house states: every standing building
+  has a carved door; every door reachable from the cobbles AND connected to
+  them by a continuous trail; no lamp, stall, prop, trash or fire on any
+  path tile; no fire on any doorstep; 54 path tiles, deterministic rebuild.
+  Twin-engine masked render diff against committed HEAD at 8 camera stops x
+  2 house states: every changed pixel lies on a tile the round owns (grid
+  char diff, or within the fire/lamp/fig/prop/trash masks - fires re-homed
+  shift the seeded crate cascade, so props carry a +-1 mask), and the paths
+  are actually drawn (new-engine canvas shows packed earth where the old
+  showed none). The fillRect trap plus stack trace pinned the 1px sliver to
+  the path speckle block painting across a tile border - root-caused as the
+  signed `>>` on a hash >= 2^31, fixed with `>>>` in the new code only (the
+  legacy road/plaza speckles keep their historic quirk and their exact old
+  render). Colour probe: the engine paints #453a2e on every sampled path
+  tile and the prev engine paints it nowhere; the composited readback claims
+  the sign of the colour (warm on paths 7/8, cool on unlit wild ground 6/6)
+  because the full-screen ambience tint legitimately shifts every pixel.
+- **Battery (this round's rigs + refreshed derived copies):** pathrig 63/63,
+  chkfxrig 21/21, chkd6rig 12/12, growrig 29/29. growdiff (zero-pixel town
+  diff vs HEAD) is superseded this round: the round intentionally changes
+  town rendering, and pathrig's masked diff is the honest replacement.

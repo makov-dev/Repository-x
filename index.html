@@ -440,11 +440,10 @@ function computeDoorTiles(){
 function resList(){ return BUILDINGS.filter(b=>b.res); }
 function workList(){ return BUILDINGS.filter(b=>b.work); }
 function bldDoor(bl){
-  const cands=[];
-  for (let x=bl.x;x<bl.x+bl.w;x++){ cands.push([x,bl.y+bl.h]); } /* the roof side is never a door: a fire or an idler there draws on the roof */
-  for (let y=bl.y;y<bl.y+bl.h;y++){ cands.push([bl.x-1,y]); cands.push([bl.x+bl.w,y]); }
-  const okc=cands.filter(c=>c[0]>=1&&c[1]>=1&&c[0]<CW-1&&c[1]<CH-1&&!citySolid(c[0],c[1]));
-  return okc.length? okc[irnd(okc.length)] : null;
+  /* one doorway per building, carved once at build time and kept: the worn
+     path outside ends at the same step every day, so every eye that aims at
+     a door - fires, idlers, folk crossing the ward - aims at this one */
+  return bl.door? [bl.door[0], bl.door[1]] : null;
 }
 const RES_LINES=[
   "a stairwell of soap-boil and mildew. The banister is polished by exactly one pair of hands a day.",
@@ -1169,9 +1168,58 @@ function buildCity(){
          you stand beside a building to use it, never inside its footprint */
       g[y][x]="B";
     }
-    if (b.home) g[b.door[1]][b.door[0]]="D";
   }
-  g[21][7]="B"; g[8][29]="B"; /* the two meal carts - solid, you walk around a kettle */
+  g[21][7]="B"; g[8][29]="B"; /* the two meal carts - solid, you walk around a kettle,
+     and solid before any door or path is reckoned: no threshold faces a kettle */
+  /* the walk picks the door: from the cobbles, flood outward over open
+     ground, and every building's doorway is the open tile nearest the road -
+     the front row wins ties, then the tile nearest the middle of the wall -
+     carved once at build time and kept, so the same step is the door every
+     day and the worn path outside is the shortest the ground allows */
+  const srcs=[];
+  for (let y=0;y<CH;y++) for (let x=0;x<CW;x++) if (g[y][x]==="r"||g[y][x]==="o") srcs.push(x+","+y);
+  const pdist=new Map(), ppar=new Map(), pq=srcs.slice();
+  for (const s of srcs) pdist.set(s,0);
+  for (let qi=0;qi<pq.length;qi++){
+    const cur=pq[qi].split(","), x=+cur[0], y=+cur[1], dd=pdist.get(pq[qi]);
+    for (const c of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+      if (c[0]<1||c[1]<1||c[0]>=CW-1||c[1]>=CH-1) continue;
+      const k=c[0]+","+c[1];
+      if (pdist.has(k)||g[c[1]][c[0]]==="B") continue;
+      pdist.set(k,dd+1); ppar.set(k,pq[qi]); pq.push(k);
+    }
+  }
+  const placed=[];
+  for (const b of BUILDINGS){
+    if (b.home && !(game && game.player && game.player.house)) continue;
+    if (b.home){ b.door=[24,28]; placed.push(b); continue; } /* home keeps the door it has always had */
+    const cands=[];
+    for (let x=b.x;x<b.x+b.w;x++) cands.push([x,b.y+b.h]); /* the roof side is never a door: a fire or an idler there draws on the roof */
+    for (let y=b.y;y<b.y+b.h;y++){ cands.push([b.x-1,y]); cands.push([b.x+b.w,y]); }
+    const okc=cands.filter(c=>c[0]>=1&&c[1]>=1&&c[0]<CW-1&&c[1]<CH-1&&g[c[1]][c[0]]!=="B"&&pdist.has(c[0]+","+c[1]));
+    if (!okc.length) continue; /* sealed in: the rig shouts, the ground stays honest */
+    /* the front row is the door side, and stays the door side however far
+       the walk - only a building with no front on the map (the south-edge
+       sheds) hangs its door on a side wall, on the tile nearest the cobbles;
+       ties fall to the tile nearest the middle of the wall */
+    const front=okc.filter(c=>c[1]===b.y+b.h);
+    const pool=front.length? front : okc;
+    let best=pool[0], bd=pdist.get(pool[0][0]+","+pool[0][1]);
+    for (const c of pool){
+      const d=pdist.get(c[0]+","+c[1]);
+      if (d<bd || (d===bd && Math.abs(c[0]-(b.x+(b.w-1)/2))<Math.abs(best[0]-(b.x+(b.w-1)/2)))){ best=c; bd=d; }
+    }
+    b.door=[best[0],best[1]]; placed.push(b);
+  }
+  for (const b of placed){
+    if (b.home) g[b.door[1]][b.door[0]]="D";
+    let k=b.door[0]+","+b.door[1];
+    while (pdist.get(k)>0){ /* the town wears its own road deeper: packed earth from the cobbles to the step, the shortest open walk, marked once and kept clear */
+      const pt=k.split(","), px=+pt[0], py=+pt[1];
+      if (g[py][px]==="."||g[py][px]===",") g[py][px]="p";
+      k=ppar.get(k);
+    }
+  }
   return g;
 }
 let cityGrid = null;
@@ -5426,9 +5474,10 @@ function glow(cx,cy,r,rgb,base){
    18 shadow ellipses, all building walls, and the road/plaza tiles) */
 const LAMPS=[
   [18,3],[18,11],[18,17],[16,27],[23,11],[23,15],
-  [46,5],[46,11],[46,17],[46,25],[8,24],[31,21],[41,22],
+  [46,5],[46,11],[46,17],[46,25],[9,24],[31,21],[41,22],
   [10,11],[36,12],[52,11],[9,27],[31,30],[56,27]
-];
+]; /* the lamp that stood in the tenement alley now stands one stride east:
+      the worn path down the alley keeps its ground clear */
 /* ----- the city keeps house: lamplight pools, street trash, cooking fires ----- */
 let TRASH=null, trashMap=null, cityLight=null, FIRE_SPOTS=null;
 function computeCityProps(){
@@ -5461,6 +5510,16 @@ function computeCityProps(){
     if (dpos && (dpos[0]===bl.x-1||dpos[0]===bl.x+bl.w) && (dpos[1]===bl.y||dpos[1]===bl.y+1)){
       const alt=[dpos[0], bl.y+bl.h]; /* off the roof-edge corner, onto the front step */
       dpos = !citySolid(alt[0],alt[1]) ? alt : null;
+    }
+    if (dpos){
+      /* the fire stands beside the doorway, never on it, and never on the
+         worn path - nothing squats in the last stride of a walk that has
+         earned its smooth ground; dry cobbles are passed over too when the
+         wild ground beside them will hold the brazier */
+      const side=[[dpos[0]+1,dpos[1]],[dpos[0]-1,dpos[1]],[dpos[0],dpos[1]+1],[dpos[0],dpos[1]-1],[dpos[0]+2,dpos[1]],[dpos[0]-2,dpos[1]]]
+        .filter(c=>c[0]>=1&&c[1]>=1&&c[0]<CW-1&&c[1]<CH-1&&!citySolid(c[0],c[1])&&cityGrid[c[1]][c[0]]!=="p"&&cityGrid[c[1]][c[0]]!=="D");
+      const dry=side.filter(c=>cityGrid[c[1]][c[0]]!=="r"&&cityGrid[c[1]][c[0]]!=="o");
+      dpos = (dry.length? dry : side).length? (dry.length? dry : side)[0] : null;
     }
     if (dpos) FIRE_SPOTS.push([dpos[0],dpos[1], (id==="tavern"||id==="market")?1:0]);
   }
@@ -5880,6 +5939,7 @@ function drawBase(){
       let col=PAL.floor;
       if (c==="r") col="#57505f";
       else if (c==="o") col="#4b4352";
+      else if (c==="p") col="#453a2e";
       else if (c==="y") col="#3e4b39";
       else if (c==="B") col="#4b3d48";
       else if (c==="D") col=PAL.rust;
@@ -5892,6 +5952,12 @@ function drawBase(){
         ctx.fillStyle= c==="r"? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.18)";
         ctx.fillRect(x*T+(hs2%7),y*T+((hs2>>3)%7),1,1);
         ctx.fillRect(x*T+((hs2>>5)%7),y*T+((hs2>>8)%7),1,1);
+      }
+      if (c==="p"){ /* packed earth: beaten smooth, a little lighter than the wild ground, worn speckles -
+        the shifts stay unsigned so a speckle never wanders off its own tile onto a neighbour */
+        const hs3=((wx*40503)^(wy*2654435761))>>>0;
+        ctx.fillStyle="rgba(255,235,200,0.07)"; ctx.fillRect(x*T+(hs3%7),y*T+((hs3>>>3)%7),1,1);
+        ctx.fillStyle="rgba(0,0,0,0.18)"; ctx.fillRect(x*T+((hs3>>>5)%7),y*T+((hs3>>>8)%7),1,1);
       }
       if (c==="D"){ ctx.fillStyle="#2c1e14"; ctx.fillRect(x*T+1,y*T+1,4,6); }
       if (c==="G"){ ctx.fillStyle="#c8963f"; ctx.fillRect(x*T+3,y*T+3,1,1); }
