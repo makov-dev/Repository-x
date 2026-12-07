@@ -2087,3 +2087,63 @@ is whole again; the delve specials wait in the LOOT pool as real weapon
 drops (rollLoot returns kind weapon with d); a full random fight soaks
 to its end without crash. rulesrig 21/21, growrig2 6/6, carpetrig 1/1,
 smoke green on the spliced file.
+
+## 50 - Round C: the dead carry what they loved (loot economy, no creature gold, the Gilt Colossus)
+
+**Rulings shipped:** every kill carries something, guaranteed - the
+creature's band of five supplies the theme and its strength supplies the
+price. Non-human creatures draw from BAND_LOOT, ten themed pools keyed to
+the band of five the depth falls in: children's toys on 1-5 (Torn Teddy,
+One-Eyed Doll, Wooden Horse), cellar keepsakes on 6-10 (Jar of Pickled
+Eggs, Coal-Nut Necklace, Cellar Key), tanner's leavings on 11-15 (Hide
+Scraps, Lime Vial, Bone Awl), ossuary gilt on 16-20 (Gold Dust, Gilt
+Tooth, Candlestub), church offerings on 21-25 (Tin Crucifix, Waterlogged
+Psalm Book, Beeswax Candle), warren keepsakes on 26-30 (Sap Amber,
+Root-Carved Doll, Woven Grass Ring), miner's effects on 31-35 (Brass Tag,
+Coal Rose, Lamp Glass), bride's wedding things on 36-40 (Golden Ring,
+Veil Lace, Wire Bouquet), the mothers' vault on 41-45 (Milk Tooth, Cord
+Bracelet, Warm River Stone), the choir on 46-50 (Tooth on a Wire,
+Bone-Scored Hymn, Robe Button). These were people once; what they drop is
+what they kept. Humans keep their own purses and draw from the general
+LOOT pool as before.
+
+Gold is human now: creatures pay ZERO gold on death - no coin sfx, no
+float - while humans pay 2+irnd(6)+2*tier and the gilded landlord pays
+25+irnd(20)+10*tier. The kill-streak bonus still rides only on payments
+that happen. Floor loot (rooms) becomes very rare near the surface and
+likelier the deeper you go: odds = min(60, 4 + 2*floor((depth-1)/5))
+percent per floor - about 4% on the first floors, ~40% by the nineties -
+because creatures now carry everything worth carrying and a room only
+holds what somebody dropped running.
+
+The Gilt Colossus: a new floor landlord (id gilt, band 3, minTier 1,
+hp 30/46/70 by tier, atk 4/6/8) in the Ossuary band. It is MADE of gold,
+not wearing it - every cut sheds 1+irnd(3)+tier gold ON THE SPOT
+(shedGold fires at all three damage sites), a +Ng float and coin sfx
+per flake, and its death pays like a rich human. Its intro tells you the
+law: every cut takes a piece of its body, and its body is money.
+
+**Judgment calls (documented, reversible):**
+- Value scaling for creature loot: pfac = clamp(0.45 + 0.16*atk +
+  0.03*sqrt(mhp), 0.45, 3), times the depth factor (1 + 0.15*(depth-1))
+  and any NG+ loot multiplier - so a band-0 atk-2 thing's teddy is
+  worth a fraction of what a deep brute's relic-tier keepsake fetches.
+- Rolls per kill: 1, plus 1 when atk + mhp/15 > 9 (big things carry
+  more), plus 1 on a 22% chance - generous but bounded.
+- The depth reminder line ("Below the fifth, the dark pays") kept; the
+  loot goes through takeMany like floor loot, so RELIC kickers, banners
+  and rarity colors all still fire.
+- The gilt shedding uses irnd inside the combat damage path - combat is
+  the one place the game was already allowed randomness mid-exchange.
+
+**Evidence (lootrig, 15/15):** a creature's death pays no gold while a
+human's pays; a creature's loot is guaranteed to enter the pack; band 0
+drops children-themes 50/50 rolls and band 3 drops gilt-themes 50/50;
+weak creatures carry smaller average value than strong ones (2.5g vs
+12.0g over 40 kills each); floor loot appears on ~3% of sampled floors
+at depth 1 and rises to ~18% at 30 / ~36% at 80; the Gilt Colossus waits
+in band 3 as a gilded landlord; every cut sheds gold on the spot and a
+second cut sheds again; the death payment lands like a body of gold
+should; and the teddy, the golden ring and the crucifix all remember
+their owners in their descriptions. combatrig 27/27, rulesrig 21/21,
+growrig2 6/6, carpetrig 1/1 re-run green on the rebuilt sources.

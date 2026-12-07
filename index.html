@@ -318,6 +318,73 @@ const ITEM_DESC={
   "Balanced Hand Axe":"Somebody balanced it with patience and counted swings. It opens doors, crates, arguments, and everything attached to them.",
   "Wardriver Maul":"The wall-sergeants order these by the dozen. The blow rings on after it lands; the thing it hits loses its beat (staggers)."
 };
+/* ----- round C: every band of five holds a theme, and its dead carry it.
+   Remember these are real people that lived down there and were turned to
+   this. What they keep is what they loved. ----- */
+const BAND_LOOT=[
+  [ {n:"Torn Teddy", v:4, d:"Its stitching is child-work, mended and mended again. Somebody slept holding it, down here where children should never have been."},
+    {n:"One-Eyed Doll", v:5, d:"Porcelain, once. The missing eye looks out of wherever lost things go."},
+    {n:"Wooden Horse", v:6, d:"Whittled by a hand that had moments to spare and a child to make brave."} ],
+  [ {n:"Jar of Pickled Eggs", v:8, d:"The brine never went bad. That is the least strange fact about it."},
+    {n:"Coal-Nut Necklace", v:7, d:"Shiny coal knotted on string. A child's treasure, valued accordingly and forever."},
+    {n:"Cellar Key", v:10, d:"It still remembers a door. The door does not remember it."} ],
+  [ {n:"Hide Scraps Bundle", v:12, d:"Offcuts, sorted by hand. Somebody here took pride in waste nothing."},
+    {n:"Lime Vial", v:11, d:"A tanner's quiet chemistry, still sharp after all these years below."},
+    {n:"Bone Awl", v:14, d:"It punched leather for a living and never once complained about the dark."} ],
+  [ {n:"Pinch of Gold Dust", v:16, d:"The ossuary pays its dead in this, and the dead have never once spent it."},
+    {n:"Gilt Tooth", v:15, d:"A molar capped in gold. Smiling was expensive here, and worth it."},
+    {n:"Niched Candlestub", v:12, d:"Burned halfway to a niche and set down. The vigil is somebody's, still."} ],
+  [ {n:"Tin Crucifix", v:18, d:"A priest's symbol, worn smooth by a thumb that was sure of it. The water never reached the prayer."},
+    {n:"Waterlogged Psalm Book", v:20, d:"The ink held. The psalms were written to be sung over water, and here they wait, patient."},
+    {n:"Beeswax Offering Candle", v:14, d:"Never lit. An offering kept for a god who kept waiting."} ],
+  [ {n:"Sap Amber", v:20, d:"The warren's blood, gone gem. Something small is inside it. Do not look too long."},
+    {n:"Root-Carved Doll", v:18, d:"The root grew the face by itself. The child only added the string."},
+    {n:"Woven Grass Ring", v:16, d:"Given once, with a dry laugh, in a place where everything drinks."} ],
+  [ {n:"Miner's Brass Tag", v:22, d:"A number on a chain. The wall office says the number came up years ago. The tag still works."},
+    {n:"Coal Rose", v:24, d:"Carbon that decided to be a flower. Even down here, something was courting."},
+    {n:"Cracked Lamp Glass", v:20, d:"It kept somebody's little sun safe through a whole shift, and one more that never ended."} ],
+  [ {n:"Golden Ring", v:30, d:"A wedding band, thin from wear. It was given with a vow, down here where vows were kept anyway."},
+    {n:"Fine Veil Lace", v:26, d:"Bride-work, careful as breathing. Something was loved enough to be dressed."},
+    {n:"Wire Bouquet", v:24, d:"Flowers of twisted wire that cannot wilt. The gesture outlived the hands."} ],
+  [ {n:"Milk Tooth", v:28, d:"The first one out. It was kept, the way first things are kept."},
+    {n:"Cord Bracelet", v:26, d:"Knotted before a birth and worn long after. Wrist-warm still, somehow."},
+    {n:"Warm River Stone", v:24, d:"It holds heat like a held hand. The vaults are full of things that should not be warm."} ],
+  [ {n:"Tooth on a Wire", v:32, d:"Strung like a charm. The choir wears its music and loses it, and finds it, and wears it."},
+    {n:"Bone-Scored Hymn", v:34, d:"Notes scratched into rib. The tune is still correct. The choir made sure of that."},
+    {n:"Choir Robe Button", v:28, d:"It came off during a particularly difficult descant. Nobody stopped singing."} ],
+  [ {n:"Marrow Bead", v:36, d:"Drilled and polished. The roads wear the body's inner gold as jewelry."},
+    {n:"Canal Token", v:34, d:"Fare for a ferry along the warm canals. The ferryman is never late."},
+    {n:"Tallow Lump", v:30, d:"Rendered, poured, kept. Candle-making down here is a domestic art."} ],
+  [ {n:"Pressed Skin Flower", v:38, d:"A bloom from the gardens, flattened in a book by someone who wanted it to last. It lasted."},
+    {n:"Dew Vial", v:36, d:"One drop of garden dew, stoppered. It has not evaporated. It is waiting for morning."},
+    {n:"Vine-Seed Necklace", v:34, d:"The seeds have sprouted, faintly, in their string. Wear it near a wall."} ],
+  [ {n:"Salt Clump", v:40, d:"Tears, crystallized, harvested. The stacks weep and somebody down here considered that a crop."},
+    {n:"Weeping Jar", v:38, d:"Sealed while crying. Whatever is in it is still doing it, quietly."},
+    {n:"Cloth Bundle", v:36, d:"Folded small and practical. Somebody meant to come back for it."} ],
+  [ {n:"Rust Nail Icon", v:44, d:"Nails bent into a saint. The chapel prayed in iron and meant every stroke."},
+    {n:"Prayer Nail", v:42, d:"Driven through a wish into the floor. The wish is still load-bearing."},
+    {n:"Kneeler Chip", v:40, d:"Whittled from a prayer bench. The wood remembers the weight of sorry."} ],
+  [ {n:"Birth-Cord Knot", v:46, d:"Tied at a first breathing and never untied. The Long Birth keeps its own records."},
+    {n:"First-Breath Rattle", v:44, d:"It rattles on its own down here, sometimes, when nothing is moving."},
+    {n:"Name Thread", v:42, d:"A name stitched in red, one letter begun. Every name here was interrupted."} ],
+  [ {n:"Filed Recipe Card", v:48, d:"A family dish, catalogued as a meal the archive intends to have. It keeps its records fresh."},
+    {n:"Pantry Key", v:46, d:"The archive locks its shelves the way a stomach locks its appetite: temporarily."},
+    {n:"Kept-Fresh Rind", v:44, d:"Something's peel, preserved perfectly. Freshness here is a form of mercy."} ],
+  [ {n:"Hair Locket", v:52, d:"A curl of hair under glass, the old way of carrying someone. The hair is still growing. Quietly."},
+    {n:"Wax Face Cast", v:50, d:"A face, taken in wax while its owner slept. The Second Skin collects faces it intends to finish."},
+    {n:"Skin-Matched Glove", v:48, d:"Tailored to fit exactly one person. The second one is still being grown."} ],
+  [ {n:"Render-Pot Scraping", v:54, d:"The good bit at the bottom, saved. Even the kitchen's mother had favorites."},
+    {n:"Hook Charm", v:52, d:"A tiny hook on a string, worn for luck. Down here, luck is a tool like any other."},
+    {n:"Grease-Burnt Spoon", v:50, d:"It fed somebody, once, with love and no ceremony. The handle is worn to the shape of a hand."} ],
+  [ {n:"Nerve Filament", v:58, d:"A single thread of feeling, alive to the touch. The forest grows spares of everything, including you."},
+    {n:"Twitching Node", v:56, d:"A knot of nerve that answers in tiny flinches. It is not pain. Probably."},
+    {n:"Feather of Feeling", v:54, d:"Light as a thought and warm as a hand. The forest felt you coming and made you a gift."} ],
+  [ {n:"Soundless Cry", v:64, d:"A cry from the floor's faces, caught and kept like a breath in a jar. It is not screaming. It is remembering how."},
+    {n:"Gate Chip", v:62, d:"A flake of something that is not stone and not bone. It is warm on the side that faces down."},
+    {n:"First-Language Tooth", v:60, d:"A tooth carved with the words before words. The Mouth speaks it in its sleep, which is all the time."} ]
+];
+for (const __bl of BAND_LOOT) for (const __li of __bl) if (__li.d && !ITEM_DESC[__li.n]) ITEM_DESC[__li.n]=__li.d;
+
 function itemDesc(it){
   return ITEM_DESC[it.n]
     || (it.kind==="weapon"? "It has an edge and a history."
@@ -1054,6 +1121,35 @@ function rollLoot(tier, rolls){
       break; } }
   }
   return out;
+}
+
+/* ----- round C: every kill carries something, guaranteed. the band's theme
+   supplies the what, the creature's strength supplies the price of it -
+   weaker things carry less. humans keep their own purses (and their gold). */
+function creatureLoot(e){
+  const dep=(game.dungeon && game.dungeon.depth)||1;
+  const band=bandOf(dep);
+  const pool= e.human? LOOT : (BAND_LOOT[band]||BAND_LOOT[BAND_LOOT.length-1]);
+  const dfac=1+0.15*(dep-1);
+  const pfac=clamp(0.45+0.16*(e.atk||2)+0.03*Math.sqrt(e.mhp||e.hp||10), 0.45, 3);
+  const rolls= 1 + (((e.atk||0)+(e.mhp||10)/15)>9? 1:0) + (irnd(100)<22? 1:0);
+  const out=[];
+  for (let i=0;i<rolls;i++){
+    const l=pick(pool);
+    out.push({ n:l.n, v:Math.max(1,Math.round(l.v*pfac*dfac*ngLootMul())), kind:"loot", qty:1 });
+  }
+  return out;
+}
+/* the gilded landlord is made of its own treasury: every cut takes a
+   flake of it for you, on the spot */
+function shedGold(e){
+  if (!e.gilded) return;
+  const tilt= game.dungeon? game.dungeon.tierNow:1;
+  const sh=1+irnd(3)+tilt;
+  game.player.gold+=sh;
+  addFloat("+"+sh+"g", PAL.coin, W/2+22, 84);
+  sfx("coin");
+  clog("A flake of it comes away where you cut. (+"+sh+"g)");
 }
 
 /* ---------------- save / load ----------------
@@ -2524,9 +2620,14 @@ function genFloor(d){
   let fi=0;
   const nextFree=()=>freeTiles[fi++];
   const tierNow=tierForDepth(d.depth);   /* the deep pools its horrors by band, not by opening */
-  const nLoot=3+irnd(3)+Math.min(3,Math.floor((d.depth-1)/3));
-  for (let i=0;i<nLoot;i++){ const t=nextFree(); if(!t) break;
-    evs.push({x:t[0],y:t[1],type:"loot",items:rollLoot(tierNow,1+irnd(2))}); }
+  /* floor loot is very rare - the creatures carry everything worth carrying
+     now - and it gets likelier the deeper you go: the deep has had longer to
+     lose things, and the rooms down there still hold what somebody dropped
+     running. ~4% of floors near the surface, ~42% by the nineties. */
+  const lootOdds=Math.min(60, 4+2*Math.floor((d.depth-1)/5));
+  if (irnd(100)<lootOdds){
+    const t=nextFree(); if (t) evs.push({x:t[0],y:t[1],type:"loot",items:rollLoot(tierNow,1+irnd(2))});
+  }
   const nObs=2+irnd(2);
   for (let i=0;i<nObs;i++){ const t=nextFree(); if(!t) break;
     evs.push({x:t[0],y:t[1],type:"obstacle", kind:pick(["rubble","gas"])}); }
@@ -2619,7 +2720,10 @@ function genFloor(d){
       }
     }
     if (bt){
-      const bpool=FLOOR_BOSSES.filter(b=>b.minTier<=tierNow);
+      const bpool0=FLOOR_BOSSES.filter(b=>b.minTier<=tierNow);
+      const bandNow=bandOf(d.depth);
+      const bpool0b=bpool0.filter(b=>b.band==null || b.band===bandNow);
+      const bpool= bpool0b.length? bpool0b : bpool0;   /* a band-locked landlord never wanders */
       const bw=irnd(100);
       const sents=bpool.filter(b=>b.kind==="sentient"), beasts=bpool.filter(b=>b.kind==="beast");
       const B= (sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool));
@@ -3321,6 +3425,7 @@ function bossFoe(B,ev){
   const sc=1+0.045*(dep-1);   /* every five floors down, the landlord is a fifth again */
   e.hp=e.mhp=Math.max(8,Math.round(e.hp*sc));
   e.atk+=Math.floor((dep-1)/10);
+  if (B.gilded) e.gilded=true;
   e.bossRef=1; return e;
 }
 function bossStepEvery(B){ return B.kind==="beast"? 52 : 38; }
@@ -3680,7 +3785,7 @@ function resolvePlayerAction(a,v1,v2){
       c.riposte=false;
       let dmg=(p.str+p.weapon.d+v2)*2;
       if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
-      e.hp-=dmg;
+      e.hp-=dmg; shedGold(e);
       clog("RIPOSTE. Your steel answers before it finishes. (-"+dmg+")");
       addFloat("RIPOSTE -"+dmg, PAL.coin, W/2, 95); kicker();
       critPulse=8; sfx("crit"); sparkBurst(W/2, 90, "#e0b95a", 26, 1.6);
@@ -3699,14 +3804,14 @@ function resolvePlayerAction(a,v1,v2){
     if (sixes===1){ const b=wProp("precise")?4:2; dmg+=b; clog(wProp("precise")? "The surgeon's edge reads the crowned die with unsettling skill. (+"+b+")" : "A crowned die blesses the edge. (+"+b+")"); }
     if (v1===6&&v2===6){
       dmg*= hasManeuver("cleave")? 3:2;
-      e.hp-=dmg;
+      e.hp-=dmg; shedGold(e);
       if (hasManeuver("behead") && e.hp>0 && e.hp<=e.maxhp*0.25){ e.hp=0; clog("The Beheader's Hour. Below a quarter, heads are a formality."); }
       clog("TWIN SIXES. You strike like a verdict. (-"+dmg+")");
       addFloat("CRIT -"+dmg, PAL.coin, W/2, 95); kicker();
       critPulse=8; sfx("crit"); sparkBurst(W/2, 90, "#e0b95a", 26, 1.6); setFlash("rgba(201,162,74,", 6);
       if (e.hp<=0){ c.critKill=true; winCombat(); return; }
     } else {
-      e.hp-=dmg;
+      e.hp-=dmg; shedGold(e);
       clog("You carve "+e.n+" for "+dmg+".");
       if (wProp("bleed") && !c.bleed){ c.bleed=true; clog("The saw leaves a wound that does not intend to close."); }
       if (wProp("stagger") && Math.random()<0.28 && !c.maulStagger){ c.maulStagger=true; clog("The maul's weight rings through it. It staggers."); }
@@ -3836,12 +3941,19 @@ function winCombat(){
   } }
   if (c.critKill) p.streak++; else p.streak=0;
   const tilt= game.dungeon? game.dungeon.tierNow:1;
-  let g=2+irnd(6)+tilt*2;
-  if (p.streak>=2){ const bonus=p.streak*4; g+=bonus; clog("The dark keeps score. Streak x"+p.streak+" (+"+bonus+"g)"); addFloat("STREAK x"+p.streak, PAL.coin, W/2, 78); }
-  p.gold+=g;
-  addFloat("+"+fmt(g), PAL.coin, W/2+16, 92);
-  sfx("coin"); sparkBurst(W/2, 88, "#e0b95a", 14, 1.1);
-  const l=rollLoot(tilt, Math.random()<0.4?2:1);
+  /* no gold from the creatures: gold is human - carried by bandits, duelists
+     and other people who kept purses. the things that were people carry
+     what they loved instead, guaranteed, themed to the band that turned
+     them. only the gilded landlord bleeds coin, because coin is its body. */
+  let paid=0;
+  if (c.e.human || c.e.gilded){
+    paid= c.e.gilded? 25+irnd(20)+tilt*10 : 2+irnd(6)+tilt*2;
+    if (p.streak>=2){ const bonus=p.streak*4; paid+=bonus; clog("The dark keeps score. Streak x"+p.streak+" (+"+bonus+"g)"); addFloat("STREAK x"+p.streak, PAL.coin, W/2, 78); }
+    p.gold+=paid;
+    addFloat("+"+fmt(paid), PAL.coin, W/2+16, 92);
+    sfx("coin"); sparkBurst(W/2, 88, "#e0b95a", 14, 1.1);
+  }
+  const l=creatureLoot(c.e);
   if (game.dungeon && game.dungeon.depth>=5) clog("Below the fifth, the dark pays. Even its dead carry more.");
   const got=[];
   takeMany(l, (it)=>{
@@ -3852,7 +3964,9 @@ function winCombat(){
       if (r.t==="RELIC"){ kicker(8); setBanner(["A RELIC FROM THE DARK","The "+it.n+". Word of it will reach the market."]); sparkBurst(W/2, 70, "#c99df5", 30, 1.8); }
     }, ()=>{
       clog("It stops. The dark settles like sediment.");
-      clog("+"+fmt(g)+(got.length? ", and "+got.join(", "):""));
+      clog((paid? "+"+fmt(paid)+(got.length? ", and "+got.join(", "):"")
+                : (got.length? "It carried "+got.join(", ")+"."
+                             : "It carried nothing but itself.")));
       if (c.e.duel && p.weapon.d<6){ p.weapon={n:"Duelist's Blade", d:6}; clog("You also liberate their blade."); }
       c.kcine = c.critKill? 72 : 46;
       kicker(c.critKill? 14 : 9);
@@ -4194,6 +4308,9 @@ const FLOOR_BOSSES=[
   { id:"gnaw", name:"The Gnawing Chancel", kind:"beast", minTier:1, hp:[22,34,52], atk:[4,5,7], lore:null,
     intro:["A wide pews-shaped mass of jaws and knuckle fills the room like furniture that grew.",
       "It does not think. It is a door that eats. Your light dims in appetite."] },
+  { id:"gilt", name:"The Gilt Colossus", kind:"beast", minTier:1, band:3, gilded:true, hp:[30,46,70], atk:[4,6,8], lore:null,
+    intro:["It fills the ossuary's far room: a kneeling giant plated in every coin the dead were ever paid, gold flaking off it where it breathes.",
+      "It is not wearing the gold. It is MADE of it - tithes and wages and wedding rings, hammered over something that was patient enough to hold still for all of it. Every cut takes a piece of its body, and its body is money."] },
   { id:"sow", name:"The Sow of Small Deaths", kind:"beast", minTier:1, hp:[18,28,44], atk:[3,5,6], lore:null,
     intro:["Something large bends low over a litter of small teeth. Her hide is hung with ribbons of old veils.",
       "The sow of small deaths is simply hungry, the honest way. There is no reasoning with breakfast."] },
@@ -5405,6 +5522,23 @@ function drawHumanFoe(x,yf,scale){
 
 /* ----- the floor landlords, as bodies ----- */
 const BOSS_SPR={
+  gilt:{ s:1,
+    a:["..............",
+       "...GGGGGGGG...",
+       "..GGGGGGGGGG..",
+       ".gGeGGGGGGeGg.",
+       ".gGGGGGGGGGGg.",
+       ".gGGkGGGGkGGg.",
+       ".gGGGGGGGGGGg.",
+       ".kGGGGGGGGGGk.",
+       ".kGgGGGGGGgGk.",
+       "..gg.gg.gg.gg.",
+       ".kk..kk..kk..k"],
+    m:{ G:"#e0b95a", g:"#b08c3a", k:"#6a4e1e", e:"#1a1016" },
+    acc:[ {x:3,y:3,c1:"#fff3d0",c2:"#e0b95a",per:19,ph:0},
+          {x:9,y:3,c1:"#e0b95a",c2:"#fff3d0",per:19,ph:0},
+          {x:4,y:5,c1:"#6a4e1e",c2:"#e0b95a",per:31,ph:0},
+          {x:8,y:5,c1:"#e0b95a",c2:"#6a4e1e",per:31,ph:0}] },
   gnaw:{ s:1,
     a:["..............",
        "..bBBBBBBBBb..",

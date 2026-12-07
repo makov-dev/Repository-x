@@ -375,6 +375,25 @@ the ground allows, and it stays worn: no trash, no crate, no lamp post, no
 cooking fire stands on it, and no fire squats on a doorstep — the fires
 stand beside the door, on dry ground when the ground offers any.
 
+**The dead carry what they loved.** Every kill holds something for you,
+guaranteed — and gold is human now. The creatures of the deep were people
+once, and what they drop is what they kept: each band of five floors has
+its own theme, so the first band's things carry a child's stitched teddy,
+a one-eyed doll, a whittled wooden horse, while the ossuary band sheds
+gold dust and gilt teeth, the church band its worn crucifixes and
+waterlogged psalm books, the brides' band the thin wedding ring and wire
+flowers that cannot wilt. A weak thing carries a small keepsake and a
+great one carries a treasure (the value rides on its strength and your
+depth), and strong things sometimes carry two. Humans — bandits,
+duelists, toll-takers — keep their purses and still pay coin. Loose loot
+on the floor itself is now rare near the surface (about 1 room in 25) and
+grows likelier the deeper you descend, until by the nineties nearly half
+the floors hold something somebody dropped running. And in the Ossuary's
+band kneels a landlord made of money: **The Gilt Colossus** is plated in
+every coin the dead were ever paid, and it is not wearing the gold — it
+is MADE of it. Every cut takes a flake of its body for you on the spot,
+and killing it pays like cracking a treasury.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:
