@@ -2720,7 +2720,7 @@ function genFloor(d){
       }
     }
     if (bt){
-      const bpool0=FLOOR_BOSSES.filter(b=>b.minTier<=tierNow);
+      const bpool0=FLOOR_BOSSES.filter(b=>b.minTier<=tierNow && !b.milestone);   /* a milestone keeps its own floor and no other */
       const bandNow=bandOf(d.depth);
       const bpool0b=bpool0.filter(b=>b.band==null || b.band===bandNow);
       const bpool= bpool0b.length? bpool0b : bpool0;   /* a band-locked landlord never wanders */
@@ -2728,7 +2728,7 @@ function genFloor(d){
       const sents=bpool.filter(b=>b.kind==="sentient"), beasts=bpool.filter(b=>b.kind==="beast");
       /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
-               : d.depth===20? BOSS_BY_ID.auditor : null;
+               : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2832,13 +2832,26 @@ function tryMove(dx,dy){
       startCombat(justiceFoe(false));
     }
   }
+  choirProximity(f);
   const tor=(f.torches||[]).find(t=>t.x===nx&&t.y===ny);
   if (tor && !f.torchDeclined && !game.ui.mode){
     const torR=f.rooms.find(r=>r.x===tor.rx&&r.y===tor.ry);
     if (torR && !torR.torchLit){
       showMenu("AN UNLIT TORCH", [
         { t:"Light it", d:"The room keeps a small sun. The map keeps the room.",
-          fn:()=>{ torR.torchLit=true; f.lastTorch={ x:tor.x, y:tor.y, rx:tor.rx, ry:tor.ry }; sfx("torch"); saveGame(); } },
+          fn:()=>{ torR.torchLit=true; f.lastTorch={ x:tor.x, y:tor.y, rx:tor.rx, ry:tor.ry }; sfx("torch");
+            /* the choir is only ever found by torchlight - and lighting the
+               torch in its room is what finds it */
+            const cev=(f.events||[]).find(e=>e.type==="boss"&&e.boss==="choir"&&!e.done);
+            if (cev){ bossLive(cev,f);
+              if (cev.rx===tor.rx && cev.ry===tor.ry){
+                say(["The flame takes.",
+                     "And the hymn stops mid-note - the way a room goes quiet when it realizes it has an audience.",
+                     "They were standing around you the whole time. Ten of them. Flayed, patient, eyes sewn shut with small neat stitches, mouths open where the song was kept.",
+                     "Now they are finished being furniture."],
+                    ()=>startCombat(bossFoe(BOSS_BY_ID.choir,cev)));
+                return; } }
+            saveGame(); } },
         { t:"Leave it dark (the floor stops asking)", d:"You keep your light to yourself.",
           fn:()=>{ f.torchDeclined=true; } }
       ]);
@@ -3563,6 +3576,43 @@ function bossLive(ev,f){
   return ev;
 }
 function samsaCalm(){ return countItem("Wet Ledger Page")>0; }  /* it will not touch a reader */
+/* ----- the flayed choir: floor 25 keeps its landlord -----
+   Ten flayed figures with their eyes sewn shut, standing very still in one
+   room and singing. They are heard long before they are seen - the closer
+   you walk, the plainer the hymn gets - and they are not VISIBLE at all
+   unless the torch in their room is lit. Light it, and the hymn stops
+   mid-note, because you have become the audience. */
+const CHOIR_SING=[
+  "Somewhere ahead, throats are singing. The parts do not add up to any hymn you know.",
+  "The singing is closer now. Many voices, one note, held far too long.",
+  "The hymn has words in it. The words are names. You keep walking anyway.",
+  "You can hear the stitching creak when they sway. The hymn has not paused for breath."
+];
+function choirLvl(dist){ return dist<=2? 3 : dist<=5? 2 : dist<=9? 1 : dist<=14? 0 : -1; }
+function choirProximity(f){
+  if (!f || game.combat || game.ui.mode || game.state!=="dungeon") return;
+  const cev=(f.events||[]).find(e=>e.type==="boss"&&e.boss==="choir"&&!e.done);
+  if (!cev) return;
+  bossLive(cev,f);
+  const lvl=choirLvl(Math.abs(cev.bx-game.dungeon.px)+Math.abs(cev.by-game.dungeon.py));
+  if (lvl===cev.sung) return;
+  const rose= cev.sung!=null && lvl>cev.sung;
+  cev.sung=lvl;
+  if (lvl<0) return;
+  if (rose) sfx("choir");
+  showHint(CHOIR_SING[lvl]);
+}
+function choirRoomLit(f,ev){
+  const cr=((f&&f.rooms)||[]).find(r=>r.x===ev.rx&&r.y===ev.ry);
+  return !!(cr&&cr.torchLit);
+}
+/* every cut takes one voice; only big iron takes more, and a crowned verdict
+   takes a line of them */
+function choirCleave(d,twin){
+  let k= d>=8? 4 : d>=6? 3 : d>=4? 2 : 1;
+  if (twin) k+=2;
+  return k;
+}
 function bossFoe(B,ev){
   const e=miniFoe(B,game.dungeon.tierNow);
   const dep=(curFloor()&&curFloor().depth)||game.dungeon.depth||1;
@@ -3575,6 +3625,8 @@ function bossFoe(B,ev){
                   that opens, and the blow lands harder for each one */
     e.atk+=litTorchCount(); e.bruder=true; }
   if (B.id==="auditor") e.auditor=true;
+  if (B.choir){ /* ten of them, one body between them: the hud counts voices */
+    e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.judge){
     e.judge=true;
     if (game.flags.judgeHostile){
@@ -3705,6 +3757,15 @@ function mothStep(ev,f,d){
 function bossEvent(ev){
   const d=game.dungeon, p=game.player;
   const B=BOSS_BY_ID[ev.boss]; if (!B) return;
+  if (B.id==="choir"){
+    /* a choir of corpses keeps no menu: touching it or lighting its torch
+       is the whole conversation */
+    bossLive(ev,curFloor());
+    const lit=choirRoomLit(curFloor(),ev);
+    say(lit? B.intro.concat(["The hymn stops mid-note."]) : B.dark,
+        ()=>startCombat(bossFoe(B,ev)));
+    return;
+  }
   if (B.id==="judge" && game.flags.judgeHostile){
     /* you killed justice; the court does not arraign, it proceeds */
     clog("The scales in its hand do not move. You are already the weight on one side.");
@@ -4034,6 +4095,42 @@ function resolvePlayerAction(a,v1,v2){
       if (sp.stam){ p.stam=Math.max(0,p.stam-sp.stam); clog("The effort empties you. (-"+sp.stam+" stamina)"); }
       if (sp.armor){ c.shred=(c.shred||0)+sp.armor; clog("The grip tears at your armor's hold. (armor -"+sp.armor+" this fight)"); }
     }
+    if (e.choir){
+      /* the choir has no body to butcher, only voices: every cut takes one,
+         and only big iron takes more than one. no wound can bleed in ten
+         places at once, and a maul's stagger needs a body to ring in. */
+      const twin= v1===6&&v2===6;
+      const toHit=p.agi+v1+(sp.tohit||0)+(c.parryBoost? 2:0);
+      if (c.parryBoost){ c.parryBoost=false; clog("The parry's lesson steadies your hand. (+2 to hit)"); }
+      if (toHit < c.eHit){
+        sfx("lose");
+        clog("You cut where the hymn was - your "+toHit+" against its unseen "+c.eHit+".");
+        combatEnemyTurn();
+        return;
+      }
+      let kills=choirCleave(p.weapon.d,twin);
+      if (c.riposte){ c.riposte=false; kills++; clog("RIPOSTE. Your answer arrives inside their pause."); }
+      e.hp-=kills; shedGold(e);
+      sfx("hit");
+      addFloat("-"+kills+(kills>1?" VOICES":" VOICE"), PAL.bloodHi, W/2, 95);
+      if (twin){
+        clog("TWIN SIXES. The verdict cuts a line of them down. ("+kills+" voices, "+e.hp+" stand)".replace("0 stand","gone"));
+        critPulse=8; sfx("crit"); sparkBurst(W/2, 90, "#e0b95a", 26, 1.6); setFlash("rgba(201,162,74,", 6);
+      } else if (e.hp>0){
+        clog("The hymn loses "+kills+" voice"+(kills>1?"s":"")+". ("+e.hp+" still stand, singing)");
+      } else {
+        clog("The last voice stops mid-note.");
+      }
+      if (e.hp<=0){ c.critKill=twin; winCombat(); return; }
+      if (wProp("first") && !c.fsUsed){
+        c.fsUsed=true;
+        clog("The point keeps the next of them at the end of its reach. It cannot answer. (first strike)");
+        afterEnemyTurn();
+        return;
+      }
+      combatEnemyTurn();
+      return;
+    }
     if (c.riposte){
       c.riposte=false;
       let dmg=(p.str+p.weapon.d+v2)*2;
@@ -4139,6 +4236,12 @@ function combatEnemyTurn(){
     if (e.hp<=0){ winCombat(); return; }
   }
   if (c.stagger){ c.stagger=false; clog("Your parry holds. It claws at where the air remembers you. The round is yours twice."); afterEnemyTurn(); return; }
+  if (e.choir){
+    /* the choir fights as it sang: together, but separately - every voice
+       still standing swings on its own unseen dice, behind the last */
+    c.choirQ=Math.max(1,e.hp);
+    clog("The hymn stops. "+e.hp+" stitched figure"+(e.hp===1?"":"s")+" turn"+(e.hp===1?"s":"")+" toward you, and the silence comes on all at once.");
+  }
   if (e.tr==="grasp" && Math.random()<0.18){
     clog(e.n+" holds you. Long fingers, long patience.");
     afterEnemyTurn(); return;
@@ -4155,7 +4258,8 @@ function combatEnemyTurn(){
   /* the creature's own dice roll behind the screen: an unseen to-hit and an
      unseen blow (armDice stows them on c); only YOUR dice are shown */
   armDice("def", null);
-  clog(e.n+(e.human? " cuts at you." : " breaks against you and through.")+" - catch the dice!");
+  clog(e.choir? "One of them is already reaching - catch the dice!"
+      : e.n+(e.human? " cuts at you." : " breaks against you and through.")+" - catch the dice!");
   c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
 }
 function resolveDefense(raw,v1,v2,swarm){
@@ -4175,7 +4279,7 @@ function resolveDefense(raw,v1,v2,swarm){
     const eHit= c.eHit!=null? c.eHit : (e.agi||1)+1+irnd(6);
     if (p.agi+v2 > eHit){
       clog(swarm? "You give ground like water and none of it lands. ("+p.agi+"+"+v2+" over its unseen "
-            +eHit+")" : "You slip the blow entirely. ("+p.agi+"+"+v2+" over its unseen "+eHit+")");
+            +eHit+")" : "You slip "+(e.choir? "one set of hands":"the blow entirely")+". ("+p.agi+"+"+v2+" over its unseen "+eHit+")");
       addFloat("EVADE", PAL.coin, W/2, 100);
       sfx("dodge");
     } else {
@@ -4183,7 +4287,8 @@ function resolveDefense(raw,v1,v2,swarm){
       const red= swarm? p.agi+v1 : p.agi+playerDef()+v1;
       const dmg= Math.max(0, eDmg-red);
       if (dmg<=0){
-        clog("You turn it aside. Block " +(swarm? p.agi+"+"+v1 : p.agi+"+"+playerDef()+"+"+v1)+" against its unseen strength.");
+        clog((e.choir? "You turn cold hands aside. Block " : "You turn it aside. Block ")
+            +(swarm? p.agi+"+"+v1 : p.agi+"+"+playerDef()+"+"+v1)+" against its unseen strength.");
         addFloat("BLOCKED", "#cfc6b4", W/2, 100);
         sfx("dodge");
       } else {
@@ -4193,7 +4298,8 @@ function resolveDefense(raw,v1,v2,swarm){
         addFloat("-"+dmg, PAL.bloodHi, W/2+(irnd(24)-12), 100);
         sfx("hurt"); setFlash("rgba(110,34,48,", Math.min(8, 4+dmg));
         if (dmg>=6) kicker();
-        clog(swarm? "(-"+dmg+")" : e.n+(e.human? " cuts you." : " breaks against you and through.")+" (-"+dmg+")");
+        clog(swarm? "(-"+dmg+")" : e.choir? "Small cold hands find the meat of you. (-"+dmg+")"
+            : e.n+(e.human? " cuts you." : " breaks against you and through.")+" (-"+dmg+")");
       }
     }
   }
@@ -4202,6 +4308,15 @@ function resolveDefense(raw,v1,v2,swarm){
     const names={str:"Strength",agi:"Agility",wit:"Wits",wll:"Will"};
     if (p[stat]>1) p[stat]-=1;
     clog("It drinks from you. "+names[stat]+" is less than it was.");
+  }
+  /* the choir attacks as many: each voice still standing swings separately,
+     behind the last, until the round is spent */
+  if (e.choir && c.choirQ>1 && e.hp>0 && p.hp>0 && game.state==="combat"){
+    c.choirQ--;
+    clog("Another comes on behind the first. ("+c.choirQ+" still reaching)");
+    armDice("def", null);
+    c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
+    return;
   }
   /* justice works in pairs: the Judge and the beast attack in the same
      round - the second set of hands arrives behind the first blow */
@@ -4352,6 +4467,9 @@ function sfx(name){
     case "kill":   beep(150, 0.5, "sawtooth", 0.07, 38); beep(64, 0.9, "sine", 0.06, 22); setTimeout(()=>beep(310, 0.14, "square", 0.03, 100), 60); break;
     case "creak":  beep(96+irnd(50), 0.55, "sawtooth", 0.028, 60+irnd(36)); break;
     case "torch":  beep(210, 0.10, "triangle", 0.05, 480); setTimeout(()=>beep(440, 0.09, "triangle", 0.04, 260), 80); break;
+    case "choir":  /* a held chord, slightly wrong, from many throats */
+      beep(220, 0.55, "triangle", 0.028, 90); setTimeout(()=>beep(262, 0.55, "triangle", 0.024, 70), 150);
+      setTimeout(()=>beep(311, 0.8, "triangle", 0.018, 50), 320); break;
   }
 }
 function toggleSnd(){ sndOn=!sndOn; if (sndOn) sfx("click"); }
@@ -4638,10 +4756,10 @@ const FLOOR_BOSSES=[
   /* the three milestones: floor 5 Samsa, floor 10 the Bruder, floor 15 the
      Judge - difficult but honest for the body expected at their floor, each
      with its own law. band-locked so they never wander off their floor. */
-  { id:"samsa", name:"Samsa", kind:"beast", minTier:1, band:1, fly:true, hp:[16,26,40], atk:[2,3,4], lore:null,
+  { id:"samsa", name:"Samsa", kind:"beast", minTier:1, band:1, milestone:true, fly:true, hp:[16,26,40], atk:[2,3,4], lore:null,
     intro:["Something the size of a person hangs from the ceiling beams on six human arms, mandibles working, wings folded like a shut knife.",
       "Its legs are somebody's legs. Its wings beat like a coat caught on a nail. It looks at you the way weather looks at a hill."] },
-  { id:"bruder", name:"The Bruder", kind:"sentient", minTier:1, band:2, moth:true, hp:[22,34,52], atk:[3,4,6],
+  { id:"bruder", name:"The Bruder", kind:"sentient", minTier:1, band:2, milestone:true, moth:true, hp:[22,34,52], atk:[3,4,6],
     lore:null, stat:"wll", dc:10, harsh:false,
     reqText:"it only trusts a floor the torches have left dark",
     intro:["A robed shape stands in the dark of the far room, and the robe is full of arms - a dozen, two dozen, all human, all folded patient as kept letters.",
@@ -4657,7 +4775,7 @@ const FLOOR_BOSSES=[
       done:["The last torch catches. Every room on the floor is a true room now, and the Bruder's arms all unfold at once - not to strike: to applaud, slowly, silently, the way a congregation applauds.",
         "\"Now we are all bruder,\" says the toothless mouth, and something old and patient passes into your keeping."] },
     pact:["The Bruder stands with you in the true rooms it asked for. Wherever you meet again, its arms will know you."] },
-  { id:"judge", name:"The Judge", kind:"sentient", minTier:1, band:3, judge:true, hp:[26,40,60], atk:[4,5,7],
+  { id:"judge", name:"The Judge", kind:"sentient", minTier:1, band:3, milestone:true, judge:true, hp:[26,40,60], atk:[4,5,7],
     lore:null, stat:"wit", dc:11, harsh:true,
     reqText:"it only speaks to those who read the room it keeps",
     intro:["In the far room, something like a centipede made of a person sits roped upright: a long body of grey segments, and at the top, a torso with a face.",
@@ -4685,7 +4803,7 @@ const FLOOR_BOSSES=[
   { id:"clock", name:"The Hunger With a Clock in It", kind:"beast", minTier:2, hp:[26,40,60], atk:[5,6,8], lore:null,
     intro:["A wet lung-and-meat bulk, and somewhere inside it clockwork ticks, patient as rent.",
       "Something in it counts. Nothing in it considers. It counts down, and ends at eat."] },
-  { id:"auditor", name:"The Marrow Auditor", kind:"sentient", minTier:1, band:4, hp:[14,22,34], atk:[3,4,6],
+  { id:"auditor", name:"The Marrow Auditor", kind:"sentient", minTier:1, band:4, milestone:true, hp:[14,22,34], atk:[3,4,6],
     lore:"gild", stat:"wit", dc:10, harsh:true,
     reqText:"it only hears accounted coin (carry 25g)",
     intro:["The room is ruled by a kneeling hall of bone - no: it is a tally standing upright, ribs like ruled columns. The Marrow Auditor keeps count.",
@@ -4702,6 +4820,12 @@ const FLOOR_BOSSES=[
       done:["The tear enters its ledger somewhere that is not a pocket. The Auditor closes the column.",
         "In its cosmology you have become an entry marked paid in full - which, for a thing like this, is the nearest it can get to love."] },
     pact:["The Auditor inclines its columns. In its book you are a line item it has chosen to protect, the way a miser protects one dry coin."] },
+  { id:"choir", name:"The Flayed Choir", kind:"beast", minTier:1, band:5, milestone:true, choir:true,
+    hp:[10,14,20], atk:[1,2,3], lore:null,
+    intro:["Ten flayed figures stand in the torchlight with their eyes sewn shut - small neat stitches, mouths open, near enough to count the thread.",
+      "They were the congregation once. They are the hymn now. The hymn stops mid-note."],
+    dark:["You walk into something warm that has been standing very still for a very long time.",
+      "You never see what the hymn belongs to. You feel it take your sleeve, and the hymn stops all at once."] },
   { id:"veins", name:"The Cartographer of Veins", kind:"sentient", minTier:2, hp:[15,24,36], atk:[3,5,6],
     lore:"ribs", stat:"wit", dc:11, harsh:true,
     reqText:"it maps only the stained (know 4 monsters)",
@@ -5946,6 +6070,16 @@ const BOSS_SPR={
        "...s.ss.ss...",
        "...s..s..s..."],
     m:{ n:"#3a2a2a", s:"#9a8a7a" } },
+  choir:{ s:1,   /* three of the ten, close enough to count the stitches */
+    a:[".ff....ff....ff.",
+       ".xx....xx....xx.",
+       ".ff....ff....ff.",
+       "ffff..ffff..ffff",
+       ".ff....ff....ff.",
+       ".ff....ff....ff.",
+       ".f.f..f.f..f.f..",
+       ".f.f..f.f..f.f.."],
+    m:{ f:"#c9b8a4", x:"#6e2230" } },
   gilt:{ s:1,
     a:["..............",
        "...GGGGGGGG...",
@@ -6094,6 +6228,7 @@ function drawBosses(f,camX,camY){
     else { bossLive(ev,f); bx=ev.bx; by=ev.by; face=ev.bface; }
     if (bx<camX-2 || bx>camX+VWz+1 || by<camY-2 || by>camY+VHz+1) continue;
     if (!f.seen.has(bx+","+by)) continue;
+    if (!isJ && ev.boss==="choir" && !choirRoomLit(f,ev)) continue;   /* the choir is only ever seen by torchlight */
     const spr=BOSS_SPR[isJ? "justice" : ev.boss]||BOSS_SPR.gnaw;
     const dim=clamp(1-(Math.hypot(bx-d.px,by-d.py)-1.5)/7.4,0.24,1);
     const x=(bx-camX)*T, y=(by-camY)*T, s=spr.s;

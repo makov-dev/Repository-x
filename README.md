@@ -446,6 +446,20 @@ change management process as **INCOMPLETE, BUT IN PROGRESS**, and
 invites you — firmly — to report back for further quality assurance.
 Anything in between, it has already filed, and the pages turn elsewhere.
 
+On **floor 25, the Flayed Choir** — ten flayed figures with their eyes
+sewn shut, standing very still in one room and singing. You will hear
+them long before you ever see them: the closer you walk, the plainer the
+hymn gets, from a far-off part-song that fits no liturgy, to names in
+the words, to — two tiles away — the creak of stitching as they sway.
+They are **not visible at all unless the torch in their room is lit**.
+Light that torch, and the hymn stops mid-note: they were standing around
+you the whole time. Ten of them attack, each on its own caught dice —
+every one weak, the ten of them the threat — while your steel takes
+only **one voice per cut**: small iron ends the hymn one singer at a
+time; big iron (dmg 4+, 6+, 8+) takes two, three, four voices a swing;
+a twin-sixes verdict cuts a line of them. There is no wound to bleed
+and no body to stagger down there — only voices, and the door, far.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

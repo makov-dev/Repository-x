@@ -2313,3 +2313,78 @@ once per audit; the in-between player ignored with no billing; every
 incentive item described in the book. Full battery green: lootrig 15/15,
 combatrig 27/27, rulesrig 21/21, growrig2 6/6, carpetrig 1/1, humanrig
 12/12; smoke green on the spliced file.
+
+## 54 - Floor 25: the flayed choir (the congregation is the hymn)
+
+**Rulings:**
+- The Flayed Choir is the fifth milestone landlord, `band:5`, placed by
+  the milestone law at depth 25 (`MSB` chain extended). Each of the ten
+  members is a weak body; the milestone's difficulty is the count, not
+  the stat line (hp[0]=10 voices, atk[0]=1 - the depth scaler is
+  overridden, the choir is always ten).
+- **They are heard, not seen.** `choirProximity(f)` runs on every dungeon
+  step: Manhattan distance to the choir maps to four deterministic sing
+  lines (<=14 far part-song, <=9 one held note, <=5 the words are names,
+  <=2 the stitching creaks). Levels only fire on CHANGE, rising levels
+  sound the `choir` chord (three staggered triangle beeps). No
+  Math.random anywhere in the display path - the determinism law holds.
+- **Invisible until torchlight.** `drawBosses` skips the choir sprite
+  unless the torch in the choir's own room is lit
+  (`choirRoomLit` reads the room the event spawned in).
+- **The ambush:** lighting the torch in the choir's room (and only that
+  room) says the ambush text and starts the fight - "they were standing
+  around you the whole time." Bumping into them in the dark also starts
+  it (you feel it take your sleeve); a choir of corpses keeps no menu,
+  so `bossEvent` routes straight to combat in both cases.
+- **The fight law:** at the head of the enemy turn, `c.choirQ` is set to
+  the voices still standing; every member swings separately on its own
+  unseen dice (the standard armDice("def") contract: to-hit
+  (agi||1)+1+d6, damage atk+1+d6 = 2-7 raw), chained through a new tail
+  in `resolveDefense` exactly like the Judge/Justice duo - one caught
+  pair per member, so a full round at ten voices is ten catches.
+- **The player's cleave law:** `choirCleave(weaponD, twin)` - dmg 3 takes
+  1 voice, 4-5 takes 2, 6-7 takes 3, 8+ takes 4; twin sixes add +2 (the
+  verdict cuts a line). Riposte adds +1. e.hp counts voices (the HUD
+  bar is the choir thinning); winCombat fires at zero.
+- **No body, no procs:** the choir branch bypasses bleed (no single
+  wound to keep working) and the maul stagger (no single body to ring) -
+  the maul's payoff here is its d:8 cleave. Specials' prices (HP /
+  stamina / armor shred) are still paid, and first strike still holds
+  the next of them at the end of its reach.
+
+**Judgment calls (documented, reversible):**
+- The cleave thresholds (4/6/8) keep the siege at 3-5 rounds with honest
+  mid-game iron; with the scalpel (dmg 3) it is a ten-round siege of
+  ten catches a round - playable, but the game is telling you something
+  about bringing a knife to a choir. Dials: `choirCleave`, member count
+  (fixed 10), member damage (the standard 2-7 unseen roll).
+- Fleeing stays at the standard law (agi+d10 >= 9): they are blind and
+  slow; the door is the third weapon.
+- **Bug found and fixed during this round:** the previous round's
+  `band:4` on the auditor did not fully strike it from the general pool
+  - bandOf(21..25)=4, so the Auditor could still wander into floors
+  21-25 as a random sentient. All five milestones now carry
+  `milestone:true` and the pool filter is
+  `b.minTier<=tierNow && !b.milestone` - a milestone keeps its own floor
+  and no other. (The choir's band:5 would have leaked the same way into
+  floors 26-30; the flag fixes both.)
+- The choir drops standard guaranteed band loot (floors 21-25 = the
+  church band: worn crucifixes, waterlogged psalm books) - the
+  congregation kept its faith; pfac from atk 1 / mhp 10 prices it as
+  the weak carryings the law says it is.
+
+**Evidence (bossrig, 61/61 - 21 new asserts):** milestone flag on all
+five and none left in the general pool; the MSB depth-25 placement; the
+foe law (choir flag, members 10, hp=mhp=10, atk 1); the cleave table
+across d3-d8 plus twin bonuses; a full enemy round queuing ten separate
+dice and spending itself (choirQ 10 -> 1, round returns to the player,
+you live through it); small iron ending the hymn in exactly ten rounds;
+a maul ending it in three; choirRoomLit reading the right room; the
+torch gate in drawBosses and the ambush room-match structurally present;
+the hymn rising through four distance-pure lines (19 off = nothing, 9
+off = level 1, holding the distance = no repeat, 2 off = level 3) and
+the level table pure; meeting them in the dark going straight to steel;
+the sprite and the sfx chord present. Full battery green on rebuilt
+sources: lootrig 15/15, combatrig 27/27, rulesrig 21/21, growrig2 6/6,
+carpetrig 1/1, humanrig 12/12 - 143 asserts total. Smoke green on the
+spliced file (442,237 script bytes).
