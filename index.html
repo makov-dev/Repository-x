@@ -308,6 +308,7 @@ const ITEM_DESC={
   "Bone Saw":"It hums against your hip, and the wound keeps working after it leaves (bleeds).",
   "Choir Cleaver":"Pried from a nave that still sings. REQUIEM: +4 damage, paid in blood (-3 HP). Found only in the deep.",
   "Bone-Scored Hymn":"A hymn scored on thin slats of bone, one voice to a line. The last line is blank, and warm.",
+  "The Welcoming Hand":"Somebody's hand, cured and jointed, and it grips back when you shake it. Left for you by people who loved you, more or less.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -978,6 +979,7 @@ function newGame(){
     game.flags.cosmosClosed=!!cm.closed;
     game.flags.sentinels=Array.isArray(cm.sentinels)? cm.sentinels.slice(0,3) : [];
   }catch(e){ game.flags.cosmosClosed=false; game.flags.sentinels=[]; }
+  hiveHeirGift();   /* the hive remembers its friends: a gift waits for the heir */
 }
 
 /* ----- the body's credit: stamina below zero is loaned meat ----- */
@@ -2729,7 +2731,7 @@ function genFloor(d){
       const sents=bpool.filter(b=>b.kind==="sentient"), beasts=bpool.filter(b=>b.kind==="beast");
       /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
-               : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : null;
+               : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2834,6 +2836,7 @@ function tryMove(dx,dy){
     }
   }
   choirProximity(f);
+  hiveProximity(f);
   const tor=(f.torches||[]).find(t=>t.x===nx&&t.y===ny);
   if (tor && !f.torchDeclined && !game.ui.mode){
     const torR=f.rooms.find(r=>r.x===tor.rx&&r.y===tor.ry);
@@ -3395,6 +3398,10 @@ function bossOptions(ev,B){
       });
   } });
   }
+  if (B.hive && repOf(B)>=1){
+    opts.push({ t:"Join them", d:"Every head is looking at you kindly. That is worse.",
+      fn:()=>joinTheHive(ev,B) });
+  }
   if (B.trade && repOf(B)>=1 && !ev.traded && countItem(B.trade.want)>0){
     opts.push({ t:"Trade: "+B.trade.want+" for "+fmt(B.trade.giveG), fn:()=>{
       ev.traded=true; useFromInv(B.trade.want,1); p.gold+=B.trade.giveG; sfx("gain");
@@ -3607,6 +3614,55 @@ function choirRoomLit(f,ev){
   const cr=((f&&f.rooms)||[]).find(r=>r.x===ev.rx&&r.y===ev.ry);
   return !!(cr&&cr.torchLit);
 }
+/* ----- the hive of bodies: floor 30 keeps its landlord -----
+   A mass of bodies, vermin and critters, sentient, speaking through every
+   head at once, and it only ever asks one thing: join. Alone you are
+   materials; together, an argument - so it says, in unison. Whoever falls
+   to it - or walks into it smiling - feeds it, and it is larger for the
+   next heir, and it remembers kindly: the not-resisting leave a gift. */
+const HIVE_PERSUADE=[
+  "\"Join us,\" say all of its mouths, mid-blow, without haste. \"You are fighting very well. You would fight better warm.\"",
+  "Between blows, patiently: \"The fleshsmith is not beaten by people who are separate. Ask the parts of us it has. They said no too.\"",
+  "\"We do not want your death,\" the heads agree together. \"We want your hands. Death is just what separate things bring to the conversation.\"",
+  "\"It is warm in here,\" says a head near your elbow, conversationally, while the rest of it hits you. \"It is cold out there, and getting closer all the time.\""
+];
+function hiveFedCount(){ try{ return (JSON.parse(localStorage.getItem("openings_cosmos")||"{}").hiveFed)||0; }catch(e){ return 0; } }
+function hiveFeed(gift){
+  try{ const c=JSON.parse(localStorage.getItem("openings_cosmos")||"{}");
+    c.hiveFed=(c.hiveFed||0)+1; if (gift) c.hiveGift=true;
+    localStorage.setItem("openings_cosmos",JSON.stringify(c)); }catch(e){}
+}
+function hiveHeirGift(){
+  try{
+    const c=JSON.parse(localStorage.getItem("openings_cosmos")||"{}");
+    if (!c.hiveGift) return;
+    c.hiveGift=false; localStorage.setItem("openings_cosmos",JSON.stringify(c));
+    game.player.inv.push({ n:"The Welcoming Hand", v:75, kind:"loot", qty:1 });
+    game.flags.news=(game.flags.news||[]);
+    game.flags.news.push("Nobody knows who left it: a cured hand that grips back, on the step, wrapped in burlap that is warm. The tag reads WELCOME.");
+  }catch(e){}
+}
+function joinTheHive(ev,B){
+  showMenu("THE HIVE OF BODIES", [
+    { t:"Resist as it takes you", d:"Every hand in the room at once. Fight anyway.",
+      fn:()=>{ clog("You set your feet and resist - and the heap, patient, delighted, takes that as an answer too.");
+        startCombat(bossFoe(B,ev)); } },
+    { t:"Do not resist", d:"The heads are all smiling. It is warm in there. It is so warm.",
+      fn:()=>say(["The hands close. It is warm. It is so warm.",
+                  "You are part of the argument now - and the argument is larger by exactly one."],
+        ()=>{ hiveFeed(true); die("Joined, at last, by every hand at once"); }) }
+  ]);
+}
+function hiveProximity(f){
+  if (!f || game.combat || game.ui.mode || game.state!=="dungeon") return;
+  const hev=(f.events||[]).find(e=>e.type==="boss"&&e.boss==="hive"&&!e.done);
+  if (!hev) return;
+  bossLive(hev,f);
+  const near=Math.abs(hev.bx-game.dungeon.px)+Math.abs(hev.by-game.dungeon.py)<=4;
+  if (near && !hev.spoke){ hev.spoke=true;
+    showHint("Every head in the heap turns to you at once, and every mouth says your name, kindly, in perfect time."); }
+  else if (!near) hev.spoke=false;
+}
 /* every cut takes one voice; only big iron takes more, and a crowned verdict
    takes a line of them */
 function choirCleave(d,twin){
@@ -3628,6 +3684,11 @@ function bossFoe(B,ev){
   if (B.id==="auditor") e.auditor=true;
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
+  if (B.hive){ /* it remembers every meal: each heir it takes makes it larger */
+    e.hive=true;
+    const fed=hiveFedCount();
+    if (fed){ e.hp=e.mhp=Math.round(e.mhp*(1+0.5*fed)); e.hiveFed=fed; }
+  }
   if (B.judge){
     e.judge=true;
     if (game.flags.judgeHostile){
@@ -4333,6 +4394,11 @@ function resolveDefense(raw,v1,v2,swarm){
     c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
     return;
   }
+  /* the hive does not stop negotiating when it starts hitting: every head
+     is a mouth, and all of them are still making the same offer */
+  if (e.hive && e.hp>0 && irnd(100)<40){
+    clog(pick(HIVE_PERSUADE));
+  }
   /* justice works in pairs: the Judge and the beast attack in the same
      round - the second set of hands arrives behind the first blow */
   if (e.duo && !c.duoDone && e.hp>0 && game.state==="combat"){
@@ -4352,7 +4418,7 @@ function afterEnemyTurn(){
     if (p.armor && p.armor.lastStand && !c.plate){ c.plate=true; p.hp=1; clog("Yes-Plate has never said no. It does not start today. (held at 1 HP)"); }
     else if (p.echo && !p.echoUsed){ p.echoUsed=true; p.hp=1; clog("The dream catches you: you have died once before and will not repeat the trick. (held at 1 HP)"); }
     else if (p.gatekeeper){ p.hp=1; clog("The Gate refuses. It is not done with you."); }
-    else { die(game.dungeon? "Torn apart in the "+String(game.dungeon.opening.name).replace(/^The /,"") : "Slain in Jericho"); return; }
+    else { if (c.e.hive) hiveFeed(false); die(game.dungeon? "Torn apart in the "+String(game.dungeon.opening.name).replace(/^The /,"") : "Slain in Jericho"); return; }
   }
   c.turn="player";
 }
@@ -4849,6 +4915,14 @@ const FLOOR_BOSSES=[
       "They were the congregation once. They are the hymn now. The hymn stops mid-note."],
     dark:["You walk into something warm that has been standing very still for a very long time.",
       "You never see what the hymn belongs to. You feel it take your sleeve, and the hymn stops all at once."] },
+  { id:"hive", name:"The Hive of Bodies", kind:"sentient", minTier:1, band:6, milestone:true, hive:true,
+    hp:[90,130,190], atk:[3,4,6], lore:null, stat:"wll", dc:10, harsh:true,
+    intro:["The far room is upholstered with people: bodies and vermin and small skittering things, all of it one shape now, and every head in the heap turns to you at the same moment.",
+      "\"New meat,\" say forty mouths in unison, kindly, in perfect time. \"You came alone. You should not have come alone. Nobody should have to face the fleshsmith alone.\""],
+    talk:["\"Join us,\" every head says at once, and the heads do not share a neck between them. \"We were frightened separately once. We are not frightened now. Together we are patient, and warm, and many.\"",
+      "\"The fleshsmith takes us one at a time - a limb here, a face there, sewn into its works. Alone you are materials. Together we are an argument it cannot cut. Only together can it be beaten. Join us. Bring your hands. We will hold.\""],
+    talkFail:["\"You flinch,\" the heads say, all of them, sad. \"The fleshsmith flinched too, once. We kept its flinch. It is in here somewhere.\"",
+      "The heap does not attack. The heap simply arrives."] },
   { id:"veins", name:"The Cartographer of Veins", kind:"sentient", minTier:2, hp:[15,24,36], atk:[3,5,6],
     lore:"ribs", stat:"wit", dc:11, harsh:true,
     reqText:"it maps only the stained (know 4 monsters)",
@@ -6094,6 +6168,18 @@ const BOSS_SPR={
        "...s.ss.ss...",
        "...s..s..s..."],
     m:{ n:"#3a2a2a", s:"#9a8a7a" } },
+  hive:{ s:1,   /* the heap: some of its heads, some of its hands */
+    a:["....hh......hh..",
+       "...hheh....hheh.",
+       "....hh......hh..",
+       "bbbbbbbbbbbbbbbb",
+       "bbhbbbbbbbbbhbbb",
+       "bbbbbbbbbbbbbbbb",
+       ".b.bbbbbbbb.b.b.",
+       ".bb.bb..bb.bb.b.",
+       "hhbbbbbbbbbbbbhh",
+       ".bb.b.b..b.b.bb."],
+    m:{ b:"#6a5648", h:"#b98a6f", e:"#1a1016" } },
   choir:{ s:1,   /* three of the ten, close enough to count the stitches */
     a:[".ff....ff....ff.",
        ".xx....xx....xx.",
@@ -8124,6 +8210,7 @@ function continueAsChild(){
   normGear();
   game.week=c.weeks;
   game.dungeon=null; game.combat=null; game.base={px:20,py:15};
+  hiveHeirGift();   /* the hive remembers: even the bloodline gets the welcome */
   closeUI(); game.state="base"; mapOpen=false;
   game.flags.news=[];
   cityGrid=buildCity();

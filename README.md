@@ -470,6 +470,24 @@ costs breath (−5 stamina), works once a round, does not spend your
 turn, and never kills: silence is a way through the siege, not a
 shortcut out of it.
 
+On **floor 30, the Hive of Bodies** — a mass of corpses, vermin and
+small skittering things, all of it one shape now, and every head in the
+heap turns to you at the same moment. It speaks through all of its
+mouths at once, always, kindly, and it only ever asks one thing:
+**join.** It is not lying, exactly — it genuinely believes only
+together can the fleshsmith be beaten, and it does not stop
+negotiating when it starts hitting: mid-blow, every head keeps making
+the same offer. Say yes and it asks one more question — **resist, or
+do not resist?** Resist and it is a fight, patient and delighted, a
+heap of huge HP that keeps talking while it swings. Do not resist, and
+the hands close: you are part of the argument now. Either way the heap
+is fed, and **it is larger for the next heir** — every person it takes
+adds half again its weight, remembered across runs. And it remembers
+kindly, too: the ones who walked in smiling leave a gift for whoever
+holds the knife next — the heir finds **the Welcoming Hand** on the
+step, a cured hand that grips back, wrapped in burlap that is warm,
+the tag reading WELCOME. Given once; the owing is spent.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

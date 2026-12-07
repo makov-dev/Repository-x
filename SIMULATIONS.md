@@ -2439,3 +2439,70 @@ present. Full battery green on rebuilt sources: lootrig 15/15,
 combatrig 27/27, rulesrig 21/21, growrig2 6/6, carpetrig 1/1, humanrig
 12/12 - 153 asserts total. Smoke green on the spliced file (443,699
 script bytes).
+
+## 56 - Floor 30: the hive of bodies (the heap that only ever asks one thing)
+
+**Rulings:**
+- **The sixth milestone, band-locked to floor thirty** and struck from
+  the general pool like the other five (`milestone:true`, `band:6`;
+  the depth-30 mapping `d.depth===30? BOSS_BY_ID.hive` joins the
+  milestone ladder, and the landlord pool filter excludes it outright,
+  so no floor band ever rolls it as a random sentient).
+- **It speaks through every head at once, always.** The intro, the talk
+  menu, and the fight itself are all one voice in unison: the heap asks
+  you to join it, because only together can the fleshsmith be beaten.
+  The heap has `stat:"wll", dc:10, harsh:true` talk gates like the other
+  sentients; its talk lines carry the lore of what the fleshsmith does
+  to people who arrive separately.
+- **It does not stop negotiating when it starts hitting.** After the
+  hive's blow resolves, a seeded 40% roll puts one of four `HIVE_PERSUADE`
+  lines in the combat log mid-fight ("Join us," say all of its mouths,
+  mid-blow, without haste) - the offer continues inside the violence.
+- **The join menu:** with report (rep>=1), `bossOptions` offers **Join
+  them**, which opens `joinTheHive`: **Resist as it takes you** (the
+  menu plainly tells you what it is - a fight against every hand in the
+  room at once; it goes to `startCombat(bossFoe)` like any other steel)
+  or **Do not resist** (the hands close; `hiveFeed(true)` then `die()`
+  with the joined epitaph).
+- **The heap remembers its meals across runs** (`openings_cosmos`):
+  `hiveFeed` increments `hiveFed` and, for the willing, sets `hiveGift`;
+  `bossFoe` scales the heap by `1 + 0.5*hiveFed` (`e.hiveFed` carries the
+  count into the fight), so every heir it takes makes it half again as
+  large for the next one. Falling to it in combat feeds it the same way
+  (`afterEnemyTurn`'s death path calls `hiveFeed(false)` before `die`).
+- **It remembers kindly, too:** on every new game and every heir switch
+  (`newGame` and the legacy bloodline path both call `hiveHeirGift`), an
+  owed `hiveGift` is spent and **the Welcoming Hand** (v:75, loot) is
+  pushed to the fresh heir's pack with a news line nobody can attribute
+  - a cured hand that grips back, wrapped in burlap that is warm, the
+  tag reading WELCOME. The flag is cleared on payment: given once.
+- Sprite: `hive` in `BOSS_SPR` - a low wide heap of bodies (`b`), heads
+  (`h`) turned in unison, eyes (`e`) on a few of them; scale 1.
+
+**Judgment calls (documented, reversible):**
+- The willing join is death but not a punishment: it feeds the heap and
+  owes the heir a gift, which makes "do not resist" a real choice with a
+  legacy - the next player benefits from the last one's surrender.
+- The mid-fight persuasion is flavor-only (no stat effect): the threat
+  is the heap's mass and the temptation is the menu; stacking both felt
+  like punishing the player twice for reading.
+- `hiveFed` growth is unbounded by design: the heap is the deep's
+  arithmetic - every surrender makes the eventual fight harder, and the
+  90-190 base band keeps even a fed heap achievable at tier.
+
+**Evidence (bossrig, 92/92 - 21 new asserts):** the hive exists as the
+sixth milestone, band-locked, pool-filtered; a fresh heap at its own
+weight with no fed count; two heirs taken = exactly twice the weight
+(same-seed base comparison); mid-blow persuasion lines landing in the
+fight log within 22 seeded rounds; falling to the heap feeding it while
+falling to anything else feeds nothing; the join menu offered with
+report and refused to a stranger; resist going to steel with
+`e.hive===true`; the "Do not resist" line present and the willing join
+feeding the heap and setting `hiveGift`; the greeting hint firing at
+four steps, not repeating, and resetting when you walk away; the heir
+finding the Welcoming Hand and the owing spent exactly once; no owing,
+no gift; the heap sprite present; the book entry present. Full battery
+green on rebuilt sources: combatrig 27/27, rulesrig 21/21, lootrig
+15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 174 asserts total.
+Smoke green on the spliced file (450,085 wrapper bytes; boots, 120
+frames, stats born 1/1/1/1).
