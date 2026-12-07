@@ -2187,3 +2187,78 @@ shallow, naming the person at 18, speaking of the thinning at 30; the
 room-roll gate, the soldiers' brave-14 gate, and all three showText
 concats verified present. lootrig 15/15, combatrig 27/27, rulesrig
 21/21, growrig2 6/6, carpetrig 1/1 re-run green on rebuilt sources.
+
+## 52 - The milestone landlords (Samsa, the Bruder, the Judge and Justice)
+
+**Rulings shipped:** every fifth floor keeps one landlord; the first three
+milestones now keep their own floors by name, difficult but honest for the
+body expected at their depth (all three sit in tier 1 stat bands).
+
+Floor 5 - SAMSA: a person-sized bug whose legs are somebody's arms and
+legs, mandibles working, wings folded like a shut knife. It flies on a
+law: three turns grounded, then one turn ON THE WING, when no melee
+weapon can reach it (the strike is spent finding air), cooldown reset at
+3. It attacks indiscriminately - UNLESS the pack carries a Wet Ledger
+Page: with a ledger aboard it will not touch a reader (its turn passes
+without a blow in any round you did not strike), and on the floor map it
+drifts AWAY from you instead of closing.
+
+Floor 10 - THE BRUDER: a robe full of human arms, a moth's quiet
+apparatus, a toothless human mouth. Sentient: a Will check receives you,
+and it assigns the torch errand - light every torch on the floor (one
+per room; the existing torch system supplies them). bossErrandState
+grew a "torches" kind and the delivery path grew to match. Fire is its
+theology: EVERY lit torch on the floor adds +1 to its attack if you
+attack it - light the floor for the quest and fighting it becomes a
+verdict, so the errand and the bounty pull against each other. With no
+torch lit it is passive (30% per round it simply pours into a crack and
+the fight ends) and on the map it FLEES you; with fire lit it walks the
+whole floor (room bounds relaxed for it alone) toward the torch you lit
+LAST - f.lastTorch is remembered at the moment of lighting - and circles
+the flame like a kept promise.
+
+Floor 15 - THE JUDGE and JUSTICE: a centipede-built court holding a
+hammer and level scales, hidden in its room. Sentient (Wits 11); its
+errand is veiled on purpose - "bring them to me; you will know it by its
+walk" - because the second party of the floor is the blind beast
+JUSTICE, placed off the Judge's room with a SET ROUTE through the room
+centers. Its law: it attacks only what bumps it (blind); it walks slower
+than you (a 64-tick step with pauses - outrunnable); if you flee it
+PURSUES, and on entering a new room it walks to the room's middle, can
+only strike from that middle, then seeks the nearest exit and resumes
+its route. Lead it into the Judge's room and the task solves itself:
+the errand completes, the pact lands, 120g is paid, and the beast LIES
+DOWN in that room - docile forever unless attacked. KILL it and the
+court turns: judgeHostile rides the savefile, the Judge's every future
+meeting is a fight with SIX times the body and +6 attack - effectively
+unkillable at the floor's expected stat level - and any pact is revoked.
+From the settlement onward they fight TOGETHER: strike either and both
+answer - the duo swing arrives behind the first blow as a second unseen
+to-hit and blow in the same round (player defends both with the visible
+dice, as with any attack).
+
+**Judgment calls (documented, reversible):**
+- Per-encounter nerve/behavior rolls live in the encounter layer as
+  before; the settled state and judgeHostile ride game.flags so betrayal
+  survives a save/load.
+- The dog ignores walls when walking (it is blind; doors are for the
+  sighted) but never steps onto the player's tile or another live event.
+- Killing the dog is the ONLY way judgeHostile sets. The Judge itself
+  can still be fought normally if you never harm the beast.
+- Samsa's ledger reads any "Wet Ledger Page" (the loot item; also the
+  Auditor's trade good) - the pack, not the hand, is what it smells.
+- Sprites drawn for all four (samsa/bruder/judge/justice in BOSS_SPR);
+  drawBosses now walks justice events beside boss events.
+
+**Evidence (bossrig, 29/29):** the milestones exist and are band-locked;
+the wing cycle (three grounded, one airborne, steel whiffs mid-round,
+lands and resets after the round); ledger calm (no blow unprovoked, dice
+armed when provoked); the Bruder's fire-theology (+1 atk per lit torch,
+counted right) and the outright flee when the floor is dark; the torch
+errand active-to-ready; the beast placed off the Judge's room with a
+two-room route, walking it; pursue-into-seek from the room's middle;
+the settlement (pact, +120g, stays); the duo from both directions; the
+unforgivable verdict (hostile flag, x6 body, +6 bite); sprites present.
+lootrig 15/15, combatrig 27/27, rulesrig 21/21, growrig2 6/6, carpetrig
+1/1, humanrig 12/12 re-run green on rebuilt sources, smoke green on the
+spliced file.

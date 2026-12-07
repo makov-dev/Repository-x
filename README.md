@@ -404,6 +404,33 @@ crown's soldiers, with their mail and discipline and warrants, dare
 deeper than drifters, but they thin out too. Meet someone far down and
 they say so themselves: nobody stands eighteen floors down by choice.
 
+**The milestones keep their own floors.** Every fifth floor has a
+landlord, and the first three have names. On **floor 5, Samsa** hangs
+from the beams on six human arms — a person-sized bug with mandibles and
+wings, and its legs are somebody's legs. Three turns it fights on the
+ground; then it takes the wing for one turn and no melee weapon can
+reach it. It attacks indiscriminately — unless your pack carries a **Wet
+Ledger Page**: it will not touch a reader, and it will keep its distance
+until you make it otherwise. On **floor 10, the Bruder** — a robe full
+of human arms, a moth's face, a toothless human mouth — will speak with
+you, and its ask is strange and gentle: **light every torch on the
+floor.** But fire is its theology, and it goes both ways: every torch
+you light makes its blow land harder if you turn on it, so the quest and
+the bounty pull against each other. Fireless, it flees you; burning, it
+walks the whole floor to the torch you lit last and circles it like a
+kept promise. On **floor 15, the Judge** — a centipede-built court with
+a hammer in one hand and level scales in the other — asks you, in the
+manner of courts, to *bring them justice*: nothing in the wording says
+what. The same floor walks a **blind beast on a set route** that attacks
+only what stands in its way. It is slower than you; flee and it pursues
+one room, searches the room's middle, strikes only from there, then
+finds the exit and returns to its route. Lead it to the Judge's room and
+the court is satisfied: it lies down, docile, and from then on the Judge
+and the beast fight as a pair — strike either and both answer in the
+same round. Kill it, and the court does not lose: the Judge turns on you
+with a body six times the size, and at that floor's strength you will
+not win that.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

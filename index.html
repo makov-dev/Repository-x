@@ -2726,11 +2726,14 @@ function genFloor(d){
       const bpool= bpool0b.length? bpool0b : bpool0;   /* a band-locked landlord never wanders */
       const bw=irnd(100);
       const sents=bpool.filter(b=>b.kind==="sentient"), beasts=bpool.filter(b=>b.kind==="beast");
-      const B= (sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool));
+      /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
+      const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge : null;
+      const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
       evs.push(bev);
       floor.bossEv=bev;
+      if (B.id==="judge") placeJustice(evs, floor, btR);
     }
   }
   floor.torches=floor.rooms.map(r=>torchSpot(floor,r)).filter(Boolean);
@@ -2816,13 +2819,25 @@ function tryMove(dx,dy){
     const bp=bossLive(bev,f);
     if (Math.abs(bp.bx-nx)+Math.abs(bp.by-ny)<=1) bossEvent(bev);
   }
+  const jv=f.events.find(e=>e.type==="justice");
+  if (jv && !meetPre && !game.combat && !game.ui.mode && Math.abs(jv.jx-nx)+Math.abs(jv.jy-ny)<=1){
+    if (jv.settled){
+      showMenu("JUSTICE", [
+        { t:"Let it lie", d:"It is applied now. Applied things rest." },
+        { t:"Attack it", fn:()=>{ startCombat(justiceFoe(true)); } }
+      ]);
+    } else {
+      clog("It turns its blind face to the sound of you. It was in its way - now you are.");
+      startCombat(justiceFoe(false));
+    }
+  }
   const tor=(f.torches||[]).find(t=>t.x===nx&&t.y===ny);
   if (tor && !f.torchDeclined && !game.ui.mode){
     const torR=f.rooms.find(r=>r.x===tor.rx&&r.y===tor.ry);
     if (torR && !torR.torchLit){
       showMenu("AN UNLIT TORCH", [
         { t:"Light it", d:"The room keeps a small sun. The map keeps the room.",
-          fn:()=>{ torR.torchLit=true; sfx("torch"); saveGame(); } },
+          fn:()=>{ torR.torchLit=true; f.lastTorch={ x:tor.x, y:tor.y, rx:tor.rx, ry:tor.ry }; sfx("torch"); saveGame(); } },
         { t:"Leave it dark (the floor stops asking)", d:"You keep your light to yourself.",
           fn:()=>{ f.torchDeclined=true; } }
       ]);
@@ -3306,18 +3321,22 @@ function grantBossLore(B,via){
   return false;
 }
 function repOf(B){ return (game.flags.bossRep||{})[B.id]||0; }
-function bumpRep(B){ if (!game.flags.bossRep) game.flags.bossRep={}; game.flags.bossRep[B.id]=(game.flags.bossRep[B.id]||0)+1; }
+/* the living flame count of the current floor - the Bruder's theology runs on it */
+function litTorchCount(){ const f=curFloor(); if (!f||!f.rooms) return 0; return f.rooms.filter(r=>r.torchLit).length; }
 function bossReqOk(B){
   const p=game.player;
   if (B.id==="auditor") return p.gold>=25;
   if (B.id==="veins"){ const met=Object.keys(p.bestiary||{}).filter(n=>p.bestiary[n]&&p.bestiary[n].met).length; return met>=4; }
   if (B.id==="drowse") return p.wounds.length+(p.ills? p.ills.length:0)>=2;
   if (B.id==="lamp") return countItem("Ration")>0 || (game.flags.candles||0)>=3;
+  if (B.id==="bruder") return litTorchCount()===0;  /* it trusts the fireless */
   return true;
 }
 function bossErrandState(B){
   const er=flagsErrands()[B.id]; if (!er) return "none";
   if (er.kind==="kill") return er.have>=er.need? "ready":"active";
+  if (er.kind==="torches") return litTorchCount()>=(er.need||1)? "ready":"active";
+  if (er.kind==="justice") return flagsPacts()[B.id]? "ready":"active";
   return countItem(er.item)>0? "ready":"active";
 }
 function bossOptions(ev,B){
@@ -3369,11 +3388,17 @@ function bossOptions(ev,B){
   const st=bossErrandState(B);
   if (B.errand && st==="none" && repOf(B)>=1 && !flagsPacts()[B.id]){
     opts.push({ t:"Hear its errand", fn:()=>{
-      const er=B.errand.kind==="kill"? {kind:"kill",need:B.errand.need,have:0} : {kind:"item",item:B.errand.item};
+      const er= B.errand.kind==="kill"? {kind:"kill",need:B.errand.need,have:0}
+              : B.errand.kind==="torches"? {kind:"torches",need:(curFloor().rooms||[]).length}
+              : B.errand.kind==="justice"? {kind:"justice"}
+              : {kind:"item",item:B.errand.item};
       flagsErrands()[B.id]=er;
       say(B.errand.assign, ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B))); } });
   } else if (B.errand && st==="active"){
-    const pr=B.errand.kind==="kill"? flagsErrands()[B.id].have+"/"+flagsErrands()[B.id].need : "not in hand yet";
+    const pr=B.errand.kind==="kill"? flagsErrands()[B.id].have+"/"+flagsErrands()[B.id].need
+      : B.errand.kind==="torches"? litTorchCount()+"/"+flagsErrands()[B.id].need+" lit"
+      : B.errand.kind==="justice"? "it still walks its route"
+      : "not in hand yet";
     opts.push({ t:"Ask about the errand ("+pr+")", fn:()=>{
       say(B.errand.kind==="kill"? ["It points, with several of itself, at everywhere the small hungry things are. The tally stands. It waits."]
                                 : ["Its want does not change while it isn't counting you. Bring the "+B.errand.item+". It has already budgeted for this."],
@@ -3412,6 +3437,98 @@ function bossFriendly(ev,B){
 }
 function bossFriendlyOpts(ev,B){ return [ { t:"Leave it be", fn:()=>saveGame() } ]; }
 
+/* ----- justice: the blind beast of the Judge's floor -----
+   A set route through the rooms, walked the same way every day, blind -
+   it attacks only what stands in its way, and it can be outrun. Lead it
+   to the Judge's room and the court is satisfied; kill it and the court
+   turns on you, and the court does not lose. */
+function placeJustice(evs, floor, bossRoom){
+  const rooms=(floor.rooms||[]).filter(r=>r!==bossRoom);
+  if (!rooms.length) return;
+  const start=rooms[0];
+  const route= rooms.map(r=>[r.cx||Math.floor(r.x+r.w/2), r.cy||Math.floor(r.y+r.h/2)]);
+  const jv={ type:"justice", x:start.cx||Math.floor(start.x+start.w/2), y:start.cy||Math.floor(start.y+start.h/2),
+    jx:start.cx||Math.floor(start.x+start.w/2), jy:start.cy||Math.floor(start.y+start.h/2), jface:"lf",
+    route:route, wi:0, mode:"patrol", lastRoom:null, settled:false, met:false };
+  evs.push(jv);
+}
+function justiceFoe(settled){
+  const dep=(curFloor()&&curFloor().depth)||game.dungeon.depth||1;
+  const hp=Math.round((24+2*dep)*ngHp(1));
+  const e={ n:"Justice", mhp:hp, hp:hp, atk:4+Math.floor((dep-1)/10), tr:null,
+    artSeed:irnd(2147483647), human:false, justice:true, bossArt:"justice",
+    agi:2 };  /* blind, and it does not read your weight shifts well */
+  if (settled){ /* the court does not stay seated when its arrangement is struck */
+    e.duo=true; e.duoName="The Judge";
+    e.duoAtk=BOSS_BY_ID.judge.atk[0]+Math.floor((dep-1)/10); e.duoAgi=2; }
+  return e;
+}
+function justiceJudgeRoom(jv,f){
+  const bev=f.bossEv; if (!bev || bev.done) return false;
+  return jv.jx>=bev.rx && jv.jx<bev.rx+bev.rw && jv.jy>=bev.ry && jv.jy<bev.ry+bev.rh;
+}
+function justiceStepEvery(){ return 64; }  /* slower than you: you can outrun it */
+function justiceStep(jv,f,d){
+  const p=game.player;
+  /* settled: it stays. it is furniture now, until someone makes it otherwise */
+  if (jv.settled) return;
+  /* the blind law: it only knows what BUMPS it */
+  if (Math.abs(jv.jx-d.px)+Math.abs(jv.jy-d.py)<=1){ startCombat(justiceFoe(false)); return; }
+  const inRoom=(f.rooms||[]).find(r=>jv.jx>=r.x&&jv.jx<r.x+r.w&&jv.jy>=r.y&&jv.jy<r.y+r.h);
+  const roomKey=inRoom? inRoom.x+":"+inRoom.y : null;
+  /* arrived somewhere new while pursuing: the room is searched from its middle */
+  if (jv.mode==="pursue" && roomKey && roomKey!==jv.lastRoom){ jv.mode="seek"; }
+  jv.lastRoom=roomKey;
+  let target=null;
+  if (jv.mode==="pursue") target=[d.px,d.py];
+  else if (jv.mode==="seek" && inRoom) target=[inRoom.cx||Math.floor(inRoom.x+inRoom.w/2), inRoom.cy||Math.floor(inRoom.y+inRoom.h/2)];
+  else if (jv.mode==="seek" && !inRoom) jv.mode="patrol";
+  else if (jv.mode==="exit" && inRoom){
+    const doors=(f.doors||[]).filter(dd=>dd.x>=inRoom.x-1&&dd.x<=inRoom.x+inRoom.w&&dd.y>=inRoom.y-1&&dd.y<=inRoom.y+inRoom.h);
+    if (doors.length){ let best=doors[0],bd=1e9;
+      for (const dd of doors){ const dist=Math.abs(dd.x-jv.jx)+Math.abs(dd.y-jv.jy); if (dist<bd){bd=dist;best=dd;} }
+      target=[best.x,best.y];
+    } else jv.mode="patrol";
+  }
+  else if (jv.mode==="patrol" && jv.route && jv.route.length) target=jv.route[jv.wi%jv.route.length];
+  if (!target) return;
+  const arrived= jv.jx===target[0] && jv.jy===target[1];
+  if (arrived){
+    if (jv.mode==="patrol") jv.wi=(jv.wi+1)%jv.route.length;
+    else if (jv.mode==="seek"){
+      /* the middle of the room: from here, and only from here, it strikes */
+      if (Math.abs(jv.jx-d.px)+Math.abs(jv.jy-d.py)<=2 && !game.ui.mode && !game.combat){ startCombat(justiceFoe(false)); return; }
+      jv.mode="exit";
+    }
+    else if (jv.mode==="exit") jv.mode="patrol";
+  }
+  /* one honest step toward the target - walls ignored, doors are for the sighted */
+  const sx=Math.sign(target[0]-jv.jx), sy=Math.sign(target[1]-jv.jy);
+  const tries= sx&&sy? (irnd(2)? [[sx,0],[0,sy]] : [[0,sy],[sx,0]]) : sx? [[sx,0]] : [[0,sy]];
+  for (const st of tries){
+    const nx=jv.jx+st[0], ny=jv.jy+st[1];
+    if (nx<1||ny<1||nx>=f.w-1||ny>=f.h-1) continue;
+    if (f.grid[ny][nx]==="#") continue;
+    if (nx===d.px&&ny===d.py) continue;
+    if (st[0]!==0) jv.jface= st[0]>0? "rt":"lf";
+    jv.jx=nx; jv.jy=ny; break;
+  }
+  /* the task: the beast has walked into the Judge's room, and the court is open */
+  if (justiceJudgeRoom(jv,f)){ justiceSettled(jv,f); return; }
+}
+function justiceSettled(jv,f){
+  const p=game.player, d=game.dungeon;
+  jv.settled=true; jv.mode="settled";
+  delete flagsErrands().judge;
+  flagsPacts().judge=1;
+  p.gold+=120; sfx("gain");
+  grantBossLore(BOSS_BY_ID.judge,"the court's wage");
+  const B=BOSS_BY_ID.judge;
+  say(B.errand.done.concat([
+    "The beast circles once, twice, and lies down across the room's middle like a sentence finally read aloud. It will stay. It is not tame - it is APPLIED.",
+    "("+120+"g - the law pays its debts.)"]), ()=>saveGame());
+}
+
 /* ----- room torches: dark until you light them; a lit torch marks the room ----- */
 function torchSpot(f,r){
   const cands=[];
@@ -3444,6 +3561,7 @@ function bossLive(ev,f){
   }
   return ev;
 }
+function samsaCalm(){ return countItem("Wet Ledger Page")>0; }  /* it will not touch a reader */
 function bossFoe(B,ev){
   const e=miniFoe(B,game.dungeon.tierNow);
   const dep=(curFloor()&&curFloor().depth)||game.dungeon.depth||1;
@@ -3451,11 +3569,36 @@ function bossFoe(B,ev){
   e.hp=e.mhp=Math.max(8,Math.round(e.hp*sc));
   e.atk+=Math.floor((dep-1)/10);
   if (B.gilded) e.gilded=true;
+  if (B.fly){ e.samsaFly=true; e.flyCd=3; e.airborne=false; e.samsaLedger=samsaCalm(); }
+  if (B.moth){ /* fire is a theology: every lit torch on the floor is an arm
+                  that opens, and the blow lands harder for each one */
+    e.atk+=litTorchCount(); e.bruder=true; }
+  if (B.judge){
+    e.judge=true;
+    if (game.flags.judgeHostile){
+      /* the court has been crossed - it does not lose, and you will learn that */
+      e.hp=e.mhp=Math.round(e.mhp*6); e.atk+=6; e.hostileCourt=true;
+    } else if (justiceSettledHere()){ e.duo=true; e.duoAtk=4; e.duoAgi=2;
+      e.duoName="Justice"; }
+  }
   e.bossRef=1; return e;
+}
+function justiceSettledHere(){
+  const f=curFloor(); if (!f) return false;
+  const jv=(f.events||[]).find(e=>e.type==="justice");
+  return !!(jv && jv.settled);
 }
 function bossStepEvery(B){ return B.kind==="beast"? 52 : 38; }
 function updateBosses(f,d){
   for (const ev of f.events){
+    if (ev.type==="justice"){
+      if (ev.settled) continue;
+      if ((worldTick+ev.jx*7+ev.jy*11)%justiceStepEvery()!==0) continue;
+      if (irnd(100)<10) continue;            /* it stops to listen to nothing */
+      if (game.ui.mode || game.combat) continue;
+      justiceStep(ev,f,d);
+      continue;
+    }
     if (ev.type!=="boss" || ev.done) continue;
     const B=BOSS_BY_ID[ev.boss]; if (!B) continue;
     bossLive(ev,f);
@@ -3465,6 +3608,8 @@ function updateBosses(f,d){
   }
 }
 function bossStep(ev,f,d,B){
+  if (B.id==="bruder") return mothStep(ev,f,d);
+  if (B.id==="samsa" && samsaCalm()) return avoidStep(ev,f,d);
   const cands=[];
   for (const dd of [[1,0],[-1,0],[0,1],[0,-1]]){
     const nx=ev.bx+dd[0], ny=ev.by+dd[1];
@@ -3493,9 +3638,76 @@ function bossStep(ev,f,d,B){
   if (nd<=1 && !game.ui.mode && game.state==="dungeon" && !game.combat){ sfx("creak"); bossEvent(ev); return; }
   if (nd<=8 && Math.random()<0.30) sfx("creak");
 }
+/* Samsa with a ledger in the party's pack: it keeps its distance, drifting
+   away from you. It does not start anything. It only answers. */
+function avoidStep(ev,f,d){
+  const cands=[];
+  for (const dd of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=ev.bx+dd[0], ny=ev.by+dd[1];
+    if (nx<ev.rx||ny<ev.ry||nx>=ev.rx+ev.rw||ny>=ev.ry+ev.rh) continue;
+    if (!f.grid[ny] || f.grid[ny][nx]==="#") continue;
+    if (nx===d.px && ny===d.py) continue;
+    cands.push(dd);
+  }
+  if (!cands.length) return;
+  const pdx=d.px-ev.bx, pdy=d.py-ev.by;
+  const away= cands.filter(c=> (pdx&&Math.sign(pdx)===-c[0]) || (pdy&&Math.sign(pdy)===-c[1]) );
+  const mv= (away.length? away : cands)[irnd(away.length? away.length : cands.length)];
+  if (mv[0]!==0) ev.bface= mv[0]>0? "rt":"lf";
+  ev.bx+=mv[0]; ev.by+=mv[1];
+}
+/* the Bruder, a moth among rooms: fireless it flees you; burning, it drifts
+   to the flame that was lit last, and hovers there like a kept promise */
+function mothStep(ev,f,d){
+  const cands=[];
+  for (const dd of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=ev.bx+dd[0], ny=ev.by+dd[1];
+    if (nx<1||ny<1||nx>=f.w-1||ny>=f.h-1) continue;
+    if (!f.grid[ny] || f.grid[ny][nx]==="#") continue;
+    if (nx===d.px && ny===d.py) continue;
+    if (f.events.some(e=>e!==ev && !e.done && (e.x===nx&&e.y===ny || e.jx===nx&&e.jy===ny))) continue;
+    cands.push(dd);
+  }
+  if (!cands.length) return;
+  let target=null;
+  const lit=(f.rooms||[]).filter(r=>r.torchLit);
+  if (!lit.length){
+    /* nothing burns: it wants nothing to do with you */
+    const pdx=d.px-ev.bx, pdy=d.py-ev.by;
+    const away= cands.filter(c=> (pdx&&Math.sign(pdx)===-c[0]) || (pdy&&Math.sign(pdy)===-c[1]) );
+    const mv=(away.length? away : cands)[irnd(away.length? away.length : cands.length)];
+    if (mv[0]!==0) ev.bface= mv[0]>0? "rt":"lf";
+    ev.bx+=mv[0]; ev.by+=mv[1];
+    return;
+  }
+  if (f.lastTorch){ const r=lit.find(r2=>r2.x===f.lastTorch.rx&&r2.y===f.lastTorch.ry); if (r) target=[f.lastTorch.x,f.lastTorch.y]; }
+  if (!target){ let bd=1e9;
+    for (const r of lit){ const t=(f.torches||[]).find(t2=>t2.rx===r.x&&t2.ry===r.y); if (!t) continue;
+      const dist=Math.abs(t.x-ev.bx)+Math.abs(t.y-ev.by); if (dist<bd){ bd=dist; target=[t.x,t.y]; } } }
+  if (!target){ const mv=cands[irnd(cands.length)]; ev.bx+=mv[0]; ev.by+=mv[1]; return; }
+  const tdist=Math.abs(target[0]-ev.bx)+Math.abs(target[1]-ev.by);
+  if (tdist<=1){ /* at the flame: it circles it, slow, adoring */
+    const mv=cands[irnd(cands.length)];
+    if (mv[0]!==0) ev.bface= mv[0]>0? "rt":"lf";
+    ev.bx+=mv[0]; ev.by+=mv[1];
+    return;
+  }
+  const sx=Math.sign(target[0]-ev.bx), sy=Math.sign(target[1]-ev.by);
+  const tries= sx&&sy? (irnd(2)? [[sx,0],[0,sy]] : [[0,sy],[sx,0]]) : sx? [[sx,0]] : [[0,sy]];
+  for (const st of tries){
+    if (cands.some(c=>c[0]===st[0]&&c[1]===st[1])){ ev.bx+=st[0]; ev.by+=st[1];
+      if (st[0]!==0) ev.bface= st[0]>0? "rt":"lf"; return; }
+  }
+  const mv=cands[irnd(cands.length)]; ev.bx+=mv[0]; ev.by+=mv[1];
+}
 function bossEvent(ev){
   const d=game.dungeon, p=game.player;
   const B=BOSS_BY_ID[ev.boss]; if (!B) return;
+  if (B.id==="judge" && game.flags.judgeHostile){
+    /* you killed justice; the court does not arraign, it proceeds */
+    clog("The scales in its hand do not move. You are already the weight on one side.");
+    startCombat(bossFoe(B,ev)); return;
+  }
   const st=bossErrandState(B);
   if (B.kind==="sentient" && st==="ready"){ bossDeliver(ev,B); return; }
   if (flagsPacts()[B.id]){ bossFriendly(ev,B); return; }
@@ -3769,6 +3981,15 @@ function combatPlayerAction(a){
   if (["strike","special","flask","flee"].indexOf(a)<0) a="strike";
   game.player.lastAction=a;
   if (a==="special" && !game.player.weapon.sp) a="strike";
+  /* Samsa's wings: three turns grounded, then one on the wing, where no
+     melee weapon reaches - and it only answers a round you started */
+  if (e.samsaFly && !e.airborne){
+    e.flyCd=(e.flyCd==null? 3: e.flyCd)-1;
+    if (e.flyCd<=0){ e.airborne=true; e.flyCd=3;
+      clog("Samsa climbs the air itself - wings where arms were. Steel cannot reach it this turn."); }
+  }
+  c.provoked=(a==="strike"||a==="special");
+  c.duoDone=false;
   if (a==="flask"){
     const p=game.player;
     if (countItem("Bandage")){
@@ -3799,6 +4020,11 @@ function resolvePlayerAction(a,v1,v2){
   const sixes=sixesOf(v1,v2);
   if (a==="strike"||a==="special"){
     const sp= a==="special"? (p.weapon.sp||{}) : {};
+    if (e.airborne){
+      clog("You cut the air where it was. It is on the wing, and your steel is not.");
+      combatEnemyTurn();
+      return;
+    }
     /* the price of a special is paid whether or not it lands - the effort
        is spent the moment you commit the body to it */
     if (a==="special"){
@@ -3865,6 +4091,14 @@ function resolvePlayerAction(a,v1,v2){
 }
 function combatEnemyTurn(){
   const c=game.combat, e=c.e, p=game.player;
+  if (e.samsaFly && e.samsaLedger && !c.provoked){
+    clog("Samsa circles at arm's-length-plus-one - the ledger in your pack smells of counting, and it will not touch a reader.");
+    afterEnemyTurn(); return;
+  }
+  if (e.bruder && litTorchCount()===0 && irnd(100)<30){
+    clog("It has no quarrel with a fireless bruder - it pours itself into a crack and is gone.");
+    endCombat(); return;
+  }
   if (c.maulStagger){ c.maulStagger=false; clog("The maul's blow is still ringing in it. It loses its beat."); afterEnemyTurn(); return; }
   if (c.bleed && e.hp>0){
     e.hp--; addFloat("-1", PAL.bloodHi, W/2+18, 96);
@@ -3936,10 +4170,21 @@ function resolveDefense(raw,v1,v2,swarm){
     if (p[stat]>1) p[stat]-=1;
     clog("It drinks from you. "+names[stat]+" is less than it was.");
   }
+  /* justice works in pairs: the Judge and the beast attack in the same
+     round - the second set of hands arrives behind the first blow */
+  if (e.duo && !c.duoDone && e.hp>0 && game.state==="combat"){
+    c.duoDone=true;
+    clog(e.duoName+" comes in behind the first blow - two against one, as arranged.");
+    armDice("def", null);
+    c.eHit=e.duoAgi+1+irnd(6); c.eDmg=e.duoAtk+1+irnd(6);
+    c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
+    return;
+  }
   afterEnemyTurn();
 }
 function afterEnemyTurn(){
   const c=game.combat, p=game.player;
+  if (c && c.e && c.e.airborne) c.e.airborne=false;  /* a round on the wing, then down */
   if (p.hp<=0){
     if (p.armor && p.armor.lastStand && !c.plate){ c.plate=true; p.hp=1; clog("Yes-Plate has never said no. It does not start today. (held at 1 HP)"); }
     else if (p.echo && !p.echoUsed){ p.echoUsed=true; p.hp=1; clog("The dream catches you: you have died once before and will not repeat the trick. (held at 1 HP)"); }
@@ -3951,6 +4196,12 @@ function afterEnemyTurn(){
 function winCombat(){
   const c=game.combat, p=game.player;
   if (c.settled) return; c.settled=true;
+  if (c.e.justice){
+    /* the one unforgivable verdict: the court notices, and the court proceeds */
+    game.flags.judgeHostile=true;
+    delete flagsPacts().judge;
+    clog("The scales in the far room come down like a gavel. You have killed justice, and the Judge does not lose.");
+  }
   p.kills++;
   { const gl=statGainLine(); if (gl) clog(gl); }
   const bk=p.bestiary[c.e.n]; if (bk) bk.killed=true;
@@ -4330,6 +4581,44 @@ function lootRarity(v){
 /* ----- the hidden history: what nobody in Jericho knows ----- */
 /* ----- floor landlords: one miniboss keeps a room per floor ----- */
 const FLOOR_BOSSES=[
+  /* the three milestones: floor 5 Samsa, floor 10 the Bruder, floor 15 the
+     Judge - difficult but honest for the body expected at their floor, each
+     with its own law. band-locked so they never wander off their floor. */
+  { id:"samsa", name:"Samsa", kind:"beast", minTier:1, band:1, fly:true, hp:[16,26,40], atk:[2,3,4], lore:null,
+    intro:["Something the size of a person hangs from the ceiling beams on six human arms, mandibles working, wings folded like a shut knife.",
+      "Its legs are somebody's legs. Its wings beat like a coat caught on a nail. It looks at you the way weather looks at a hill."] },
+  { id:"bruder", name:"The Bruder", kind:"sentient", minTier:1, band:2, moth:true, hp:[22,34,52], atk:[3,4,6],
+    lore:null, stat:"wll", dc:10, harsh:false,
+    reqText:"it only trusts a floor the torches have left dark",
+    intro:["A robed shape stands in the dark of the far room, and the robe is full of arms - a dozen, two dozen, all human, all folded patient as kept letters.",
+      "Where a face should be there is a moth's quiet apparatus, and under it a human mouth, soft, toothless, slightly smiling. Dust falls off its shoulders when it moves, like scales off a lamp."],
+    talk:["\"Bruder,\" it says, in a voice like a page turning. \"We are all bruder down here, is what the mouth is for. Saying so.\"",
+      "It unfolds one arm and points - gently, with the whole hand - at the dark rooms of this floor. \"Fire makes rooms true. Light them all, bruder, and I will have something for you. But do not light them while meaning to hurt me. Fire in a moth is a theology, and it goes both ways.\""],
+    talkFail:["It listens with its whole coat of arms, and none of the arms are convinced.",
+      "\"Another bruder,\" the mouth says, sad, and it does not mean it kindly."],
+    reqDeny:["It counts the lit torches of this floor with fourteen eyes and finds you standing in a lie you made out of fire.",
+      "The arms unfold a little."],
+    errand:{ kind:"torches", g:90,
+      assign:["\"Every room on this floor keeps its torch dark,\" it says. \"A room is only a room once it has been told so by fire. Walk the whole floor, bruder. Light them all. I will wait, and watch, the way moths wait and watch.\""],
+      done:["The last torch catches. Every room on the floor is a true room now, and the Bruder's arms all unfold at once - not to strike: to applaud, slowly, silently, the way a congregation applauds.",
+        "\"Now we are all bruder,\" says the toothless mouth, and something old and patient passes into your keeping."] },
+    pact:["The Bruder stands with you in the true rooms it asked for. Wherever you meet again, its arms will know you."] },
+  { id:"judge", name:"The Judge", kind:"sentient", minTier:1, band:3, judge:true, hp:[26,40,60], atk:[4,5,7],
+    lore:null, stat:"wit", dc:11, harsh:true,
+    reqText:"it only speaks to those who read the room it keeps",
+    intro:["In the far room, something like a centipede made of a person sits roped upright: a long body of grey segments, and at the top, a torso with a face.",
+      "One hand holds a hammer. The other holds a set of scales, small, brass, perfectly level. It does not move. It has clearly not moved in a very long time."],
+    talk:["\"Sit,\" it says, and its voice is a gavel felt in the sternum. \"I will be brief, because the law is.\"",
+      "\"In this ward there is one who kills without counting and does not know why. It is not evil. It is not innocent. It is unweighed.\" The scales do not tilt. \"Bring it to this room, and I will do the rest. You will know it by its walk: it goes the same way every day, and it has never once looked where it was going.\""],
+    talkFail:["The hammer rises a precise, judicial inch.",
+      "\"Contempt of court,\" it says, without heat, and the court proceeds."],
+    reqDeny:["It reads the room behind you - the walls, the dust, the exact way you came in - and finds you have read none of it yourself.",
+      "The scales stay level. The hammer does not."],
+    errand:{ kind:"justice", g:120,
+      assign:["\"The law is patient,\" it says. \"Be its legs. It walks its route; walk beside it. When it reaches this room, justice is served - not by your hand. By the arrangement.\""],
+      done:["The Judge watches the beast lie down in its room, and the scales in its hand come to rest for the first time in a century.",
+        "\"Court is satisfied,\" it says. \"You are owed a wage, and the law pays its debts.\""] },
+    pact:["The Judge inclines its segmented body a precise degree. Justice, it has found, has an arrangement now, and the arrangement has a name, and the name is yours."] },
   { id:"gnaw", name:"The Gnawing Chancel", kind:"beast", minTier:1, hp:[22,34,52], atk:[4,5,7], lore:null,
     intro:["A wide pews-shaped mass of jaws and knuckle fills the room like furniture that grew.",
       "It does not think. It is a door that eats. Your light dims in appetite."] },
@@ -5547,6 +5836,62 @@ function drawHumanFoe(x,yf,scale){
 
 /* ----- the floor landlords, as bodies ----- */
 const BOSS_SPR={
+  /* the milestones: samsa (arms-and-legs bug with wings), bruder (robe of
+     arms, moth face, toothless human mouth), judge (segmented court with
+     hammer and scales), justice (the blind route-walker, no eyes at all) */
+  samsa:{ s:1,
+    a:["..w......w...",
+       ".wWw....wWw..",
+       "..w.kkkk.w...",
+       "...ssssss....",
+       "..sEssssEs...",
+       "..ssssssss...",
+       "..a.ssss.a...",
+       ".a..s..s..a..",
+       "l...s..s...l.",
+       ".ll......ll.."],
+    m:{ w:"#7a6a85", W:"#9c8ba8", s:"#5a4a3a", E:"#b65f4a", k:"#2a1a1a",
+        a:"#c9b8a4", l:"#c9b8a4" },
+    acc:[ {x:2,y:0,c1:"#9c8ba8",c2:"#5f5266",per:9,ph:0},
+          {x:9,y:0,c1:"#9c8ba8",c2:"#5f5266",per:9,ph:1}] },
+  bruder:{ s:1,
+    a:["...rrrrrr....",
+       "..rRRRRRRr...",
+       ".rrrrrrrrrr..",
+       ".rarraarrar..",
+       ".raarraarr.a.",
+       ".rrrrmmrrrr..",
+       "..rrrrrrrr...",
+       ".rrrrrrrrrr..",
+       "..w.rrrr..w..",
+       ".ww..rr..ww..",
+       "..w...r...w.."],
+    m:{ r:"#4a3f55", R:"#6a5c78", a:"#c9b8a4", m:"#d8a8a0", w:"#8a7a95" },
+    acc:[ {x:5,y:5,c1:"#d8a8a0",c2:"#b08078",per:23,ph:0}] },
+  judge:{ s:1,
+    a:["......hh.....",
+       ".....hHh.....",
+       "..SSSs.......",
+       ".sEssss..BB..",
+       "..ssssss.BB..",
+       ".ssssssssB...",
+       "..sssssss....",
+       "...sssss.....",
+       "..ss.sss.....",
+       ".ss...ss.....",
+       "ss.....s....."],
+    m:{ S:"#8a8278", s:"#6a645c", E:"#1a1016", h:"#5a4a3a", H:"#8a8a92",
+        B:"#b08c3a" },
+    acc:[ {x:9,y:3,c1:"#b08c3a",c2:"#8a6a2a",per:29,ph:0}] },
+  justice:{ s:1,
+    a:["..nss........",
+       ".sssss.......",
+       "ss..ss.......",
+       "s..sssssssss.",
+       "...ssssssss..",
+       "...s.ss.ss...",
+       "...s..s..s..."],
+    m:{ n:"#3a2a2a", s:"#9a8a7a" } },
   gilt:{ s:1,
     a:["..............",
        "...GGGGGGGG...",
@@ -5685,20 +6030,26 @@ const BOSS_SPR={
 function drawBosses(f,camX,camY){
   const d=game.dungeon;
   for (const ev of f.events){
-    if (ev.type!=="boss" || ev.done) continue;
-    const B=BOSS_BY_ID[ev.boss]; if (!B) continue;
-    bossLive(ev,f);
-    if (ev.bx<camX-2 || ev.bx>camX+VWz+1 || ev.by<camY-2 || ev.by>camY+VHz+1) continue;
-    if (!f.seen.has(ev.bx+","+ev.by)) continue;
-    const spr=BOSS_SPR[ev.boss]||BOSS_SPR.gnaw;
-    const dim=clamp(1-(Math.hypot(ev.bx-d.px,ev.by-d.py)-1.5)/7.4,0.24,1);
-    const x=(ev.bx-camX)*T, y=(ev.by-camY)*T, s=spr.s;
+    const isJ= ev.type==="justice";
+    if (ev.type!=="boss" && !isJ) continue;
+    if (ev.done) continue;
+    const B= isJ? null : BOSS_BY_ID[ev.boss];
+    if (!isJ && !B) continue;
+    let bx, by, face;
+    if (isJ){ bx=ev.jx; by=ev.jy; face=ev.jface||"lf"; }
+    else { bossLive(ev,f); bx=ev.bx; by=ev.by; face=ev.bface; }
+    if (bx<camX-2 || bx>camX+VWz+1 || by<camY-2 || by>camY+VHz+1) continue;
+    if (!f.seen.has(bx+","+by)) continue;
+    const spr=BOSS_SPR[isJ? "justice" : ev.boss]||BOSS_SPR.gnaw;
+    const dim=clamp(1-(Math.hypot(bx-d.px,by-d.py)-1.5)/7.4,0.24,1);
+    const x=(bx-camX)*T, y=(by-camY)*T, s=spr.s;
     const w=spr.a[0].length, h=spr.a.length;
     const ox=x+(8-w*s)/2, oy=y+8-h*s;
     ctx.globalAlpha=dim;
     blobShadow(x+4,y+6.6,w*s*0.62,0.36);
-    if (game.flags.pacts && game.flags.pacts[ev.boss]) glow(x+4,y+3,16,[150,190,230],0.10);
-    sprO(spr.a,spr.m,ox,oy,s,ev.bface==="lf");
+    if (!isJ && game.flags.pacts && game.flags.pacts[ev.boss]) glow(x+4,y+3,16,[150,190,230],0.10);
+    if (isJ && ev.settled) glow(x+4,y+3,14,[150,190,230],0.08);
+    sprO(spr.a,spr.m,ox,oy,s,face==="lf");
     for (const ac of (spr.acc||[])){
       const dx= ev.bface==="lf"? w-1-ac.x : ac.x;
       const ph=(Math.floor(worldTick/ac.per)+ac.ph)%2;
