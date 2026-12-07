@@ -310,6 +310,8 @@ const ITEM_DESC={
   "Bone-Scored Hymn":"A hymn scored on thin slats of bone, one voice to a line. The last line is blank, and warm.",
   "The Welcoming Hand":"Somebody's hand, cured and jointed, and it grips back when you shake it. Left for you by people who loved you, more or less.",
   "The Unanimous Minute":"Minutes of a meeting that never ended - forty hands of writing, all the same hand. The only motion ever tabled is join. It is carried, every time. Still in session.",
+  "The Last Workpiece":"The thing on the anvil, finished at last by your winning. It is small, and warm, and it is holding its own hand.",
+  "Your Own Voice, Returned":"A fruit cut down whole and unspoiled, cord and all. Hold it to your ear and it says your words back to you, kindly, the way you did not say them. RIPOSTE: your parry answers with whichever is heavier - your edge, or its own blow.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -4268,6 +4270,13 @@ function resolvePlayerAction(a,v1,v2){
     if (c.riposte){
       c.riposte=false;
       let dmg=(p.str+p.weapon.d+v2)*2;
+      if (countItem("Your Own Voice, Returned")>0){
+        /* the fruit says its blow back to it: the riposte answers with
+           whichever is heavier - your edge, or its own last blow, doubled */
+        const its=(c.lastEnemyBlow||0)*2;
+        if (its>dmg){ dmg=its; clog("The fruit in your pack says its own blow back to it, twice as sure."); }
+        else clog("The fruit in your pack listens, and your own edge is heavier.");
+      }
       if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
       e.hp-=dmg; shedGold(e); treeTook(dmg);
       clog("RIPOSTE. Your steel answers before it finishes. (-"+dmg+")");
@@ -4443,6 +4452,8 @@ function resolveDefense(raw,v1,v2,swarm){
       sfx("dodge");
     } else {
       const eDmg= swarm? raw : (c.eDmg!=null? c.eDmg : e.atk+1+irnd(6));
+      c.lastEnemyBlow=eDmg;   /* the fruit remembers: your riposte may answer
+                                 with the blow it just heard */
       const red= swarm? p.agi+v1 : p.agi+playerDef()+v1;
       const dmg= Math.max(0, eDmg-red);
       if (dmg<=0){
@@ -4561,6 +4572,19 @@ function winCombat(){
        only motion ever tabled - and the truth it kept is the fleshsmith's */
     l.push({ n:"The Unanimous Minute", v:90, kind:"loot", qty:1 });
     findLore("fleshsmith","the minute, kept in forty hands");
+  }
+  if (c.e.flesh){
+    /* the smith is beaten, not taken: the thing on its anvil comes off it
+       finished at last, by your winning - and the truth it kept is of the
+       material, not the maker */
+    l.push({ n:"The Last Workpiece", v:90, kind:"loot", qty:1 });
+    findLore("material","the workpiece, finished at last");
+  }
+  if (c.e.tree){
+    /* the tree is out of arguments: one fruit comes down whole and
+       unspoiled, and it keeps saying things back */
+    l.push({ n:"Your Own Voice, Returned", v:90, kind:"loot", qty:1 });
+    findLore("echo","the tree, out of arguments");
   }
   if (game.dungeon && game.dungeon.depth>=5) clog("Below the fifth, the dark pays. Even its dead carry more.");
   const got=[];
@@ -5106,7 +5130,11 @@ const LORE_FRAG=[
   { id:"keeper", church:"Doctrine says: the Gatekeeper is a parable about vigilance. Only that. Only ever that.",
     truth:"A gate needs a keeper as a wound needs a watcher. They made a keeper out of one of their own and set him in the hall. He is still there. He would like to be relieved." },
   { id:"fleshsmith", church:"Doctrine says: the fleshsmith is a heretic of the deep, a maker of mock-men from what the dark discards.",
-    truth:"There is no fleshsmith. There is the carcass's oldest habit: the sewing shut of wounds. The heap is what its materials do when the sewing stops - they hold each other, and remember they were people." }
+    truth:"There is no fleshsmith. There is the carcass's oldest habit: the sewing shut of wounds. The heap is what its materials do when the sewing stops - they hold each other, and remember they were people." },
+  { id:"material", church:"Doctrine says: the fleshsmith takes the wicked, and its anvil is their penance.",
+    truth:"The material was never wicked. The deep takes whoever it can reach and calls it need. Nothing on that anvil ever did anything, except be findable." },
+  { id:"echo", church:"Doctrine says: the dead are silent, and silence is holy.",
+    truth:"Nothing down here is silent. Everything anyone ever said below has soaked into the bones and waits for an ear. The tree is not haunted. The tree is storage." }
 ];
 const LORE_BY_ID={}; for (const fr of LORE_FRAG) LORE_BY_ID[fr.id]=fr;
 const KEEPER_APEXES=["The Hundred-Handed Host","Wound-Warden of the Deep Ward","The Long Mother"];

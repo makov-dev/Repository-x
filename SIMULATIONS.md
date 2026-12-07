@@ -2660,3 +2660,60 @@ the spliced file (458,904 wrapper bytes; boots, 120 frames, stats born
 1/1/1/1). Rig note: the echo assert initially failed because armDice
 overwrites the unseen dice - the game's tree branch now sets its answer
 after arming (documented in code).
+
+## 60 - The deep's echoes, completed (the smith's workpiece, the tree's fruit)
+
+**Rulings (user said "sounds good make implementations" to the flagged
+suggestion - the milestone-relic pattern completed for floors 35 and
+40, joining the choir's hymn and the heap's minute):**
+- **The Last Workpiece (floor 35):** `winCombat` pushes one guaranteed
+  `The Last Workpiece` (v:90, relic band) on every fleshsmith kill -
+  the thing on the anvil, finished at last by your winning: small,
+  warm, and holding its own hand. The kill grants the `material` lore
+  fragment once-ever: doctrine says the anvil is the wicked's penance;
+  the truth is that the material was never wicked - the deep takes
+  whoever it can reach and calls it need; nothing on that anvil ever
+  did anything except be findable.
+- **Your Own Voice, Returned (floor 40):** one guaranteed v:90 relic
+  on every tree kill - a fruit cut down whole and unspoiled, cord and
+  all, that says your words back to you kindly, the way you did not
+  say them. The kill grants the `echo` lore fragment once-ever:
+  nothing down here is silent; everything anyone ever said below has
+  soaked into the bones and waits for an ear; the tree is not
+  haunted - the tree is storage.
+- **The fruit's law (its combat effect, the first relic with one):**
+  `resolveDefense` records every enemy blow in `c.lastEnemyBlow` as it
+  lands; when the fruit is in the pack and a parry arms your riposte,
+  the riposte answers with whichever is heavier - the maneuver's
+  (str + weapon + v2) x 2, or the blow it just heard, doubled. Against
+  small things your edge wins and the fruit defers; against the echo
+  tree, the fleshsmith, or any heavy hand, its own blow comes back
+  twice as sure. Logged either way ("twice as sure" / "your own edge
+  is heavier"), so the choice is never invisible.
+- Both relics priced v:90 (relic band, Tongue-of-a-Saint class), both
+  book entries present.
+
+**Judgment calls (documented, reversible):**
+- The fruit's effect rides the existing riposte maneuver rather than
+  replacing it: it is an amplifier with a real condition (parry well,
+  carry the fruit), not a new subsystem - and against heavy hitters
+  it is exactly the mirror the tree taught you to fear, turned around.
+- `lastEnemyBlow` is recorded on every resolved enemy blow (blocked
+  ones too - the fruit heard the swing, not the damage), but a parried
+  blow never overwrites it, so the riposte always answers the last
+  blow that was actually thrown.
+- The smith's relic is pure lore like the hymn and the minute; only
+  the tree's carries a mechanic, because the tree's whole identity is
+  saying things back.
+
+**Evidence (bossrig, 135/135 - 9 new asserts):** the smith's kill
+releasing the workpiece at v:90 with the material fragment; the tree's
+kill letting one fruit down with the echo fragment; both book entries;
+the fruit's law doubling a 20-blow riposte to 40 with the log line; the
+featherweight case deferring to a heavier edge (12, "your own edge is
+heavier"); the fruitless riposte staying the maneuver's 12; and
+resolveDefense recording the unseen blow (lastEnemyBlow = 9). Full
+battery green on rebuilt sources: combatrig 27/27, rulesrig 21/21,
+lootrig 15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 226
+asserts total. Smoke green on the spliced file (461,015 wrapper bytes;
+boots, 120 frames, stats born 1/1/1/1).

@@ -510,7 +510,10 @@ the kindest way to arrive. There is no menu: the delivery does not
 negotiate with the package. It fights like a workday, and **every blow
 that lands takes its material** — a limb at a time, entered in its
 ledger (a new wound each hit; an already-taken limb is not taken
-twice, it is worked worse).
+twice, it is worked worse). Kill it and **the Last Workpiece** comes
+off the anvil finished at last, by your winning — small, warm, and
+holding its own hand — and it gives up the truth of the material:
+nothing on that anvil ever did anything, except be findable.
 
 On **floor 40, the Tree of Echoes** — a tree built of bones, every
 branch a fused ribcage, and from the branches hang its fruit on
@@ -529,7 +532,12 @@ Jericho — your dead, or the things you unmade — and each falling
 child rides the echo down louder. You are, in the end, fighting your
 own violence, held by people who never got to have any: hit it
 softly and its answer is soft; swing like a verdict and the verdict
-comes back, plus the children.
+comes back, plus the children. Out-argue it and one fruit comes down
+whole and unspoiled — **Your Own Voice, Returned** — which says your
+words back to you, kindly, the way you did not say them, and gives up
+the truth of the echo: the tree is not haunted; the tree is storage.
+Carried, it changes what a parry is worth: your riposte answers with
+whichever is heavier — your edge, or the blow it just heard, doubled.
 
 ## The loop
 
