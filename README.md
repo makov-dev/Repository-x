@@ -488,6 +488,18 @@ holds the knife next — the heir finds **the Welcoming Hand** on the
 step, a cured hand that grips back, wrapped in burlap that is warm,
 the tag reading WELCOME. Given once; the owing is spent.
 
+Beat the heap instead — resist, and win — and the argument ends the
+way arguments do: in minutes. **The Unanimous Minute** is guaranteed
+on the kill — minutes of a meeting that never ended, forty hands of
+writing, all the same hand, the only motion ever tabled being *join*,
+carried every time, still in session — a relic, priced like the
+Bone-Scored Hymn, and it gives up a truth of its own: the kill grants
+the **fleshsmith** fragment, the doctrine of the maker of mock-men,
+and what actually sews down there. And even the heap's appetite has a
+ceiling: every heir it takes makes it half again its weight, but only
+ever up to four times what it was born — past six meals it is only
+bigger, not new.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

@@ -309,6 +309,7 @@ const ITEM_DESC={
   "Choir Cleaver":"Pried from a nave that still sings. REQUIEM: +4 damage, paid in blood (-3 HP). Found only in the deep.",
   "Bone-Scored Hymn":"A hymn scored on thin slats of bone, one voice to a line. The last line is blank, and warm.",
   "The Welcoming Hand":"Somebody's hand, cured and jointed, and it grips back when you shake it. Left for you by people who loved you, more or less.",
+  "The Unanimous Minute":"Minutes of a meeting that never ended - forty hands of writing, all the same hand. The only motion ever tabled is join. It is carried, every time. Still in session.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -3684,9 +3685,12 @@ function bossFoe(B,ev){
   if (B.id==="auditor") e.auditor=true;
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
-  if (B.hive){ /* it remembers every meal: each heir it takes makes it larger */
+  if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
+                  but even an appetite has a ceiling: four times its born
+                  weight is the whole of the argument, however many it has
+                  taken (six heirs) - past that it is only bigger, not new */
     e.hive=true;
-    const fed=hiveFedCount();
+    const fed=Math.min(6,hiveFedCount());
     if (fed){ e.hp=e.mhp=Math.round(e.mhp*(1+0.5*fed)); e.hiveFed=fed; }
   }
   if (B.judge){
@@ -4465,6 +4469,13 @@ function winCombat(){
     l.push({ n:"Bone-Scored Hymn", v:90, kind:"loot", qty:1 });
     findLore("changed","the hymn, read line by line");
   }
+  if (c.e.hive){
+    /* the heap is beaten, not persuaded: the minutes of its last meeting
+       go with you - forty hands of writing, all the same hand, and the
+       only motion ever tabled - and the truth it kept is the fleshsmith's */
+    l.push({ n:"The Unanimous Minute", v:90, kind:"loot", qty:1 });
+    findLore("fleshsmith","the minute, kept in forty hands");
+  }
   if (game.dungeon && game.dungeon.depth>=5) clog("Below the fifth, the dark pays. Even its dead carry more.");
   const got=[];
   takeMany(l, (it)=>{
@@ -4993,7 +5004,9 @@ const LORE_FRAG=[
   { id:"bellhymn", church:"Doctrine says: the Holy Gate's bell was cast from a conquered idol's crown, and its toll protects.",
     truth:"The bell-hymn is sung incorrectly on purpose. An older copy writes it from a hymn the changing ones sang while they changed. Sung right, it quiets them. Sung right, it also answers." },
   { id:"keeper", church:"Doctrine says: the Gatekeeper is a parable about vigilance. Only that. Only ever that.",
-    truth:"A gate needs a keeper as a wound needs a watcher. They made a keeper out of one of their own and set him in the hall. He is still there. He would like to be relieved." }
+    truth:"A gate needs a keeper as a wound needs a watcher. They made a keeper out of one of their own and set him in the hall. He is still there. He would like to be relieved." },
+  { id:"fleshsmith", church:"Doctrine says: the fleshsmith is a heretic of the deep, a maker of mock-men from what the dark discards.",
+    truth:"There is no fleshsmith. There is the carcass's oldest habit: the sewing shut of wounds. The heap is what its materials do when the sewing stops - they hold each other, and remember they were people." }
 ];
 const LORE_BY_ID={}; for (const fr of LORE_FRAG) LORE_BY_ID[fr.id]=fr;
 const KEEPER_APEXES=["The Hundred-Handed Host","Wound-Warden of the Deep Ward","The Long Mother"];

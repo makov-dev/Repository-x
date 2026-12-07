@@ -2506,3 +2506,43 @@ green on rebuilt sources: combatrig 27/27, rulesrig 21/21, lootrig
 15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 174 asserts total.
 Smoke green on the spliced file (450,085 wrapper bytes; boots, 120
 frames, stats born 1/1/1/1).
+
+## 57 - The heap's echoes: the Unanimous Minute, and a ceiling on the appetite
+
+**Rulings (follow-up to section 56, user said "ok implement" to the two
+flagged suggestions):**
+- **The hive's kill is guaranteed its relic,** mirroring the choir:
+  `winCombat` pushes one `The Unanimous Minute` (v:90, relic band,
+  Tongue-of-a-Saint class) alongside the standard band keepsakes - the
+  minutes of a meeting that never ended, forty hands of writing, all
+  the same hand, the only motion ever tabled being join, carried every
+  time, still in session (own ITEM_DESC entry). The kill also grants
+  the `fleshsmith` lore fragment via `findLore`, once-ever: the doctrine
+  of the maker of mock-men, and the truth - there is no fleshsmith,
+  only the carcass's oldest habit, the sewing shut of wounds, and the
+  heap is what its materials do when the sewing stops.
+- **The heap's appetite is capped:** `bossFoe` scales by
+  `1 + 0.5*Math.min(6, hiveFedCount())` - four times its born weight is
+  the whole of the argument (six heirs); past that it is only bigger,
+  not new. `e.hiveFed` carries the capped count. Documented: silent cap,
+  no in-game line - the heap does not explain its own arithmetic.
+
+**Judgment calls (documented, reversible):**
+- The relic is priced at the hymn's v:90 on purpose: a milestone's echo
+  should read as a relic in the market and in the hand, and the
+  fleshsmith truth is the deep's last un-fragmented organ of lore.
+- The cap sits at six meals (4x) because the 90-190 base band already
+  puts a fresh heap at 207-438 HP at depth 30's scaling; 829+ HP would
+  stop being a fight and start being an erosion.
+
+**Evidence (bossrig, 99/99 - 7 new asserts):** ten fed heirs = exactly
+four times the born weight with hiveFed reporting the capped 6 (same
+seed); the kill granting the Unanimous Minute and the fleshsmith
+fragment; the relic priced v:90 in source; the book entries present;
+the cap present in code. Full battery green on rebuilt sources:
+combatrig 27/27, rulesrig 21/21, lootrig 15/15, humanrig 12/12,
+growrig2 6/6, carpetrig 1/1 - 181 asserts total. Smoke green on the
+spliced file (451,241 wrapper bytes; boots, 120 frames, stats born
+1/1/1/1). Rig note: the kill assert initially failed on a stale
+`const P=D.p` capture taken before a boot() - test bug, not game code;
+the assert now takes a live reference after the boot.
