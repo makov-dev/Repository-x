@@ -2771,3 +2771,65 @@ green on rebuilt sources: combatrig 27/27, rulesrig 21/21, lootrig
 15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 200 asserts
 total. Smoke green on the spliced file (boots, 120 frames, stats born
 1/1/1/1).
+
+## 62 - Floor 50: the hermit of the fiftieth (the crew is the hermit)
+
+**Rulings (user's design taken whole; the reveal authored to the
+request):** the tenth milestone joins the book - `BOSS_BY_ID.hermit`,
+"The Hermit of the Fiftieth", band 10, band-locked to floor 50,
+struck from the wandering pool. hp 40/60/90, atk 3/4/5, sentient, and
+**not aggressive** - the design law of this milestone is hospitality,
+not hostility. A great layered coat by a fire, waving you over with
+an arm too broad to be one arm, making room for the newcomer - to
+nobody. There is nobody. There is a great deal of room. It has done
+things, bad ones, and it is not strong enough yet to walk back up to
+the city - so it waits, with the crew.
+
+- **The crew (HERMIT_CREW, nine tales):** Maret (guild ledgers) tells
+  of samsa, Tolm (lamplighter) of bruder, Vess (bailiff) of judge,
+  Quill (filed things) of auditor, Sefa (swept a nave) of choir,
+  Brodd (six children) of hive, Ivet (married one) of flesh, Oren
+  (drowned quietly) of tree, Nana Cress (boarding house) of rot.
+  "Sit with the crew" deals them one per sitting in order; each tale
+  ends on the crew-echo line ("Maret is right here, says Maret, from
+  a little to the left"), and each grants the tale's landlord's lore
+  fragment via `grantBossLore` - the hermit is a lore fountain for
+  everything deeper, handed across a fire.
+- **The truth reveal:** once all nine tales are told, "Look at them
+  properly" appears once. The firelight shows the seams - old,
+  careful, hand-sewn, dozens, all the way around - and at every seam
+  the soft round shadow of a face. The crew is not sitting around the
+  hermit; the crew IS the hermit: nine faces sewn in a ring under the
+  clothes. Granting the HERMIT lore fragment ("the fiftieth crew was
+  not taken. It was kept"), marking you known, and never offered
+  twice. Past the end of the tales, sitting again gets the quiet
+  wrap: "we are not going anywhere. We literally are not going
+  anywhere."
+- **The fight (if you make one):** `e.hermit` rides in via `bossFoe`.
+  30% of its rounds the coat refuses outright - a long argument
+  happens inside the coat, in nine voices, quietly, and the round
+  passes. Otherwise a named crew member swings ("Maret swings for the
+  hermit - ..."), with HERMIT_SWING flavor; on your landed blows it
+  pleads 35% of the time (HERMIT_PLEADS: "Not the face - as if there
+  were only the one"). On the kill: "The coat settles at last. Under
+  the seams, nine faces close their eyes, one by one, the way a crew
+  turns in for the night."
+- **Fix shipped mid-round:** the seams-reveal callback had no
+  `showMenu` return - the flow orphaned after the truth was told
+  (menu never came back). Re-attached, per the no-orphan law.
+
+**Rig:** bossrig 136/136 (18 new hermit asserts: tenth milestone
+band-locked with its flag, pool filter through fifty and floor-50
+mapping, e.hermit in the fight, the meeting as a menu not a mugging
+with "Sit with the crew" on top, the first sitting counted and
+granting a truth, the crew-echo line, the second sitting, the ninth
+sitting completing the crew and surfacing "Look at them properly",
+the truth told once into your lore with rep risen, the seams never
+re-offered, the talked-out wrap with the count still turning, the
+named swing, the nine-voice refusal, the pleads on a landed blow, the
+kill settling the coat - captured through a push-spy on the combat
+log because the win tears the fight down on the frame and takes the
+log with it - sprite with no face tiles, book and fragment entries).
+Battery green on rebuilt sources: combatrig 27/27, rulesrig 21/21,
+lootrig 15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 218
+asserts total. Smoke green on the spliced file.

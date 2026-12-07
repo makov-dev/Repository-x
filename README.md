@@ -558,6 +558,33 @@ everything it kept falls out of it, and your pack stretches to hold
 all of it again. It has never once been told yes kindly; yours is the
 whole fight.
 
+On **floor 50, the Hermit of the Fiftieth** — a great layered coat by
+a fire, waving you over with an arm too broad to be one arm, calling
+you *newcomer* to nobody, and making room where there was always a
+great deal of room. It is not aggressive; it is worse: it is
+hospitable. It rules this floor **together with its crew** — Maret who
+kept the guild ledgers, Tolm the lamplighter, Vess the bailiff, Quill
+who filed things, Sefa who swept a nave, Brodd who had six children,
+Ivet who married one, Oren who drowned quietly, and Nana Cress who
+kept a boarding house — and the crew will sit with you, one member per
+sitting, and hand across the fire a true piece of every other
+landlord's nature (each tale comes with its fragment of the deep's
+lore, once). Talked out, they say *come back any time — we are not
+going anywhere. We literally are not going anywhere.* And they mean
+it literally: when all nine tales are told you may look at them
+properly, and the firelight shows what the clothes have been hiding —
+old, careful, hand-sewn seams, and at every seam the soft round
+shadow of a face. **The crew is not sitting in a circle around the
+hermit. The crew is the hermit.** Nine faces in one body, sewn in an
+even ring under the clothes, each still talking in its own voice,
+each still waiting to be strong enough to walk back to the city. They
+did things — that part was true. They cannot return — also true.
+There is no hermit to return, and no crew to arrive. Even in steel
+the coat is reluctant (sometimes nine voices simply argue a round
+away), every swing is somebody's, and when it falls the coat settles
+at last and nine faces close their eyes, one by one, the way a crew
+turns in for the night.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

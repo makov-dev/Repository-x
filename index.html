@@ -2736,7 +2736,8 @@ function genFloor(d){
       /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
-               : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot : null;
+               : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
+               : d.depth===50? BOSS_BY_ID.hermit : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -3393,12 +3394,30 @@ function bossOptions(ev,B){
                   game.flags.bossRep[B.id]=1; saveGame(); }); } });
     }
   }
+  if (B.hermit){
+    /* the hermit is not aggressive: the whole visit is its fire, its crew,
+       and the pieces of the deep's lore the crew hands across. the ask is
+       not a check - it just talks, because it has been so long since
+       anybody new sat down. */
+    opts.push({ t: ev.told? "Sit with them again":"Sit with the crew", d:"There is a fire, and room at it.",
+      fn:()=>{ ev.talked=true; hermitTale(ev,B); } });
+    if (ev.told>=HERMIT_CREW.length && !ev.truthTold){
+      opts.push({ t:"Look at them properly", d:"Something has been wrong with the seams the whole time.",
+        fn:()=>{ ev.talked=true; ev.truthTold=true;
+          say(["The fire lights them from the side, and you see what the layered clothes have been hiding all this time: seams. Old, careful, hand-sewn seams, dozens of them, running all the way around.",
+               "And at every seam, under the collars and the cuffs, the soft round shadow of a face, looking out.",
+               "The crew is not sitting in a circle around the hermit. The crew is the hermit. Nine faces in one body, sewn in a ring under the clothes, each one still talking in its own voice, each one still waiting to be strong enough to walk back to the city. They did things - that part was true. They cannot return - also true. There is no hermit to return, and no crew to arrive."],
+            ()=>{ findLore("hermit","the seams, looked at properly");
+                  game.flags.bossRep[B.id]=1; saveGame();
+                  showMenu(B.name.toUpperCase(), bossOptions(ev,B)); }); } });
+    }
+  }
   if (B.kind==="beast"){
     opts.push({ t:"Attack it", d:"It would rather not be spoken to.", fn:()=>{ startCombat(bossFoe(B,ev)); } });
     opts.push({ t:"Back out of its room slowly", fn:()=>{ ev.done=false; stepBack(); } });
     return opts;
   }
-  if (B.kind==="sentient" && !repOf(B)){
+  if (B.kind==="sentient" && !repOf(B) && !B.hermit){
     const reqOk0=bossReqOk(B);
     opts.push({ t: reqOk0? "Speak with it":"Speak with it ("+B.reqText+")",
       d: reqOk0? "Its attention is a weather. You step under it." : "It has not decided you are real yet. Push it and learn.",
@@ -3463,6 +3482,29 @@ function bossOptions(ev,B){
   opts.push({ t:"Attack it", d:"Whatever world it lives in, your knife lives in this one.", fn:()=>{ startCombat(bossFoe(B,ev)); } });
   opts.push({ t:"Leave it to its own little world", fn:()=>{ ev.done=false; stepBack(); } });
   return opts;
+}
+function hermitTale(ev,B){
+  /* one crew member per sitting; every tale is a piece of the deep's
+     lore about one of the other landlords, handed across a fire by a
+     voice that believes itself separate */
+  const ix=ev.told||0;
+  if (ix>=HERMIT_CREW.length){
+    say(["The fire pops. The crew is talked out for tonight - nine faces full of the same evening, all of it years gone.",
+         "\"Come back any time,\" the hermit says, in the voice the seams agree on. \"We are not going anywhere. We literally are not going anywhere.\""],
+      ()=>{ ev.told=ix+1; showMenu(B.name.toUpperCase(), bossOptions(ev,B)); });
+    return;
+  }
+  const t=HERMIT_CREW[ix];
+  const out=t.lines.slice();
+  out.push("\""+t.who+" always said that,\" the hermit adds, warmly. \""+t.who+" is right here,\" says "+t.who+", from a little to the left.");
+  say(out, ()=>{
+    ev.told=ix+1;
+    const Bt=BOSS_BY_ID[t.boss];
+    if (Bt && grantBossLore(Bt,"the crew's tale of the "+cap(t.boss))){
+      say(["And with the tale - a truth comes across the fire, the way small true things do when nobody is guarding them."],
+        ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B)));
+    } else showMenu(B.name.toUpperCase(), bossOptions(ev,B));
+  });
 }
 function bossDeliver(ev,B){
   const er=flagsErrands()[B.id], p=game.player;
@@ -3764,6 +3806,7 @@ function bossFoe(B,ev){
                   unseen reach is what the deep taught it, not its size */
     e.tree=true; e.agi=6; }
   if (B.homeSeeker) e.homeSeeker=true;
+  if (B.hermit) e.hermit=true;
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -4412,6 +4455,15 @@ function combatEnemyTurn(){
     clog("It has no quarrel with a fireless bruder - it pours itself into a crack and is gone.");
     endCombat(); return;
   }
+  if (e.hermit && irnd(100)<30){
+    /* the hermit is not aggressive: even in steel, sometimes the coat
+       simply refuses - a long argument, nine voices, quietly */
+    clog("The arms stop mid-reach, and a long argument happens inside the coat, in nine voices, quietly. The round passes.");
+    afterEnemyTurn(); return;
+  }
+  if (e.hermit){
+    clog(pick(HERMIT_CREW).who+" swings for the hermit - "+pick(HERMIT_SWING));
+  }
   if (c.maulStagger){ c.maulStagger=false; clog("The maul's blow is still ringing in it. It loses its beat."); afterEnemyTurn(); return; }
   if (c.bleed && e.hp>0){
     e.hp--; addFloat("-1", PAL.bloodHi, W/2+18, 96);
@@ -4564,6 +4616,9 @@ function resolveDefense(raw,v1,v2,swarm){
   if (e.hive && e.hp>0 && irnd(100)<40){
     clog(pick(HIVE_PERSUADE));
   }
+  if (e.hermit && e.hp>0 && irnd(100)<35){
+    clog(pick(HERMIT_PLEADS));
+  }
   /* justice works in pairs: the Judge and the beast attack in the same
      round - the second set of hands arrives behind the first blow */
   if (e.duo && !c.duoDone && e.hp>0 && game.state==="combat"){
@@ -4657,6 +4712,10 @@ function winCombat(){
     for (const it of c.homeStolen) p.inv.push(it);
     clog("The rot comes apart, and everything it kept falls out of it, warm: "
         +c.homeStolen.map((i)=>i.n).join(", ")+". (you take it all back)");
+  }
+  if (c.e.hermit){
+    /* there is no crew to survive the hermit, because the crew was the hermit */
+    clog("The coat settles at last. Under the seams, nine faces close their eyes, one by one, the way a crew turns in for the night.");
   }
   if (game.dungeon && game.dungeon.depth>=5) clog("Below the fifth, the dark pays. Even its dead carry more.");
   const got=[];
@@ -5130,6 +5189,11 @@ const FLOOR_BOSSES=[
     intro:["It comes up the corridor like something poured: rotted flesh, tall as two people, holding itself together with both arms like a coat that no longer fits.",
       "It has no face left, but the ruin of one turns to you, hopeful. \"Have you found home?\" it asks, in a voice like a house settling.",
       "Behind it, the corridor is scratched with tally marks, thousands of them, all the way down. It has been counting how far home is." ] },
+  { id:"hermit", name:"The Hermit of the Fiftieth", kind:"sentient", minTier:1, band:10, milestone:true, hermit:true,
+    hp:[40,60,90], atk:[3,4,5], lore:"hermit",
+    intro:["The fiftieth floor keeps a fire, and around the fire, a figure in a great layered coat, waving you over with an arm that is too broad to be one arm.",
+      "\"Sit! Sit,\" it says, and then, over its shoulder, \"make room for the newcomer\" - to nobody. There is nobody. There is a great deal of room.",
+      "\"We would go back up, you know,\" it says, settling. \"We did things. Bad ones, some of them. But we are not strong enough yet. Soon. The crew needs to rest more.\"" ] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5211,8 +5275,51 @@ const LORE_FRAG=[
   { id:"material", church:"Doctrine says: the fleshsmith takes the wicked, and its anvil is their penance.",
     truth:"The material was never wicked. The deep takes whoever it can reach and calls it need. Nothing on that anvil ever did anything, except be findable." },
   { id:"echo", church:"Doctrine says: the dead are silent, and silence is holy.",
-    truth:"Nothing down here is silent. Everything anyone ever said below has soaked into the bones and waits for an ear. The tree is not haunted. The tree is storage." }
+    truth:"Nothing down here is silent. Everything anyone ever said below has soaked into the bones and waits for an ear. The tree is not haunted. The tree is storage." },
+  { id:"hermit", church:"Doctrine says: crews that go down and do not come up were taken by the dark, and their names are written so.",
+    truth:"The fiftieth crew was not taken. It was kept - all of it, together, in one body, the way the deep keeps everything it likes: close, and warm, and inside. They cannot come back because there is no longer a hermit to come back as. There is only the crew, wearing itself, still doing the rounds." }
 ];
+/* the fiftieth crew: nine names, nine trades, one coat. each tale is a
+   piece of lore about one of the other landlords, told in a voice that
+   believes itself separate - and every voice is the hermit's body */
+const HERMIT_CREW=[
+  { who:"Maret", boss:"samsa", lines:[
+    "\"Samsa?\" says Maret, who kept the guild ledgers. \"Samsa was an office too. You can still walk your papers around it - it only counts what you carry.",
+    "\"Carry a page and it will not touch a reader. That is not mercy. That is respect for the office.\"" ] },
+  { who:"Tolm", boss:"bruder", lines:[
+    "\"The Bruder lit lamps above,\" says Tolm, who was a lamplighter. \"It lights rooms below now. Fire makes rooms true - it is right about that.",
+    "\"But never light one while meaning harm. A moth carries its theology both ways.\"" ] },
+  { who:"Vess", boss:"judge", lines:[
+    "\"The Judge held court above; it holds court below,\" says Vess, who was a bailiff. \"Do not kill the beast that walks its route. The court does not lose, and it does not forgive.",
+    "\"Lead the beast to the scales instead. Be arraigned into friendship. It is the only door it has.\"" ] },
+  { who:"Quill", boss:"auditor", lines:[
+    "\"The Auditor files everything, including you,\" says Quill, who filed things. \"Wounds are development - it will pay you in vouchers for bleeding. Full health is a breach.",
+    "\"If you meet it, be honestly injured. Half-filed is IN PROGRESS, and IN PROGRESS is left alone.\"" ] },
+  { who:"Sefa", boss:"choir", lines:[
+    "\"The choir are a congregation,\" says Sefa, who swept a nave. \"They sing only what was scored, ten of them on one throat. Light is the cue and silence is the trapdoor.",
+    "\"Do not light their room unless you mean to be surrounded. And you will be surrounded.\"" ] },
+  { who:"Brodd", boss:"hive", lines:[
+    "\"The heap asks everyone to join,\" says Brodd, who had six children. \"It is warm in there. That part is true, and it is the worst part.",
+    "\"If you die to anything else, you only die. If you die to the heap, you accept. There is a difference, and the difference is a door.\"" ] },
+  { who:"Ivet", boss:"flesh", lines:[
+    "\"The smith does not hate what it hammers,\" says Ivet, who married one. \"That is the whole horror. It needed material, and you arrive on your own feet - the kindest way to arrive, it says.",
+    "\"Block, and keep blocking. The hammer falls regardless. The anvil answers every strike, so let it answer air.\"" ] },
+  { who:"Oren", boss:"tree", lines:[
+    "\"The tree stores what is said below,\" says Oren, who drowned quietly. \"Every voice. The fruit are its newborns; the echo is yours.",
+    "\"If you go to it, go quiet - or go loud, and hear your own unkindness come back with the children on it.\"" ] },
+  { who:"Nana Cress", boss:"rot", lines:[
+    "\"The rot asks if you have found home,\" says Nana Cress, who kept a boarding house. \"Never answer it with a yes that you do not mean.",
+    "\"It has been counting the distance so long it will take your yes literally. And your home is where your heart is.\"" ] }
+];
+const HERMIT_SWING=[
+  "\"Hold still, love,\" says a voice at the shoulder seam.",
+  "\"Coming through!\" calls someone from inside the coat, and an elbow arrives with him.",
+  "a hand takes your collar politely and a second hand apologizes for it.",
+  "\"Rude of us,\" Maret admits, mid-swing." ];
+const HERMIT_PLEADS=[
+  "\"Not the face,\" the hermit begs - as if there were only the one.",
+  "\"We were doing so well,\" someone inside the coat weeps, while the arms keep working.",
+  "\"Stop!\" hisses one voice. \"Never,\" says another, kindly, from the same throat." ];
 const LORE_BY_ID={}; for (const fr of LORE_FRAG) LORE_BY_ID[fr.id]=fr;
 const KEEPER_APEXES=["The Hundred-Handed Host","Wound-Warden of the Deep Ward","The Long Mother"];
 const APEX_HORRORS=[
@@ -6038,6 +6145,7 @@ const BESTIARY_DESC = {
   "The Fleshsmith":"It needed new material, and you arrived on your own feet, which is the kindest way to arrive. Every blow of its is entered in its ledger: a limb at a time.",
   "The Tree of Echoes":"Bone ribcages fused into branches, and the fruit are its newborns on their cords. It does not chase. Everything anyone ever said down here has soaked into it, and it says it all back - including, in time, you.",
   "The Home-Seeking Rot":"It asks everything it meets if they have found home, and it has been counting the distance for a very long time. It has never once been told yes kindly.",
+  "The Hermit of the Fiftieth":"It rules this floor with its crew. There is always room at the fire, and the crew knows things about every landlord below. Watch the seams. Count the voices. It is not aggressive - it is worse: it is hospitable.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",
@@ -6447,6 +6555,19 @@ const BOSS_SPR={
        "...ss..ss..ss...",
        "...s....s....s.."],
     m:{ s:"#7a6a58", h:"#5a4a3a", w:"#c9965a" } },
+  hermit:{ s:1,   /* a big layered coat by the fire - the seams hold nine
+                     faces, and not one of them shows */
+    a:["....hhhhhhhh....",
+       "..hhhhhhhhhhhh..",
+       ".hhhhhhhhhhhhhh.",
+       ".hhhshhhhhhshhh.",
+       ".hhhhhhhhhhhhhh.",
+       ".hhhhhhhhhhhhhh.",
+       "..hhhhhhhhhhhh..",
+       "..hh.hh..hh.hh..",
+       "..ss......ss....",
+       "..ss......ss...."],
+    m:{ h:"#6a5d4e", s:"#443a30" } },
   gilt:{ s:1,
     a:["..............",
        "...GGGGGGGG...",
