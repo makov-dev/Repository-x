@@ -2717,3 +2717,57 @@ battery green on rebuilt sources: combatrig 27/27, rulesrig 21/21,
 lootrig 15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 226
 asserts total. Smoke green on the spliced file (461,015 wrapper bytes;
 boots, 120 frames, stats born 1/1/1/1).
+
+## 61 - Floor 45: the home-seeking rot (the ask is the fight)
+
+**Rulings (user's design taken whole; the combat mechanic authored to
+the request):** the ninth milestone joins the book - `BOSS_BY_ID.rot`,
+"The Home-Seeking Rot", band 9, band-locked to floor 45, struck from
+the wandering pool. hp 35/50/75, atk 4/5/7, sentient, harsh
+Will/DC 10 talk as usual. It comes up the corridor like something
+poured, tall as two people, holding itself together with both arms
+like a coat that no longer fits; behind it the corridor is scratched
+with tally marks, thousands deep - it has been counting how far home
+is. It asks everyone one question - **"Have you found home?"** - and
+the menu branches on your life, not your words:
+
+- **Homeless (no house):** it takes pity - every other thing it has
+  met had a home, even the worms. It gives **The Room It Kept**
+  (v:40, own book entry), marks you known, and does not ask twice in
+  one meeting.
+- **Householder - give:** `homeSeekerFoe(B,ev,"taken")`. It opens its
+  arms like a doorframe ("Your home is where your heart is") and
+  moves in through your chest: every landed blow takes one random
+  item of the pack into its rot, mends it +3 HP and calms it -1 atk;
+  an empty pack gets only its quiet disappointment. Win, and the rot
+  comes apart warm - every stolen item returns (the pack stretches).
+- **Householder - refuse:** `homeSeekerFoe(B,ev,"envy")`. "The
+  softness leaves its face all at once, the way warmth leaves a
+  room." +2 atk, no theft: envy does not want your things - every
+  landed blow goes for the same two places (ribs/back), a new wound
+  or the old one worked worse.
+
+**Assets:** rot sprite (both arms holding a warm-lit little home
+against its chest), bestiary entry ("It has never once been told yes
+kindly"), item book line for the gift.
+
+**Judgment calls (documented, reversible):** the pity gift is per
+meeting (a fresh meeting can offer again) rather than once per run -
+it is an encounter property, not a world property; the theft mends
+and calms rather than healing the fight longer in a flat way, so the
+emptier your pack the harder it reaches, which is the design's own
+difficulty curve; the returned items bypass the usual pack cap
+deliberately - it kept them whole, it gives them back whole.
+
+**Verification:** bossrig rebuilt to 118/118 (16 new rot asserts:
+ninth milestone band/pool/floor-45 mapping and sprite rows, e.homeSeeker
+flag in the fight, the homeless pity gift placed with the meeting
+marked and rep risen and the ask not re-offered, the householder
+ask-and-offer menus driven through the real UI to steel - taken in,
+envy at +2 over its born hand, the landed theft with the mend and the
+calm, the empty pack's disappointment, the envy wound at the place
+where home is kept, the kill returning everything it kept). Battery
+green on rebuilt sources: combatrig 27/27, rulesrig 21/21, lootrig
+15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 200 asserts
+total. Smoke green on the spliced file (boots, 120 frames, stats born
+1/1/1/1).

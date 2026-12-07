@@ -539,6 +539,25 @@ the truth of the echo: the tree is not haunted; the tree is storage.
 Carried, it changes what a parry is worth: your riposte answers with
 whichever is heavier — your edge, or the blow it just heard, doubled.
 
+On **floor 45, the Home-Seeking Rot** — rotted flesh tall as two
+people, holding itself together with both arms like a coat that no
+longer fits, and the corridor behind it scratched with tally marks,
+thousands deep: it has been counting how far home is. It asks
+everything it meets one question — *have you found home?* — and your
+answer arms it. **Homeless, it takes pity on you**: the first thing it
+has ever met without walls, so it gives you **The Room It Kept**, a
+small warm thing it made out of what it had, and its arms remember how
+to open for something kind. **Householder, it goes hungry**: tell it
+yes and it comes through the doorframe saying *your home is where your
+heart is* — moving in through your chest, keeping pieces of your pack
+in its rot, mending and calming on every piece it takes (+3 to it,
+−1 to its hand) — tell it no, and envy reaches: a heavier hand that
+wants nothing of yours and takes only the same two places every time
+(ribs, back — where home is kept). Win, and the rot comes apart warm:
+everything it kept falls out of it, and your pack stretches to hold
+all of it again. It has never once been told yes kindly; yours is the
+whole fight.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

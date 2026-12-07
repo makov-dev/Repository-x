@@ -312,6 +312,7 @@ const ITEM_DESC={
   "The Unanimous Minute":"Minutes of a meeting that never ended - forty hands of writing, all the same hand. The only motion ever tabled is join. It is carried, every time. Still in session.",
   "The Last Workpiece":"The thing on the anvil, finished at last by your winning. It is small, and warm, and it is holding its own hand.",
   "Your Own Voice, Returned":"A fruit cut down whole and unspoiled, cord and all. Hold it to your ear and it says your words back to you, kindly, the way you did not say them. RIPOSTE: your parry answers with whichever is heavier - your edge, or its own blow.",
+  "The Room It Kept":"A small warm thing it made out of what it had, the way it wished somebody had once made a room for it. It is yours now. It says so.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -2735,7 +2736,7 @@ function genFloor(d){
       /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
-               : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : null;
+               : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -3364,6 +3365,34 @@ function bossErrandState(B){
 }
 function bossOptions(ev,B){
   const p=game.player, opts=[];
+  if (B.homeSeeker){
+    /* the ask IS the first conversation: it wants to know if you have found
+       home, and what it does next depends entirely on your answer */
+    if (p.house){
+      opts.push({ t:"Tell it you have found home", d:"It leans in like a doorway.",
+        fn:()=>{ ev.talked=true;
+          say(["\"You have found it,\" it says, and its ruin of a face goes soft, and then goes hungry.",
+               "\"Give it to me. I have been looking so long. I will keep it better than you. I have kept nothing else, my whole death.\""],
+            ()=>showMenu(B.name.toUpperCase(),[
+              { t:"Give it your home", d:"It is only walls. It is only rent.", fn:()=>{
+                  startCombat(homeSeekerFoe(B,ev,"taken"));
+                  clog("You say yes. Its arms open like a doorframe, and it comes toward you, saying, warmly: \"Your home is where your heart is.\""); } },
+              { t:"Refuse", d:"It is your home. It stays yours.", fn:()=>{
+                  startCombat(homeSeekerFoe(B,ev,"envy"));
+                  clog("You say no, and the softness leaves its face all at once, the way warmth leaves a room.");
+                  clog("It does not understand, and it envies, and envy is a kind of reach."); } }
+            ])); } });
+    } else if (!ev.gifted){
+      opts.push({ t:"Tell it you have not found home", d:"It is true. It is also, apparently, safe.",
+        fn:()=>{ ev.talked=true; ev.gifted=true;
+          say(["It goes very still. Every other thing it has met had a home, even the worms.",
+               "\"Then you are like me,\" it says, and its ruin of a face does something that was, once, a smile.",
+               "\"Here. I made it out of what I had. It is not much. It is warm, and it is yours.\""],
+            ()=>{ if (addItem("The Room It Kept",40,"loot")){ sfx("gain");
+                    clog("It gives you The Room It Kept, and its arms remember how to open for something kind."); }
+                  game.flags.bossRep[B.id]=1; saveGame(); }); } });
+    }
+  }
   if (B.kind==="beast"){
     opts.push({ t:"Attack it", d:"It would rather not be spoken to.", fn:()=>{ startCombat(bossFoe(B,ev)); } });
     opts.push({ t:"Back out of its room slowly", fn:()=>{ ev.done=false; stepBack(); } });
@@ -3734,6 +3763,7 @@ function bossFoe(B,ev){
   if (B.tree){ /* it has no blow of its own: it answers with yours, and its
                   unseen reach is what the deep taught it, not its size */
     e.tree=true; e.agi=6; }
+  if (B.homeSeeker) e.homeSeeker=true;
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -3753,6 +3783,16 @@ function bossFoe(B,ev){
       e.duoName="Justice"; }
   }
   e.bossRef=1; return e;
+}
+function homeSeekerFoe(B,ev,mode){
+  /* the two ways it can come at you: it was GIVEN the home and means to
+     move in through your chest (it keeps what it takes, and mends on it),
+     or it was refused and envy reaches (harder, and always for the same
+     two places, because that is where home is kept) */
+  const e=bossFoe(B,ev);
+  if (mode==="envy"){ e.envy=true; e.atk+=2; }
+  if (mode==="taken"){ e.takenIn=true; }
+  return e;
 }
 function justiceSettledHere(){
   const f=curFloor(); if (!f) return false;
@@ -4477,6 +4517,30 @@ function resolveDefense(raw,v1,v2,swarm){
             clog("The hammer takes its material: your "+limb+". (a new wound)"); }
           else clog("The hammer returns to the same place. Your "+limb+" is worse now.");
         }
+        if (e.homeSeeker && e.takenIn){
+          /* you said yes, so it moves in: every blow that lands takes a
+             piece of your home out of your pack, into its rot, and the rot
+             mends and calms on it - the emptier your pack, the less it has
+             to keep, and the harder it reaches */
+          if (p.inv.length){
+            const ix=irnd(p.inv.length);
+            const took=p.inv.splice(ix,1)[0];
+            c.homeStolen=c.homeStolen||[]; c.homeStolen.push(took);
+            e.hp=Math.min(e.mhp,e.hp+3);
+            e.atk=Math.max(1,e.atk-1);
+            clog("It takes your "+took.n+" into itself, gently, the way a hand goes into a pocket. (+3 to it, your "+took.n+" kept in its rot)");
+          } else {
+            clog("It digs into your pack and finds nothing left to keep. The rot goes quiet with disappointment.");
+          }
+        }
+        if (e.homeSeeker && e.envy){
+          /* it does not want your things - it wants the home from your
+             chest, and it goes for the same two places every time */
+          const limb=pick(["ribs","back"]);
+          if (p.wounds.indexOf(limb)<0){ p.wounds.push(limb);
+            clog("It reaches past your guard, into the place where home is kept: your "+limb+". (a new wound)"); }
+          else clog("It goes for the same place again. Your "+limb+" will not forget this.");
+        }
       }
     }
   }
@@ -4585,6 +4649,14 @@ function winCombat(){
        unspoiled, and it keeps saying things back */
     l.push({ n:"Your Own Voice, Returned", v:90, kind:"loot", qty:1 });
     findLore("echo","the tree, out of arguments");
+  }
+  if (c.e.homeSeeker && c.homeStolen && c.homeStolen.length){
+    /* it kept pieces of your home in its rot to feel settled, and the rot
+       comes apart warm: everything it took falls out of it, and your pack
+       stretches to hold all of it again */
+    for (const it of c.homeStolen) p.inv.push(it);
+    clog("The rot comes apart, and everything it kept falls out of it, warm: "
+        +c.homeStolen.map((i)=>i.n).join(", ")+". (you take it all back)");
   }
   if (game.dungeon && game.dungeon.depth>=5) clog("Below the fifth, the dark pays. Even its dead carry more.");
   const got=[];
@@ -5053,6 +5125,11 @@ const FLOOR_BOSSES=[
     intro:["It stands where this floor's heart should be: a tree built of bones, every branch a fused ribcage, and from the branches hang its fruit on umbilical cords - newborn things, changed, quietly crying.",
       "It does not chase. It does not need to. It has stood in this dark so long that everything anyone ever said down here has soaked into it, and it can say it all back.",
       "Close enough to touch, the nearest fruit turns its head. The cry becomes a name. It is yours." ] },
+  { id:"rot", name:"The Home-Seeking Rot", kind:"sentient", minTier:1, band:9, milestone:true, homeSeeker:true,
+    hp:[35,50,75], atk:[4,5,7], lore:null, stat:"wll", dc:10, harsh:true,
+    intro:["It comes up the corridor like something poured: rotted flesh, tall as two people, holding itself together with both arms like a coat that no longer fits.",
+      "It has no face left, but the ruin of one turns to you, hopeful. \"Have you found home?\" it asks, in a voice like a house settling.",
+      "Behind it, the corridor is scratched with tally marks, thousands of them, all the way down. It has been counting how far home is." ] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5960,6 +6037,7 @@ const BESTIARY_DESC = {
   "The Drowsing Host":"Fifty hands and a never-slept century. To it death is sleep, obvious and democratic, and everything above is rich beyond blame.",
   "The Fleshsmith":"It needed new material, and you arrived on your own feet, which is the kindest way to arrive. Every blow of its is entered in its ledger: a limb at a time.",
   "The Tree of Echoes":"Bone ribcages fused into branches, and the fruit are its newborns on their cords. It does not chase. Everything anyone ever said down here has soaked into it, and it says it all back - including, in time, you.",
+  "The Home-Seeking Rot":"It asks everything it meets if they have found home, and it has been counting the distance for a very long time. It has never once been told yes kindly.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",
@@ -6357,6 +6435,18 @@ const BOSS_SPR={
        ".f.f..f.f..f.f..",
        ".f.f..f.f..f.f.."],
     m:{ f:"#c9b8a4", x:"#6e2230" } },
+  rot:{ s:1,    /* it holds a little home against its chest with both arms */
+    a:["....ss.....ss...",
+       "...ssss...ssss..",
+       "...ssssssssss...",
+       "....sshhhhss....",
+       "....shwhhwhs....",
+       "....sshhhhss....",
+       "....ssssssss....",
+       "....ss.ss.ss....",
+       "...ss..ss..ss...",
+       "...s....s....s.."],
+    m:{ s:"#7a6a58", h:"#5a4a3a", w:"#c9965a" } },
   gilt:{ s:1,
     a:["..............",
        "...GGGGGGGG...",
