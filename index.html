@@ -314,6 +314,7 @@ const ITEM_DESC={
   "Your Own Voice, Returned":"A fruit cut down whole and unspoiled, cord and all. Hold it to your ear and it says your words back to you, kindly, the way you did not say them. RIPOSTE: your parry answers with whichever is heavier - your edge, or its own blow.",
   "The Room It Kept":"A small warm thing it made out of what it had, the way it wished somebody had once made a room for it. It is yours now. It says so.",
   "The Assessor's Stamp":"Brass, warm, heavier than it should be. It marks one thing PAID IN FULL, once, and the mark does not fade - the only clean page in the deep's whole ledger.",
+  "The Discharge Papers":"Signed by the only physician the deep has ever had. Nothing down here is ever discharged, and no animal is allowed upstairs. Yours are the first papers it ever signed - it signed them dying, out of habit, and they are valid.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -2738,7 +2739,7 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -3403,6 +3404,25 @@ function bossOptions(ev,B){
                   game.flags.bossRep[B.id]=1; saveGame(); }); } });
     }
   }
+  if (B.doctor){
+    /* care is the trap: the fixing is real, and no animal goes upstairs */
+    if (p.wounds.length && !game.flags.docTreated){
+      opts.push({ t:"Let it treat your wounds", d:"The care is real. That is the problem.",
+        fn:()=>{ ev.talked=true;
+          const fixed=p.wounds.splice(0,p.wounds.length);
+          p.hp=p.maxhp;
+          game.flags.docTreated=true; saveGame();
+          say(["It is gentle, and it is quick, and it is very, very good. The steel goes in along seams you did not know you had, and everything that has been wrong with you comes out: "+(fixed.length? fixed.join(", ")+".":"nothing, this time - it looked almost disappointed."),
+               "You are whole. Possibly healthier than you have ever been. The Good Doctor pats the table twice, warmly, the way one pats a good animal."],
+            ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B))); } });
+    }
+    opts.push({ t:"Try to leave for the stairs", d:"Up is where you came from. It stands up.",
+      fn:()=>{ ev.talked=true;
+        say(["You take one step toward the way you came, and the Good Doctor is already there - it moved without appearing to move, the way big soft things can.",
+             "\"No,\" it says, kindly, the way a vet says no to a dog at the door. \"No animals are allowed upstairs.\"",
+             "The instruments come out one at a time, laid on a cloth, in the order they will be used."],
+          ()=>startCombat(bossFoe(B,ev))); } });
+  }
   if (B.taxman && !ev.paid){
     /* the desk is the fee or the fight: passage can be bought, and the
        receipt is the only door it honors */
@@ -3455,7 +3475,7 @@ function bossOptions(ev,B){
     opts.push({ t:"Back out of its room slowly", fn:()=>{ ev.done=false; stepBack(); } });
     return opts;
   }
-  if (B.kind==="sentient" && !repOf(B) && !B.hermit && !B.taxman){
+  if (B.kind==="sentient" && !repOf(B) && !B.hermit && !B.taxman && !B.doctor){
     const reqOk0=bossReqOk(B);
     opts.push({ t: reqOk0? "Speak with it":"Speak with it ("+B.reqText+")",
       d: reqOk0? "Its attention is a weather. You step under it." : "It has not decided you are real yet. Push it and learn.",
@@ -3846,6 +3866,7 @@ function bossFoe(B,ev){
   if (B.homeSeeker) e.homeSeeker=true;
   if (B.hermit) e.hermit=true;
   if (B.taxman){ e.taxman=true; e.gilded=true; }   /* coin is its body: every cut sheds, every kill pays out */
+  if (B.doctor) e.doctor=true;   /* it does not harm its animal: it fixes it, and it keeps it */
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -4436,6 +4457,7 @@ function resolvePlayerAction(a,v1,v2){
       return;
     }
     let dmg=p.str+p.weapon.d+v2+(sp.dmg||0);
+    if (e.doctor && (c.kept||0)>=3){ dmg=Math.max(1,dmg-2); if (!c.sedNote){ c.sedNote=true; clog("Your arms are heavy and slow - the sedation is in your blood now. (-2 damage)"); } }
     if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
     if (sixes===1){ const b=wProp("precise")?4:2; dmg+=b; clog(wProp("precise")? "The surgeon's edge reads the crowned die with unsettling skill. (+"+b+")" : "A crowned die blesses the edge. (+"+b+")"); }
     if (v1===6&&v2===6){
@@ -4531,6 +4553,9 @@ function combatEnemyTurn(){
     if (e.hp<=0){ winCombat(); return; }
   }
   if (c.stagger){ c.stagger=false; clog("Your parry holds. It claws at where the air remembers you. The round is yours twice."); afterEnemyTurn(); return; }
+  if (e.doctor){
+    clog("The Good Doctor comes on with the suture still in its hand - it is not trying to hurt you, which is worse.");
+  }
   if (e.taxman){
     /* the levy: it does not only swing, it assesses - the duty comes off the
        top every round, gold you knock off its body shortens the account, and
@@ -4633,6 +4658,23 @@ function resolveDefense(raw,v1,v2,swarm){
         addFloat("BLOCKED", "#cfc6b4", W/2, 100);
         sfx("dodge");
       } else {
+        if (e.doctor){
+          /* it will not harm its animal: the blow is an operation */
+          const heal=Math.min(3,p.maxhp-p.hp);
+          p.hp+=heal;
+          if (p.wounds.length){
+            const dw=p.wounds.splice(irnd(p.wounds.length),1)[0];
+            clog("It operates as it fights - steel in one hand, suture in the other - and takes the old wound out of your "+dw+". (+"+heal+" HP, your "+dw+" wound is gone)");
+          } else {
+            clog("There is nothing left to take out of you, so it closes you up where you were opened. (+"+heal+" HP)");
+          }
+          c.kept=(c.kept||0)+1;
+          clog("A different kind of stitch goes in. You are being KEPT. ("+c.kept+"/6)");
+          if (c.kept===3) clog("The sedation takes hold. Your arms are heavy. (-2 damage on your strikes)");
+          if (c.kept>=6){ clog("There. Kept."); die("The Good Doctor finished the stitching at last. You were never harmed. You were kept - fed, warm, whole, and never once allowed upstairs."); return; }
+          afterEnemyTurn();
+          return;
+        }
         p.hp-=dmg;
         heartJolt();
         c.edge=0;
@@ -4786,6 +4828,13 @@ function winCombat(){
     clog("The purse bursts. Everything it ever assessed comes out of it at once. (+"+burst+"g, and the floor is rich with it)");
     l.push({ n:"The Assessor's Stamp", v:90, kind:"loot", qty:1 });
     findLore("taxman","the collector, settled at last");
+  }
+  if (c.e.doctor){
+    /* the first discharge in the history of the deep */
+    clog("The Good Doctor lies down among its own instruments, and the last thing it does is reach for one more suture, out of habit.");
+    clog("No animal has ever left this floor on its own feet. Yours are the first: you are discharged.");
+    l.push({ n:"The Discharge Papers", v:90, kind:"loot", qty:1 });
+    findLore("doctor","the first discharge in the history of the deep");
   }
   if (c.e.tree){
     /* the tree is out of arguments: one fruit comes down whole and
@@ -5287,6 +5336,11 @@ const FLOOR_BOSSES=[
   intro:["The fifty-fifth floor keeps a desk. Behind the desk, a fat shape in a coat of confiscated deeds weighs something in a set of brass scales - and the something on the scales is another set of brass scales.",
     "\"Name,\" it says, without looking up. It writes something. It has your name already; it has simply spelled it wrong, the way the deep spells everything it keeps.",
     "\"Your account is in arrears,\" it says, warmly, like a man who has been saying it a very long time. \"Everything here is in arrears. Passage is available. Payment is preferred. Settlement, if you insist, is also accepted - in kind.\"" ] },
+{ id:"doctor", name:"The Good Doctor of the Sixtieth", kind:"sentient", minTier:1, band:12, milestone:true, doctor:true,
+  hp:[50,72,100], atk:[5,6,8], lore:"doctor",
+  intro:["The sixtieth floor smells of carbolic soap and, under it, older, of meat. It is a clean room. It is the cleanest room you have seen below.",
+    "Something tall and soft in a surgical coat turns from a table of laid-out instruments and brightens - the way a vet brightens, at a good animal.",
+    "\"There you are,\" it says. \"Look at the state of you. Up, on the table. We will have you right in no time, and then we will find you somewhere warm to stay.\"" ] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5372,7 +5426,9 @@ const LORE_FRAG=[
   { id:"hermit", church:"Doctrine says: crews that go down and do not come up were taken by the dark, and their names are written so.",
     truth:"The fiftieth crew was not taken. It was kept - all of it, together, in one body, the way the deep keeps everything it likes: close, and warm, and inside. They cannot come back because there is no longer a hermit to come back as. There is only the crew, wearing itself, still doing the rounds." },
   { id:"taxman", church:"Doctrine says: the assessors sent to Jericho were taken by the dark on the road, and their ledgers found burned.",
-    truth:"Three assessors went down and none was taken. They ran out of road, and the deep has no currency - so they kept collecting, and everything they collected kept them: gold, deeds, teeth, names, one another. The collector on the fifty-fifth is not rich. It is what it collected. The receipt it honors is the only law it still obeys, because it is the only proof that anything was ever paid in full." }
+    truth:"Three assessors went down and none was taken. They ran out of road, and the deep has no currency - so they kept collecting, and everything they collected kept them: gold, deeds, teeth, names, one another. The collector on the fifty-fifth is not rich. It is what it collected. The receipt it honors is the only law it still obeys, because it is the only proof that anything was ever paid in full." },
+  { id:"doctor", church:"Doctrine says: the deep's physician was a healer above, who fell doing good.",
+    truth:"It was never a healer above. It was a keeper - the kind the city gives its strays to, and the strays never came back out. It has changed floors, not trades. It has never once harmed anything, which is the problem: harm ends. Care does not. Nothing down here has ever been discharged." }
 ];
 /* the fiftieth crew: nine names, nine trades, one coat. each tale is a
    piece of lore about one of the other landlords, told in a voice that
@@ -6244,6 +6300,7 @@ const BESTIARY_DESC = {
   "The Home-Seeking Rot":"It asks everything it meets if they have found home, and it has been counting the distance for a very long time. It has never once been told yes kindly.",
   "The Hermit of the Fiftieth":"It rules this floor with its crew. There is always room at the fire, and the crew knows things about every landlord below. Watch the seams. Count the voices. It is not aggressive - it is worse: it is hospitable.",
   "The Tax Collector of the Fifty-Fifth":"It sits at a desk on the fifty-fifth floor, and everything on every floor is in arrears, including you, including the dark. It does not rob - it assesses. Every blow you land knocks its own body loose in coins, and it will bill you for the damage. Its scales weigh everything twice and settle nothing. Passage can be bought. It honors the receipt, because the receipt is the only thing that was ever paid in full.",
+  "The Good Doctor of the Sixtieth":"It considers you an animal, and it is not wrong - everything down here is. The care is real: it will fix what is wrong with you better than anyone above ever could. But no animals are allowed upstairs, and it has never once harmed anything, which is worse. Watch the instrument cloth: the instruments are laid out in the order they will be used.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",
@@ -6666,6 +6723,19 @@ const BOSS_SPR={
        "..ss......ss....",
        "..ss......ss...."],
     m:{ h:"#6a5d4e", s:"#443a30" } },
+  doctor:{ s:1,   /* tall and soft in a surgical coat - viscera at the seams,
+                     instruments in hand, and nothing about it is unkind */
+    a:["....hhhhhhhh....",
+       "..hhhhhhhhhhhh..",
+       ".hhhhhhhhhhhhhh.",
+       ".hhihhhhhhhihhh.",
+       ".hhhhrrrrhhhhhh.",
+       ".hihhrrrrhhhihh.",
+       ".hhhhhhhhhhhhhh.",
+       "..hh.hh..hh.hh..",
+       "..ss......ss....",
+       "..ss......ss...."],
+    m:{ h:"#c8c2b4", r:"#8c2f36", i:"#d8d4c8", s:"#5a5550" } },
   taxman:{ s:1,   /* a fat shape in a coat of deeds at its desk - gold seams
                      where coin has become the body, and the scales in hand */
     a:["....hhhhhhhh....",

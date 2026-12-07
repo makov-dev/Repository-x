@@ -2901,3 +2901,78 @@ the pack and the fragment in the lore, sprite with gold seams and no
 face tiles, book/fragment entries). Battery green: combatrig 27,
 rulesrig 21, lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 244
 asserts total. Smoke green on the spliced file.
+
+## 64 - Floor 60: the good doctor (the care is real; that is the trap)
+
+**Ruling (user's brief):** "60 is the good doctor, they consider the
+player as an Animal and will fix their wounds, but they are really a
+visceral creature and they will not let player leave to the upper
+floor because no animals are allowed." The twelfth milestone joins the
+book - `BOSS_BY_ID.doctor`, "The Good Doctor of the Sixtieth", band
+12, band-locked to floor 60, struck from the wandering pool, flagged
+`doctor:true` through `bossFoe` (the hermit lesson applied: the flag
+is copied explicitly, never assumed). The generic sentient-speak gate
+is closed to it (`&& !B.doctor`) - the doctor does not trade in
+speech, it trades in care.
+
+- **The meeting is a clinic:** a wounded animal (any wound, untreated)
+  is offered "Let it treat your wounds" - every wound taken out, hp
+  made whole, `game.flags.docTreated` set, ONCE per run ("an animal
+  remembers the needle"). The other door is "Try to leave for the
+  stairs": three kind lines - "No," kindly, "No animals are allowed
+  upstairs," and the instruments laid on a cloth in the order they
+  will be used - and the fight starts. The say-lines are scene text,
+  never combat log; the rig asserts them in the source.
+- **The fight never harms you (which is worse):** on every LANDED
+  enemy blow the doctor branch in `resolveDefense` replaces the damage
+  entirely - `+3` heal (clamped at maxhp), and an old wound spliced
+  out of you if you carry one ("steel in one hand, suture in the
+  other"), and a different kind of stitch goes in: `c.kept` counts.
+  At 3 the sedation takes hold (announced once); in
+  `resolvePlayerAction` a sedated animal strikes at `-2` damage
+  (logged once, `c.sedNote`). At 6: "There. Kept." and `die()` - not
+  death but care: fed, warm, whole, and never once allowed upstairs.
+- **Balance (checked, kept):** the doctor only keeps on blows that
+  LAND, so evasion is the whole counterplay - an agile player sheds
+  most sutures (def roll agi+d6 vs its reach) and wins in ~5-7 rounds
+  at floor-60 stats; a weak player is kept, which is the design. Its
+  blows cost the player nothing but stitches, so HP is never the
+  clock; the kept-count is.
+- **The kill:** winCombat's doctor branch - it dies reaching for one
+  more suture out of habit; "No animal has ever left this floor on its
+  own feet. Yours are the first: you are discharged." Loot: **The
+  Discharge Papers** (v:90, own item-book entry: signed dying, out of
+  habit, and they are valid) and the DOCTOR lore fragment (the church
+  says a healer fell doing good; the truth: it was a keeper - "harm
+  ends. Care does not. Nothing down here has ever been discharged.").
+- **Presentation:** sprite (16x10, no face tiles - a surgical coat
+  with viscera at the seams and instruments in hand), bestiary entry
+  ("It considers you an animal, and it is not wrong... watch the
+  instrument cloth: the instruments are laid out in the order they
+  will be used"), intro three lines (carbolic soap and old meat; "Up,
+  on the table... somewhere warm to stay"), enemy-round pre-line ("it
+  is not trying to hurt you, which is worse").
+
+**Rig:** bossrig 181/181 (19 new doctor asserts: twelfth milestone
+band-locked and flagged, pool filter through sixty and floor-60
+mapping, e.doctor in the fight, the clinic menu with the once-per-run
+treatment clearing every wound to whole, the treatment never
+re-offered, the stairs door on the menu, trying to leave starting the
+fight (say-line asserted in source, not log), a landed blow operating
+instead of harming (+heal, wound taken out, kept 1/6 logged), the
+third stitch and the sedation taking hold, the sixth stitch ending the
+fight in care not death ("There. Kept." captured through the push-spy;
+the die-message asserted in source - it goes to the death screen, not
+the log), the sedation riding your own strikes (-2, logged once, on an
+honest loadout where your steel lands and its sutures do not), the
+kill reaching for one more suture with the Discharge Papers in the
+pack and the fragment granted, sprite/book/lore present). Two rig laws
+re-learned and applied: say()/die() text is never in c.log - assert it
+in the source; and a fight you mean to WIN must be rigged so the
+doctor cannot operate (its landed blows are the only kept source) -
+agi 10 vs eHit 5 lands your steel, sheds its sutures, and the fight
+can only end won, never kept. Battery green on rebuilt derived copies
+(all five were stale against the doctor edits and were rebuilt from
+source + tails): combatrig 27, rulesrig 21, lootrig 15, humanrig 12,
+growrig2 6, carpetrig 1 - 263 asserts total. Smoke green on the
+spliced file.

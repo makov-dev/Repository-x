@@ -607,6 +607,25 @@ everything it ever assessed comes out of it at once, and **The
 Assessor's Stamp** with it — brass, warm, the only clean page in the
 deep's whole ledger.
 
+Sixty floors down waits **the Good Doctor of the Sixtieth**, and it is
+kind to you, and that is the worst thing in the deep. It considers you
+an animal, and it is not wrong: it will treat your wounds at the desk
+— all of them, free, once a run — and it will not let you leave,
+because no animals are allowed upstairs. In the fight its blows never
+harm you: every blow that lands is an **operation** — steel in one
+hand, suture in the other — it closes you up (+3) and takes an old
+wound clean out of you, and each operation lays in a different kind of
+stitch: **you are being KEPT.** At the third stitch the sedation takes
+hold (your strikes land −2), and at the sixth there is nothing left to
+negotiate: *There. Kept.* — fed, warm, whole, and never once allowed
+upstairs. Watch the instrument cloth in the bestiary: the instruments
+are laid out in the order they will be used. Kill it — the only way
+out is through, and evasion keeps its sutures off you — and it dies
+reaching for one more suture out of habit, and you take **The
+Discharge Papers**: signed by the only physician the deep has ever
+had, signed dying, out of habit, and they are valid. The first animal
+ever to leave this floor on its own feet.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:
