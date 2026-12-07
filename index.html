@@ -2795,9 +2795,11 @@ function tryMove(dx,dy){
     const evHere=f.events.find(e=>e.x===nx&&e.y===ny);
     if (!evHere && Math.random()<0.30){
       const roll=Math.random();
-      if (crownStageNum()>=4 && !game.flags.crownWaned && Math.random()<0.30) meetCommando();
+      /* the crown's soldiers delve deeper than drifters - mail, discipline,
+         a warrant - but they are still people, and people have limits */
+      if (crownStageNum()>=4 && !game.flags.crownWaned && Math.random()<0.30 && humanDares(d.depth,14)) meetCommando();
       else if (roll<0.55) startCombat(tierEnemy());
-      else if (roll<0.80) meetAdventurer();
+      else if (roll<0.80 && humanDares(d.depth)) meetAdventurer();
     }
     if (!game.flags.torchHinted){
       const ut=(f.torches||[]).find(t=>t.rx===room.x&&t.ry===room.y);
@@ -3140,14 +3142,37 @@ function shrineEvent(ev){
   });
 }
 
+/* ----- the living have limits -----
+   The folk you meet Below are real people who live in Jericho, and a
+   person can only delve as deep as their nerve allows. Every meeting
+   rolls that person's limit once - floors 9-31 for the drifters and
+   toll-gangs, deeper for the crown's mail - so the bands of the deep
+   thin of humans until only the dark's own remain. */
+function humanDares(dep, brave){
+  const nerve=8+irnd(24)+(brave||0); /* this one's limit, rolled once per meeting */
+  return dep<=nerve;
+}
+/* what a living face means, this far down - appended to the meeting, never replacing it */
+function deepStrain(who){
+  const dep=game.dungeon? game.dungeon.depth:1;
+  if (dep<=12) return null;
+  return pick(dep>20? [
+      "Past the twentieth floor the living thin out. "+who+" is a long way from any door they could name - here for a reason that isn't loot.",
+      who+" keeps their back to the wall the whole time. Even they did not expect to be this deep." ]
+    : [
+      "Nobody stands "+dep+" floors down by choice.",
+      "This far down, a living face is almost a rumor: "+who+" must have nerve, or debts." ]);
+}
+
 /* ----- adventurer encounters ----- */
 function meetAdventurer(){
   const p=game.player;
   const who=pick(ADV_NAMES);
+  const strain=deepStrain(who);
   voiceSfx(who);
   const kind=Math.random();
   if (kind<0.45){
-    showText(["A lantern bobs into view: another delver - "+who+", by the gear, someone who has crawled deeper than you."], ()=>{
+    showText(["A lantern bobs into view: another delver - "+who+", by the gear, someone who has crawled deeper than you."].concat(strain?[strain]:[]), ()=>{
       showMenu(who.toUpperCase(), [
         ...(countItem("Ration")? [{ t:"Share a ration & trade news", fn:()=>{
             useFromInv("Ration",1); p.stam=clamp(p.stam+10,0,maxStam());
@@ -3167,7 +3192,7 @@ function meetAdventurer(){
     });
   } else if (kind<0.75){
     showText(["A voice from an alcove: \"Toll. Thirty percent. Or we discuss the alternative.\"",
-              "Numbers resolve into bodies. You are in the math now."], ()=>{
+              "Numbers resolve into bodies. You are in the math now."].concat(strain?[strain]:[]), ()=>{
       showMenu(who.toUpperCase()+"'S BOYS", [
         { t:"Pay the toll", fn:()=>{
             const heavy=p.gold>=300;
@@ -3198,7 +3223,7 @@ function meetAdventurer(){
     });
   } else {
     showText([who+" blocks the corridor, blade drawn, grinning like it is a festival.",
-              "\"Beat me and take my kit. Lose and I take yours. Rules are rules.\""], ()=>{
+              "\"Beat me and take my kit. Lose and I take yours. Rules are rules.\""].concat(strain?[strain]:[]), ()=>{
       showMenu(who.toUpperCase(), [
         { t:"Accept the duel", fn:()=>{ startCombat({ n:who+" the Duelist", mhp:14+game.dungeon.tierNow*3, hp:14+game.dungeon.tierNow*3,
             atk:2+game.dungeon.tierNow, tr:null, artSeed:irnd(2147483647), human:true, duel:true }); } },

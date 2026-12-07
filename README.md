@@ -394,6 +394,16 @@ every coin the dead were ever paid, and it is not wearing the gold — it
 is MADE of it. Every cut takes a flake of its body for you on the spot,
 and killing it pays like cracking a treasury.
 
+**The living have limits.** The people you meet Below — fellow delvers,
+toll-gangs, duelists — are real folk who live in Jericho, and a person
+can only delve as deep as their nerve allows. Every meeting rolls that
+person's limit once: the shallows are full of the living, but the bands
+thin as you descend — about two meetings in three at floor 16, one in
+three at 24, and past the thirty-second floor nothing human at all. The
+crown's soldiers, with their mail and discipline and warrants, dare
+deeper than drifters, but they thin out too. Meet someone far down and
+they say so themselves: nobody stands eighteen floors down by choice.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

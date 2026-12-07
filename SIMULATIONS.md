@@ -2147,3 +2147,43 @@ second cut sheds again; the death payment lands like a body of gold
 should; and the teddy, the golden ring and the crucifix all remember
 their owners in their descriptions. combatrig 27/27, rulesrig 21/21,
 growrig2 6/6, carpetrig 1/1 re-run green on the rebuilt sources.
+
+## 51 - The living have limits (humans thin out of the deep)
+
+**Rulings shipped:** the humans you meet in the delve - fellow delvers,
+toll-gangs, duelists - are real people who live in the city, and a person
+can only delve to the level of their ability. Every human meeting rolls
+that person's nerve once: nerve = 8 + irnd(24) (floors 9-31), and the
+meeting happens only if depth <= nerve. So depths 1-8 can always hold the
+living, then the bands thin - roughly 2 in 3 meetings at 16, 1 in 3 at
+24, 1 in 24 at 31, and nothing human at all past 32. The crown's soldiers
+(Crown Commandos) delve deeper than drifters - mail, discipline, a
+warrant - and get a bravery of 14 on the same law: always present to
+about 22, thinning to nothing by 46. When a human is met at depth 13+ a
+strain line rides INSIDE the same showText call (never replacing a line):
+"Nobody stands 18 floors down by choice" / past 20, "the living thin
+out" and a reason that isn't loot.
+
+**Judgment calls (documented, reversible):**
+- A per-meeting roll, not a per-person save: the law is statistical, so
+  no state rides the savefile and the thinning is exactly the linear
+  decay of the nerve band. A hard cut would orphan the human encounters
+  below 32 entirely; the decay keeps a rare hardy drifter possible deep,
+  which is the flavorful reading of "less frequent".
+- deepStrain uses pick() (irnd) inside an encounter function - the same
+  randomness class meetAdventurer already lives in; display/UI frame code
+  still consumes none.
+- The meeting gate is in the room roll: roll<0.80 now asks humanDares
+  first, and a refused meeting is simply an empty room - the deep gets
+  quieter, not more crowded.
+- Town encounters (muggers, the Kindly Fellows) are untouched - the city
+  is where the living are.
+
+**Evidence (humanrig, 12/12):** depths 1-8 every meeting can be a
+person (1600 trials), depth 40 never (500); measured thinning 2/3 at 16
+> 1/3 at 24 > 4% at 31 within the nerve band; soldiers always at 20 and
+thinning later (freq(30,brave) > freq(44,brave) > 0); strain null
+shallow, naming the person at 18, speaking of the thinning at 30; the
+room-roll gate, the soldiers' brave-14 gate, and all three showText
+concats verified present. lootrig 15/15, combatrig 27/27, rulesrig
+21/21, growrig2 6/6, carpetrig 1/1 re-run green on rebuilt sources.
