@@ -2733,7 +2733,7 @@ function genFloor(d){
       /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
-               : d.depth===35? BOSS_BY_ID.flesh : null;
+               : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2839,6 +2839,7 @@ function tryMove(dx,dy){
   }
   choirProximity(f);
   hiveProximity(f);
+  treeProximity(f);
   const tor=(f.torches||[]).find(t=>t.x===nx&&t.y===ny);
   if (tor && !f.torchDeclined && !game.ui.mode){
     const torR=f.rooms.find(r=>r.x===tor.rx&&r.y===tor.ry);
@@ -3672,6 +3673,49 @@ function choirCleave(d,twin){
   if (twin) k+=2;
   return k;
 }
+/* ----- the tree of echoes: floor 40 keeps its landlord -----
+   A tree built of bones - fused ribcages for branches - and its fruit are
+   newborn changed things, hung on umbilical cords. It does not chase and
+   it does not speak: it has stood in this dark so long that everything
+   anyone ever said down here has soaked into it, and it says it all back.
+   THE MECHANIC: it has no blow of its own worth the name. It answers with
+   YOURS - the last blow you gave it comes back at you, and every child
+   that falls from its branches rides the echo down louder. You are, in
+   the end, fighting your own violence, held by people who never got to
+   have any. */
+function treeProximity(f){
+  if (!f || game.combat || game.ui.mode || game.state!=="dungeon") return;
+  const tev=(f.events||[]).find(e=>e.type==="boss"&&e.boss==="tree"&&!e.done);
+  if (!tev) return;
+  bossLive(tev,f);
+  const d=Math.abs(tev.bx-game.dungeon.px)+Math.abs(tev.by-game.dungeon.py);
+  if (d<=4 && !tev.spoke){ tev.spoke=true;
+    showHint("Bone leaves stir with no wind. In the rustle you hear, briefly, voices you have buried."); }
+  else if (d>4) tev.spoke=false;
+  if (d<=2 && !tev.cried){ tev.cried=true; sfx("rustle");
+    showHint("The fruit on their cords turn toward you. Newborn things. They cry, and every cry is an echo of somebody's name."); }
+  else if (d>2) tev.cried=false;
+}
+function treeEchoName(){
+  const dead=(game.townfolk||[]).filter(function(t){ return t.dead; });
+  if (dead.length) return pick(dead).name+"'s voice, gone from the town above";
+  const kb=Object.keys(game.player.killsByKind||{}).filter(function(k){ return game.player.killsByKind[k]>0; });
+  if (kb.length) return "the voice of a "+pick(kb)+", which you unmade";
+  return "a voice you almost know";
+}
+/* every point of the tree's health you take cuts a child loose, and every
+   child that falls makes the echo louder */
+function treeTook(dmg){
+  const c=game.combat, e=c&&c.e;
+  if (!e || !e.tree || e.hp<=0) return;
+  c.treeLast=dmg;
+  const cut=Math.min(6,Math.floor((1-e.hp/e.mhp)*6));
+  while ((c.treeCut||0)<cut){
+    c.treeCut=(c.treeCut||0)+1;
+    clog("A child comes off its cord, and falls, and in its falling cry you hear "+treeEchoName()+". The branches lean, and keep it. (the echo deepens: +"+c.treeCut+")");
+    sfx("rustle");
+  }
+}
 function bossFoe(B,ev){
   const e=miniFoe(B,game.dungeon.tierNow);
   const dep=(curFloor()&&curFloor().depth)||game.dungeon.depth||1;
@@ -3685,6 +3729,9 @@ function bossFoe(B,ev){
     e.atk+=litTorchCount(); e.bruder=true; }
   if (B.id==="auditor") e.auditor=true;
   if (B.flesh) e.flesh=true;
+  if (B.tree){ /* it has no blow of its own: it answers with yours, and its
+                  unseen reach is what the deep taught it, not its size */
+    e.tree=true; e.agi=6; }
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -3839,9 +3886,9 @@ function bossEvent(ev){
     clog("The scales in its hand do not move. You are already the weight on one side.");
     startCombat(bossFoe(B,ev)); return;
   }
-  if (B.id==="flesh"){
-    /* it is glad you came: you are materials, arriving on your own feet.
-       there is no menu - the delivery does not negotiate with the package */
+  if (B.id==="flesh" || B.id==="tree"){
+    /* the smith is glad you came and the tree does not chase - either way,
+       approach is consent, and there is no menu for walking to something */
     bossLive(ev,curFloor());
     say(B.intro, ()=>startCombat(bossFoe(B,ev)));
     return;
@@ -4222,7 +4269,7 @@ function resolvePlayerAction(a,v1,v2){
       c.riposte=false;
       let dmg=(p.str+p.weapon.d+v2)*2;
       if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
-      e.hp-=dmg; shedGold(e);
+      e.hp-=dmg; shedGold(e); treeTook(dmg);
       clog("RIPOSTE. Your steel answers before it finishes. (-"+dmg+")");
       addFloat("RIPOSTE -"+dmg, PAL.coin, W/2, 95); kicker();
       critPulse=8; sfx("crit"); sparkBurst(W/2, 90, "#e0b95a", 26, 1.6);
@@ -4241,14 +4288,14 @@ function resolvePlayerAction(a,v1,v2){
     if (sixes===1){ const b=wProp("precise")?4:2; dmg+=b; clog(wProp("precise")? "The surgeon's edge reads the crowned die with unsettling skill. (+"+b+")" : "A crowned die blesses the edge. (+"+b+")"); }
     if (v1===6&&v2===6){
       dmg*= hasManeuver("cleave")? 3:2;
-      e.hp-=dmg; shedGold(e);
+      e.hp-=dmg; shedGold(e); treeTook(dmg);
       if (hasManeuver("behead") && e.hp>0 && e.hp<=e.maxhp*0.25){ e.hp=0; clog("The Beheader's Hour. Below a quarter, heads are a formality."); }
       clog("TWIN SIXES. You strike like a verdict. (-"+dmg+")");
       addFloat("CRIT -"+dmg, PAL.coin, W/2, 95); kicker();
       critPulse=8; sfx("crit"); sparkBurst(W/2, 90, "#e0b95a", 26, 1.6); setFlash("rgba(201,162,74,", 6);
       if (e.hp<=0){ c.critKill=true; winCombat(); return; }
     } else {
-      e.hp-=dmg; shedGold(e);
+      e.hp-=dmg; shedGold(e); treeTook(dmg);
       clog("You carve "+e.n+" for "+dmg+".");
       if (wProp("bleed") && !c.bleed){ c.bleed=true; clog("The saw leaves a wound that does not intend to close."); }
       if (wProp("stagger") && Math.random()<0.28 && !c.maulStagger){ c.maulStagger=true; clog("The maul's weight rings through it. It staggers."); }
@@ -4347,8 +4394,22 @@ function combatEnemyTurn(){
   /* the creature's own dice roll behind the screen: an unseen to-hit and an
      unseen blow (armDice stows them on c); only YOUR dice are shown */
   armDice("def", null);
-  clog(e.choir? "One of them is already reaching - catch the dice!"
-      : e.n+(e.human? " cuts at you." : " breaks against you and through.")+" - catch the dice!");
+  if (e.tree){
+    /* the tree of echoes: it has no blow of its own - it returns the last
+       blow you gave it, and every fallen child rides it down louder. set
+       AFTER armDice, which rolls the unseen dice and would bury it */
+    if (c.treeLast){
+      c.eDmg=c.treeLast+(c.treeCut||0);
+      c.eHit=Math.max((c.e.agi||1), 6);
+      clog("The Tree of Echoes answers in your own voice - it returns the blow you gave it ("+c.eDmg+"), and "+(c.treeCut||0)+" falling echo"+((c.treeCut||0)===1?"":"s")+" ride"+((c.treeCut||0)===1?"s":"")+" it down.");
+    } else {
+      c.eDmg=e.atk+1+irnd(6);
+      clog("The branches groan down at you - it has nothing of yours to answer with yet, so it flails with an unborn's strength.");
+    }
+  } else {
+    clog(e.choir? "One of them is already reaching - catch the dice!"
+        : e.n+(e.human? " cuts at you." : " breaks against you and through.")+" - catch the dice!");
+  }
   c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
 }
 /* the fleshsmith works to a rhythm: every strike of its hammer is answered
@@ -4597,6 +4658,8 @@ function sfx(name){
       beep(660, 0.5, "sine", 0.05, 220); setTimeout(()=>beep(495, 0.9, "sine", 0.035, 140), 120); break;
     case "scream":  /* the anvil: many throats, answered by one hammer */
       beep(880, 0.3, "sawtooth", 0.03, 620); setTimeout(()=>beep(620, 0.42, "sawtooth", 0.022, 430), 90); break;
+    case "rustle":  /* bone leaves, and the cords creak */
+      beep(2400, 0.05, "square", 0.012); setTimeout(()=>beep(1800, 0.06, "square", 0.01), 60); setTimeout(()=>beep(2200, 0.05, "square", 0.008), 130); break;
   }
 }
 function toggleSnd(){ sndOn=!sndOn; if (sndOn) sfx("click"); }
@@ -4961,6 +5024,11 @@ const FLOOR_BOSSES=[
       "\"The fleshsmith takes us one at a time - a limb here, a face there, sewn into its works. Alone you are materials. Together we are an argument it cannot cut. Only together can it be beaten. Join us. Bring your hands. We will hold.\""],
     talkFail:["\"You flinch,\" the heads say, all of them, sad. \"The fleshsmith flinched too, once. We kept its flinch. It is in here somewhere.\"",
       "The heap does not attack. The heap simply arrives."] },
+  { id:"tree", name:"The Tree of Echoes", kind:"beast", minTier:1, band:8, milestone:true, tree:true,
+    hp:[40,60,85], atk:[2,3,5], lore:null,
+    intro:["It stands where this floor's heart should be: a tree built of bones, every branch a fused ribcage, and from the branches hang its fruit on umbilical cords - newborn things, changed, quietly crying.",
+      "It does not chase. It does not need to. It has stood in this dark so long that everything anyone ever said down here has soaked into it, and it can say it all back.",
+      "Close enough to touch, the nearest fruit turns its head. The cry becomes a name. It is yours." ] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5863,6 +5931,7 @@ const BESTIARY_DESC = {
   "The Cartographer of Veins":"It maps the body under the city, one vein a decade. To it the Openings are wounds and humans are herd animals come to scab.",
   "The Drowsing Host":"Fifty hands and a never-slept century. To it death is sleep, obvious and democratic, and everything above is rich beyond blame.",
   "The Fleshsmith":"It needed new material, and you arrived on your own feet, which is the kindest way to arrive. Every blow of its is entered in its ledger: a limb at a time.",
+  "The Tree of Echoes":"Bone ribcages fused into branches, and the fruit are its newborns on their cords. It does not chase. Everything anyone ever said down here has soaked into it, and it says it all back - including, in time, you.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",
@@ -6226,6 +6295,18 @@ const BOSS_SPR={
        ".bbbbbbbbbbbbbb.",
        "..b..b....b..b.."],
     m:{ h:"#4a4348", s:"#9a6a5f", a:"#7a6a5a", b:"#6a5648" } },
+  tree:{ s:1,   /* bone branches, and the fruit on their cords */
+    a:["....b.......b...",
+       "...bbb.....bbb..",
+       "..bbbbb...bbbbb.",
+       "...bbbb.b.bbb...",
+       "....b..bbb..b...",
+       "......bbbbb.....",
+       ".....bbbbbbb....",
+       "....bbbnbbbb....",
+       "...n...n...n....",
+       "...c...c...c...."],
+    m:{ b:"#c7bfae", n:"#8a7a70", c:"#d8a8a0" } },
   hive:{ s:1,   /* the heap: some of its heads, some of its hands */
     a:["....hh......hh..",
        "...hheh....hheh.",

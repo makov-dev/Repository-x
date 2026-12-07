@@ -512,6 +512,25 @@ that lands takes its material** — a limb at a time, entered in its
 ledger (a new wound each hit; an already-taken limb is not taken
 twice, it is worked worse).
 
+On **floor 40, the Tree of Echoes** — a tree built of bones, every
+branch a fused ribcage, and from the branches hang its fruit on
+**umbilical cords**: newborn things, changed, quietly crying. It does
+not chase and it does not speak — it has stood in this dark so long
+that everything anyone ever said down here has soaked into it, and it
+can say it all back. At four steps the bone leaves stir with no wind
+and you hear, briefly, voices you have buried; at two, the fruit turn
+their heads and cry, and every cry is an echo of somebody's name;
+walk all the way in and the tree takes that as consent. It has no
+blow of its own worth the name — **it answers with yours**: the last
+blow you gave it comes back at you in full, and every child that
+cuts loose from its branches (six in all, one per sixth of its
+health) falls crying an echo of someone actually gone from your
+Jericho — your dead, or the things you unmade — and each falling
+child rides the echo down louder. You are, in the end, fighting your
+own violence, held by people who never got to have any: hit it
+softly and its answer is soft; swing like a verdict and the verdict
+comes back, plus the children.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

@@ -2598,3 +2598,65 @@ green on rebuilt sources: combatrig 27/27, rulesrig 21/21, lootrig
 15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 191 asserts
 total. Smoke green on the spliced file (454,056 wrapper bytes; boots,
 120 frames, stats born 1/1/1/1).
+
+## 59 - Floor 40: the tree of echoes (it answers with your own blow)
+
+**Rulings:**
+- **The eighth milestone, band-locked to floor forty** and struck from
+  the general pool (`milestone:true`, `band:8`;
+  `d.depth===40? BOSS_BY_ID.tree`; pool filter excludes it).
+- **Approach is consent.** The tree does not chase and does not speak.
+  `treeProximity` warns in two rings: at four steps the bone leaves
+  stir once (rustle hint, resets on distance), at two the fruit turn
+  and cry (their own hint + `sfx("rustle")` - three square ticks of
+  bone leaves and creaking cords). Walk in and `bossEvent` goes intro
+  then straight to steel - no menu for walking to something (shared
+  with the fleshsmith's case).
+- **The mechanic - the echo.** The tree has no blow of its own worth
+  the name. Its enemy turn, set AFTER `armDice` (which rolls the
+  unseen dice and would bury it): if you have landed a blow this fight,
+  `c.eDmg = c.treeLast + c.treeCut` and `c.eHit = max(agi, 6)` - the
+  tree returns the last blow you gave it, in full, plus one point per
+  fallen child, with reach the deep taught it. Unstruck, it flails with
+  an unborn's strength (atk+1+d6). The standing defense law still
+  prices the answer: agility + armor + D6 turns it aside.
+- **The children.** Six of them hang on their cords. `treeTook` (called
+  at every landed player-damage site: normal, riposte, twin sixes)
+  records `c.treeLast` and cuts one child per sixth of the tree's
+  health taken: each child falls crying an echo of someone actually
+  gone from YOUR world - dead townfolk first (game.townfolk dead
+  flags), then creatures from your own killsByKind, then "a voice you
+  almost know" - and each fall deepens the echo (+1 to every future
+  answer). The trade is explicit: big steel cuts faster but arms the
+  echo; small steel faces a weak answer for longer.
+- **Stats:** hp 40/60/85 (band 8; ~110-234 at depth 40's x2.755), atk
+  2/3/5 - the flail is nothing, the echo is everything.
+- **Sprite:** `tree` in `BOSS_SPR` - bone branches, three cords, three
+  changed children hanging; scale 1. Bestiary entry present.
+
+**Judgment calls (documented, reversible):**
+- The echo mirrors your last blow in FULL rather than half: the tree is
+  the deep's mirror, and half-remembering would blunt the one idea the
+  landlord owns. The counter is real (block, or fight soft), not a tax.
+- Children cut per sixth of health (not per hit) so the choir's
+  one-voice-per-cut cleave stays unique to the choir.
+- The echo persists between rounds - it is the last blow you gave, not
+  the last round's; forgetting would make waiting a free tactic.
+- No guaranteed relic this round (same ruling as the smith's floor).
+
+**Evidence (bossrig, 126/126 - 17 new asserts):** eighth milestone,
+band 8, pool-filtered, floor-40-mapped; e.tree with the deep's reach
+(agi 6); the meeting going straight to steel with no menu; the two
+proximity rings marking once and resetting on distance; the unstruck
+flail logging "nothing of yours to answer with"; the blow remembered
+(c.treeLast = landed damage); three children cut at half health through
+the real treeTook entry, each cry echoing a creature the player unmade;
+the echo answer exactly last-blow + fallen children with reach >= 6;
+the tree's own flail, fully blocked, teaching it nothing; sprite, book
+entries, and the rustle chord present. Full battery green on rebuilt
+sources: combatrig 27/27, rulesrig 21/21, lootrig 15/15, humanrig
+12/12, growrig2 6/6, carpetrig 1/1 - 217 asserts total. Smoke green on
+the spliced file (458,904 wrapper bytes; boots, 120 frames, stats born
+1/1/1/1). Rig note: the echo assert initially failed because armDice
+overwrites the unseen dice - the game's tree branch now sets its answer
+after arming (documented in code).
