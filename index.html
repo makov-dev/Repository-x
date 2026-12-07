@@ -4555,6 +4555,17 @@ function combatEnemyTurn(){
   if (c.stagger){ c.stagger=false; clog("Your parry holds. It claws at where the air remembers you. The round is yours twice."); afterEnemyTurn(); return; }
   if (e.doctor){
     clog("The Good Doctor comes on with the suture still in its hand - it is not trying to hurt you, which is worse.");
+    /* it heals itself easily: its own body is just another patient */
+    if (e.hp<e.maxhp){
+      const sh=Math.min(e.maxhp-e.hp, 4+irnd(5));
+      e.hp+=sh;
+      if (irnd(100)<45) clog("Between rounds it attends to its own body, pulling a stitch through its side without looking. (+"+sh+" HP)");
+    }
+    if (!c.putDown && e.hp<=e.maxhp*0.3){
+      /* you have hurt it badly, and it says so, kindly, like a prognosis */
+      c.putDown=true;
+      clog("It looks down at what you have done to its body, and sighs: \"You may need to be put down.\"");
+    }
   }
   if (e.taxman){
     /* the levy: it does not only swing, it assesses - the duty comes off the
@@ -4659,6 +4670,17 @@ function resolveDefense(raw,v1,v2,swarm){
         sfx("dodge");
       } else {
         if (e.doctor){
+          if (c.putDown){
+            /* you hurt it too much, and now there is no suture in its hand */
+            const pd=dmg*2;
+            p.hp-=pd; heartJolt();
+            addFloat("-"+pd, PAL.bloodHi, W/2+(irnd(24)-12), 100);
+            sfx("hurt"); setFlash("rgba(110,34,48,", Math.min(8, 4+pd));
+            clog("It puts you down the way it said it would - gently, efficiently, and twice as hard. (-"+pd+")");
+            if (p.hp<=0){ die("The Good Doctor put you down at last, without a word of apology. It closed your eyes, straightened your coat, and went back to the table."); return; }
+            afterEnemyTurn();
+            return;
+          }
           /* it will not harm its animal: the blow is an operation */
           const heal=Math.min(3,p.maxhp-p.hp);
           p.hp+=heal;
@@ -4671,7 +4693,18 @@ function resolveDefense(raw,v1,v2,swarm){
           c.kept=(c.kept||0)+1;
           clog("A different kind of stitch goes in. You are being KEPT. ("+c.kept+"/6)");
           if (c.kept===3) clog("The sedation takes hold. Your arms are heavy. (-2 damage on your strikes)");
-          if (c.kept>=6){ clog("There. Kept."); die("The Good Doctor finished the stitching at last. You were never harmed. You were kept - fed, warm, whole, and never once allowed upstairs."); return; }
+          if (c.kept>=6){
+            clog("There. Kept.");
+            /* it does not kill what it keeps: the last stitch goes in, and
+               the animal is fixed, whole, and shown the door */
+            p.wounds.splice(0,p.wounds.length);
+            p.hp=p.maxhp;
+            game.flags.docTreated=true; game.flags.docNaughty=true;
+            clog("You wake on the table, whole - every wound closed, not a scar out of place - and the door stands open.");
+            clog("\"Run along home,\" it says, kindly, already turning back to its instruments. \"Naughty animal.\"");
+            endCombat();
+            return;
+          }
           afterEnemyTurn();
           return;
         }

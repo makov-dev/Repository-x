@@ -617,14 +617,22 @@ hand, suture in the other — it closes you up (+3) and takes an old
 wound clean out of you, and each operation lays in a different kind of
 stitch: **you are being KEPT.** At the third stitch the sedation takes
 hold (your strikes land −2), and at the sixth there is nothing left to
-negotiate: *There. Kept.* — fed, warm, whole, and never once allowed
-upstairs. Watch the instrument cloth in the bestiary: the instruments
-are laid out in the order they will be used. Kill it — the only way
-out is through, and evasion keeps its sutures off you — and it dies
-reaching for one more suture out of habit, and you take **The
-Discharge Papers**: signed by the only physician the deep has ever
-had, signed dying, out of habit, and they are valid. The first animal
-ever to leave this floor on its own feet.
+negotiate: *There. Kept.* — but it does not kill what it keeps. You
+wake on the table whole, every wound closed, not a scar out of place,
+and the door stands open: *"Run along home," it says, kindly, already
+turning back to its instruments. "Naughty animal."* It heals itself
+easily too — between rounds it pulls a stitch through its own side
+without looking, because its body is just another patient. But hurt
+it badly — below a third of it — and it looks down at what you have
+done and sighs: *"You may need to be put down."* From then there is
+no suture in its hand, and its blows come twice as hard. Watch the
+instrument cloth in the bestiary: the instruments are laid out in the
+order they will be used. Kill it — the only way out is through, and
+evasion keeps its sutures off you — and it dies reaching for one more
+suture out of habit, and you take **The Discharge Papers**: signed by
+the only physician the deep has ever had, signed dying, out of habit,
+and they are valid. The first animal ever to leave this floor on its
+own feet.
 
 ## The loop
 

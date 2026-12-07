@@ -2976,3 +2976,47 @@ can only end won, never kept. Battery green on rebuilt derived copies
 source + tails): combatrig 27, rulesrig 21, lootrig 15, humanrig 12,
 growrig2 6, carpetrig 1 - 263 asserts total. Smoke green on the
 spliced file.
+
+**Follow-up (same floor, user's ruling):** "dr heals themself easily;
+if they beat you enough they heal your wounds and let you go as a
+naughty animal; if you [do] them too much damage they say you may need
+to be put down and start criting." Three amendments to the doctor:
+
+- **THE KEPT-ENDING IS A RELEASE, NOT A DEATH:** at the sixth stitch
+  the old `die()` is replaced - "There. Kept.", then you wake on the
+  table whole (every wound spliced out, hp made full,
+  `game.flags.docTreated` set - the release IS a treatment), and the
+  door stands open: "Run along home," it says, kindly, already turning
+  back to its instruments. "Naughty animal." (`game.flags.docNaughty`
+  set; `endCombat()`, no bossWon - the event stays live for a re-meet,
+  where the once-per-run treatment is now spent). The doctor is now
+  the one landlord that cannot kill you by its own routine - the ONLY
+  death it can deal is the put-down below.
+- **IT HEALS ITSELF EASILY:** every enemy round, if its hp is short, it
+  takes 4-8 back ("between rounds it attends to its own body, pulling
+  a stitch through its side without looking" - logged ~45% of rounds
+  so the rolling window keeps the sutures legible). Its own body is
+  just another patient. This stretches the kill without making it
+  unreachable (~34 net damage per round at floor-60 expectations).
+- **THE PUT-DOWN:** drop it to 30% or below and it says so, kindly,
+  like a prognosis ("It looks down at what you have done to its body,
+  and sighs: 'You may need to be put down.'" - once, `c.putDown`).
+  From then its landed blows are no longer operations: dmg x2, no
+  heal, no kept ("It puts you down the way it said it would - gently,
+  efficiently, and twice as hard"), and it CAN kill its animal, with
+  its own die() cause (it closed your eyes, straightened your coat,
+  and went back to the table). The design teeth: the safe fight is
+  the patient one - keep its hp above the line and the worst it can
+  do is keep you; rush it and it stops being kind.
+
+**Rig:** bossrig 184/184 (3 new asserts: self-heal raising its hp
+between rounds with no put-down declared, the 30% line declaring the
+put-down, the put-down blow landing through the block and landing
+doubled - and one rig law added to the book: c.eHit is RE-ROLLED by
+armDice from the creature's agi every enemy turn, so a rig cannot pin
+the unseen reach by setting eHit - set the CREATURE's agi and atk; a
+blow must also come through the block (eDmg > agi+def+d6) or the
+landed branch never runs and the doctor's special paths are never
+reached). Battery re-run green on rebuilt derived copies: combatrig
+27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6, carpetrig 1 -
+266 asserts total.
