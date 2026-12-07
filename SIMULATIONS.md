@@ -2842,3 +2842,62 @@ log with it - sprite with no face tiles, book and fragment entries).
 Battery green on rebuilt sources: combatrig 27/27, rulesrig 21/21,
 lootrig 15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 218
 asserts total. Smoke green on the spliced file.
+
+
+## 63 - Floor 55: the tax collector (the account is always in arrears)
+
+**Rulings (user's choice: "let's make it tax collector; they drop gold
+on each hit; create some cool mechanic for the fight; safe passage can
+be bought"):** the eleventh milestone joins the book -
+`BOSS_BY_ID.taxman`, "The Tax Collector of the Fifty-Fifth", band 11,
+band-locked to floor 55, struck from the wandering pool, flagged
+`taxman:true, gilded:true` through `bossFoe` - which means the
+EXISTING gilded machinery carries the first half of the design for
+free: `shedGold` at all four landed-damage sites (coin comes off its
+body into your hands, per hit) and the gilded kill payout ("only the
+gilded landlord bleeds coin, because coin is its body"). The seed was
+already in the book: the taxmen lore - three assessors tried Jericho,
+their ledgers came back by cart, the assessors stayed below.
+
+- **The fight is an economy (the levy):** every enemy round the duty
+  comes off the top of your purse - `2 + a tenth`, capped at 20 -
+  assessed without asking, then it swings like anything else. Every
+  gold piece you knocked off its body SHORTENS THE ACCOUNT
+  (`c.taxShort`): every third short it "reassesses your armament
+  upward" (+1 atk, permanent for the fight). Empty purse: the duty is
+  "assessed in kind" - its next blow lands +3 (`c.taxKind`, computed
+  fresh each enemy turn so nothing goes stale). The tension is the
+  design: hitting it is INCOME, and income feeds it.
+- **Safe passage can be bought (two doors):** at the desk -
+  "Buy safe passage (40 gold)" (`TAX_TOLL`), a stamp comes down: PAID,
+  `game.flags.taxPaid = depth`, `ev.done` - and the receipt PASSES THE
+  CREATURES of its floor (the room-event roll that would start a
+  creature fight on floor 55 steps aside for a paid traveler, with a
+  rare hint line). Or **mid-fight**: "Pay the duty" joins the combat
+  acts (`quickActs`, choirbell precedent) when the toll is in reach -
+  paying 40 mid-swing ends the fight peacefully (endCombat, no kill,
+  no loot, receipt logged). A purse short of the toll gets the honest
+  option, not a cheaper one: "Say you cannot pay the passage."
+- **Paid re-meet:** the receipt is the door - re-entering the room
+  plays the "Paid. Passage stands." text, never a second bill.
+- **The kill:** the gilded payout, then the purse bursts (+30-60 on
+  top of the gilded 25-45+), "The Assessor's Stamp" guaranteed (v:90,
+  relic tier, own book entry: the only clean page in the deep's whole
+  ledger), and the TAXMAN lore fragment (three assessors went down and
+  none was taken; the collector is not rich - it is what it
+  collected).
+
+**Rig:** bossrig 162/162 (22 new collector asserts: eleventh milestone
+band-locked with both flags, pool filter through fifty-five and
+floor-55 mapping, e.taxman+e.gilded in the fight, the desk menu with
+the 40-gold passage bought to PAID with the floor flag set, the
+receipt-passes-creatures gate, the poor traveler's honest option and
+its in-kind answer, the levy arithmetic exactly (100 -> 88), three
+shorts reassessing the armament upward, the empty purse assessed in
+kind landing +3, "Pay the duty" on the acts and the mid-swing account
+closing (fight torn down, gold 40 lighter, flag set, receipt captured
+through the push-spy), the kill bursting the purse with the stamp in
+the pack and the fragment in the lore, sprite with gold seams and no
+face tiles, book/fragment entries). Battery green: combatrig 27,
+rulesrig 21, lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 244
+asserts total. Smoke green on the spliced file.

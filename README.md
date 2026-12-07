@@ -587,6 +587,26 @@ makes room without breaking off. Even in steel the coat is reluctant
 somebody's, and when it falls the coat settles at last and nine faces
 close their eyes, one by one, the way a crew turns in for the night.
 
+On **floor 55, the Tax Collector of the Fifty-Fifth** — a fat shape in
+a coat of confiscated deeds at a desk, weighing something in a set of
+brass scales, and the something on the scales is another set of brass
+scales. It has your name already; it has simply spelled it wrong, the
+way the deep spells everything it keeps. Everything on every floor is
+in arrears, including you, including the dark. **It does not rob — it
+assesses.** Its body is coin: every blow you land knocks flakes of
+gold off it into your hands, and the levy comes back around every
+round, off the top of your purse, assessed without asking — and every
+flake you take off its body shortens the account, until it
+reassesses your armament upward and hits harder. An empty purse is
+taxed in kind. **Passage can be bought**: 40 gold at the desk and a
+stamp comes down — the only kind word down here — *PAID*, and the
+floor's hungry things know a paid traveler when they see one. Or pay
+the duty **mid-swing**, and the fight was never a fight, only an
+account, and accounts can be closed. Kill it and the purse bursts:
+everything it ever assessed comes out of it at once, and **The
+Assessor's Stamp** with it — brass, warm, the only clean page in the
+deep's whole ledger.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

@@ -313,6 +313,7 @@ const ITEM_DESC={
   "The Last Workpiece":"The thing on the anvil, finished at last by your winning. It is small, and warm, and it is holding its own hand.",
   "Your Own Voice, Returned":"A fruit cut down whole and unspoiled, cord and all. Hold it to your ear and it says your words back to you, kindly, the way you did not say them. RIPOSTE: your parry answers with whichever is heavier - your edge, or its own blow.",
   "The Room It Kept":"A small warm thing it made out of what it had, the way it wished somebody had once made a room for it. It is yours now. It says so.",
+  "The Assessor's Stamp":"Brass, warm, heavier than it should be. It marks one thing PAID IN FULL, once, and the mark does not fade - the only clean page in the deep's whole ledger.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -2737,7 +2738,7 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2811,7 +2812,15 @@ function tryMove(dx,dy){
       /* the crown's soldiers delve deeper than drifters - mail, discipline,
          a warrant - but they are still people, and people have limits */
       if (crownStageNum()>=4 && !game.flags.crownWaned && Math.random()<0.30 && humanDares(d.depth,14)) meetCommando();
-      else if (roll<0.55) startCombat(tierEnemy());
+      else if (roll<0.55){
+        /* the collector's receipt: on its floor, the small hungry things know
+           a paid traveler when they see one, and they are behind on their own
+           obligations besides */
+        if (game.flags.taxPaid===d.depth){
+          if (Math.random()<0.35) showHint("Something scores you with its eyes, sees the receipt folded in your coat, and thinks better of it.");
+        }
+        else startCombat(tierEnemy());
+      }
       else if (roll<0.80 && humanDares(d.depth)) meetAdventurer();
     }
     if (!game.flags.torchHinted){
@@ -3394,6 +3403,25 @@ function bossOptions(ev,B){
                   game.flags.bossRep[B.id]=1; saveGame(); }); } });
     }
   }
+  if (B.taxman && !ev.paid){
+    /* the desk is the fee or the fight: passage can be bought, and the
+       receipt is the only door it honors */
+    opts.push({ t: p.gold>=TAX_TOLL? "Buy safe passage ("+TAX_TOLL+" gold)" : "Say you cannot pay the passage",
+      d:"The scales weigh everything twice and settle nothing.",
+      fn:()=>{ ev.talked=true;
+        if (p.gold>=TAX_TOLL){
+          p.gold-=TAX_TOLL; ev.paid=true; game.flags.taxPaid=game.dungeon.depth;
+          if (curFloor() && curFloor().bossEv) curFloor().bossEv.done=true;
+          sfx("coin"); saveGame();
+          say(["You count it out onto the desk. The scales stop. A stamp comes down - brass, warm, final - and the word it leaves is the only kind word down here: PAID.",
+               "\"Passage stands,\" it says, going back to its arithmetic. \"The stairs are not mine to tax. Mind the dark; it is behind on its obligations, and it is touchy about it.\""],
+            ()=>{ ev.done=true; });
+        } else {
+          say(["You tell it your purse would not cover the stamp's ink. The scales do not move.",
+               "\"Then,\" it says, warmly, \"the account will be settled in kind. The deep accepts alternative payment. It has never once been picky.\""],
+            ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B)));
+        } } });
+  }
   if (B.hermit){
     /* the hermit is not aggressive: the whole visit is its fire, its crew,
        and the pieces of the deep's lore the crew hands across. the ask is
@@ -3427,7 +3455,7 @@ function bossOptions(ev,B){
     opts.push({ t:"Back out of its room slowly", fn:()=>{ ev.done=false; stepBack(); } });
     return opts;
   }
-  if (B.kind==="sentient" && !repOf(B) && !B.hermit){
+  if (B.kind==="sentient" && !repOf(B) && !B.hermit && !B.taxman){
     const reqOk0=bossReqOk(B);
     opts.push({ t: reqOk0? "Speak with it":"Speak with it ("+B.reqText+")",
       d: reqOk0? "Its attention is a weather. You step under it." : "It has not decided you are real yet. Push it and learn.",
@@ -3817,6 +3845,7 @@ function bossFoe(B,ev){
     e.tree=true; e.agi=6; }
   if (B.homeSeeker) e.homeSeeker=true;
   if (B.hermit) e.hermit=true;
+  if (B.taxman){ e.taxman=true; e.gilded=true; }   /* coin is its body: every cut sheds, every kill pays out */
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -3980,6 +4009,13 @@ function bossEvent(ev){
     /* you killed justice; the court does not arraign, it proceeds */
     clog("The scales in its hand do not move. You are already the weight on one side.");
     startCombat(bossFoe(B,ev)); return;
+  }
+  if (B.id==="taxman" && (ev.paid || game.flags.taxPaid===(game.dungeon&&game.dungeon.depth))){
+    /* the receipt is the door: a paid traveler is not assessed twice */
+    say(["The scales do not move. \"Paid,\" it says, and the word lands like the stamp: final, on a page that will not reopen.",
+         "\"Passage stands. Mind the stairs - they are not mine to tax, and I dislike untidiness.\""],
+      ()=>{ ev.paid=true; ev.done=true; if (curFloor() && curFloor().bossEv) curFloor().bossEv.done=true; });
+    return;
   }
   if (B.id==="flesh" || B.id==="tree"){
     /* the smith is glad you came and the tree does not chase - either way,
@@ -4258,7 +4294,7 @@ function combatPlayerAction(a){
   if (a==="repeat"){ if (!game.player.lastAction) return; a=game.player.lastAction; }
   /* Guard and Cut Deep are gone from the law; a stale repeat of either from
      an old save falls back to an honest strike */
-  if (["strike","special","flask","flee","bell"].indexOf(a)<0) a="strike";
+  if (["strike","special","flask","flee","bell","duty"].indexOf(a)<0) a="strike";
   /* the drowned bronze: ring it against your knee and one of the ten stops
      mid-note - deaf, or remembering. it does not spend the round; you ring
      it and then act. once a round, and it costs breath. */
@@ -4269,6 +4305,20 @@ function combatPlayerAction(a){
     p2.stam=Math.max(0,p2.stam-5);
     sfx("bellring");
     clog("You swing the drowned bell against your knee. One of them stops mid-note - hands slack, head tilted, deaf or remembering. It will not reach for you this round. (-5 stamina)");
+    return;
+  }
+  if (a==="duty"){
+    /* settlement mid-swing: the scales stop, the stamp comes down, the fight
+       was never a fight - it was an account, and accounts can be closed */
+    const p2=game.player;
+    if (!e.taxman || p2.gold<TAX_TOLL) return;
+    p2.gold-=TAX_TOLL;
+    game.flags.taxPaid=game.dungeon.depth;
+    if (curFloor() && curFloor().bossEv) curFloor().bossEv.done=true;
+    sfx("coin");
+    clog("You count out the duty mid-swing. The scales stop mid-weigh. A stamp comes down on a page that will not reopen: PAID, in full.");
+    clog("The Collector steps back from its desk and returns to its arithmetic. The fifty-fifth is open. (-"+TAX_TOLL+"g)");
+    endCombat();
     return;
   }
   game.player.lastAction=a;
@@ -4481,6 +4531,25 @@ function combatEnemyTurn(){
     if (e.hp<=0){ winCombat(); return; }
   }
   if (c.stagger){ c.stagger=false; clog("Your parry holds. It claws at where the air remembers you. The round is yours twice."); afterEnemyTurn(); return; }
+  if (e.taxman){
+    /* the levy: it does not only swing, it assesses - the duty comes off the
+       top every round, gold you knock off its body shortens the account, and
+       an empty purse is taxed in kind */
+    if (p.gold>(c.lastGold||0)){
+      c.taxShort=(c.taxShort||0)+1;
+      if (c.taxShort%3===0){ e.atk++; clog("It weighs the gold you took off its body, and reassesses your armament upward. (atk +"+(c.taxShort/3)+")"); }
+    }
+    c.lastGold=p.gold;
+    if (p.gold>0){
+      const duty=Math.min(20, 2+Math.floor(p.gold/10));
+      p.gold-=duty;
+      clog("The levy comes around again: -"+duty+"g, assessed without asking. The book balances. The scales do not.");
+      c.taxKind=false;
+    } else {
+      c.taxKind=true;
+      clog("Your purse is empty, so the duty is assessed in kind. It will take it out of your hide. (its next blow lands +3)");
+    }
+  }
   if (e.choir){
     /* the choir fights as it sang: together, but separately - every voice
        still standing swings on its own unseen dice, behind the last. the
@@ -4553,7 +4622,7 @@ function resolveDefense(raw,v1,v2,swarm){
       addFloat("EVADE", PAL.coin, W/2, 100);
       sfx("dodge");
     } else {
-      const eDmg= swarm? raw : (c.eDmg!=null? c.eDmg : e.atk+1+irnd(6));
+      const eDmg= swarm? raw : ((c.eDmg!=null? c.eDmg : e.atk+1+irnd(6))+(c.taxKind?3:0));
       c.lastEnemyBlow=eDmg;   /* the fruit remembers: your riposte may answer
                                  with the blow it just heard */
       const red= swarm? p.agi+v1 : p.agi+playerDef()+v1;
@@ -4708,6 +4777,15 @@ function winCombat(){
        material, not the maker */
     l.push({ n:"The Last Workpiece", v:90, kind:"loot", qty:1 });
     findLore("material","the workpiece, finished at last");
+  }
+  if (c.e.taxman){
+    /* the purse bursts: everything it ever assessed comes out of it at once,
+       and the stamp - the only clean page in the deep's ledger - with it */
+    const burst=30+irnd(30);
+    p.gold+=burst;
+    clog("The purse bursts. Everything it ever assessed comes out of it at once. (+"+burst+"g, and the floor is rich with it)");
+    l.push({ n:"The Assessor's Stamp", v:90, kind:"loot", qty:1 });
+    findLore("taxman","the collector, settled at last");
   }
   if (c.e.tree){
     /* the tree is out of arguments: one fruit comes down whole and
@@ -5204,6 +5282,11 @@ const FLOOR_BOSSES=[
     intro:["The fiftieth floor keeps a fire, and around the fire, a figure in a great layered coat, waving you over with an arm that is too broad to be one arm.",
       "\"Sit! Sit,\" it says, and then, over its shoulder, \"make room for the newcomer\" - to nobody. There is nobody. There is a great deal of room.",
       "\"We would go back up, you know,\" it says, settling. \"We did things. Bad ones, some of them. But we are not strong enough yet. Soon. The crew needs to rest more.\"" ] },
+{ id:"taxman", name:"The Tax Collector of the Fifty-Fifth", kind:"sentient", minTier:1, band:11, milestone:true, taxman:true, gilded:true,
+  hp:[45,65,95], atk:[4,5,7], lore:"taxman",
+  intro:["The fifty-fifth floor keeps a desk. Behind the desk, a fat shape in a coat of confiscated deeds weighs something in a set of brass scales - and the something on the scales is another set of brass scales.",
+    "\"Name,\" it says, without looking up. It writes something. It has your name already; it has simply spelled it wrong, the way the deep spells everything it keeps.",
+    "\"Your account is in arrears,\" it says, warmly, like a man who has been saying it a very long time. \"Everything here is in arrears. Passage is available. Payment is preferred. Settlement, if you insist, is also accepted - in kind.\"" ] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5287,7 +5370,9 @@ const LORE_FRAG=[
   { id:"echo", church:"Doctrine says: the dead are silent, and silence is holy.",
     truth:"Nothing down here is silent. Everything anyone ever said below has soaked into the bones and waits for an ear. The tree is not haunted. The tree is storage." },
   { id:"hermit", church:"Doctrine says: crews that go down and do not come up were taken by the dark, and their names are written so.",
-    truth:"The fiftieth crew was not taken. It was kept - all of it, together, in one body, the way the deep keeps everything it likes: close, and warm, and inside. They cannot come back because there is no longer a hermit to come back as. There is only the crew, wearing itself, still doing the rounds." }
+    truth:"The fiftieth crew was not taken. It was kept - all of it, together, in one body, the way the deep keeps everything it likes: close, and warm, and inside. They cannot come back because there is no longer a hermit to come back as. There is only the crew, wearing itself, still doing the rounds." },
+  { id:"taxman", church:"Doctrine says: the assessors sent to Jericho were taken by the dark on the road, and their ledgers found burned.",
+    truth:"Three assessors went down and none was taken. They ran out of road, and the deep has no currency - so they kept collecting, and everything they collected kept them: gold, deeds, teeth, names, one another. The collector on the fifty-fifth is not rich. It is what it collected. The receipt it honors is the only law it still obeys, because it is the only proof that anything was ever paid in full." }
 ];
 /* the fiftieth crew: nine names, nine trades, one coat. each tale is a
    piece of lore about one of the other landlords, told in a voice that
@@ -5330,6 +5415,7 @@ const HERMIT_PLEADS=[
   "\"Not the face,\" the hermit begs - as if there were only the one.",
   "\"We were doing so well,\" someone inside the coat weeps, while the arms keep working.",
   "\"Stop!\" hisses one voice. \"Never,\" says another, kindly, from the same throat." ];
+const TAX_TOLL=40;   /* the price of the only door the collector honors */
 const LORE_BY_ID={}; for (const fr of LORE_FRAG) LORE_BY_ID[fr.id]=fr;
 const KEEPER_APEXES=["The Hundred-Handed Host","Wound-Warden of the Deep Ward","The Long Mother"];
 const APEX_HORRORS=[
@@ -6044,6 +6130,7 @@ function quickActs(){
   const base=["strike"];
   if (game.player.weapon && game.player.weapon.sp) base.push("special");
   if (game.combat && game.combat.e && game.combat.e.choir && !game.combat.bellRung && countItem("Choirbell Fragment")) base.push("bell");
+  if (game.combat && game.combat.e && game.combat.e.taxman && game.player.gold>=TAX_TOLL) base.push("duty");
   if (countItem("Bandage")||countItem("Ration")) base.push("flask");
   base.push("flee");
   const last=game.player.lastAction; return last? ["repeat"].concat(base) : base;
@@ -6156,6 +6243,7 @@ const BESTIARY_DESC = {
   "The Tree of Echoes":"Bone ribcages fused into branches, and the fruit are its newborns on their cords. It does not chase. Everything anyone ever said down here has soaked into it, and it says it all back - including, in time, you.",
   "The Home-Seeking Rot":"It asks everything it meets if they have found home, and it has been counting the distance for a very long time. It has never once been told yes kindly.",
   "The Hermit of the Fiftieth":"It rules this floor with its crew. There is always room at the fire, and the crew knows things about every landlord below. Watch the seams. Count the voices. It is not aggressive - it is worse: it is hospitable.",
+  "The Tax Collector of the Fifty-Fifth":"It sits at a desk on the fifty-fifth floor, and everything on every floor is in arrears, including you, including the dark. It does not rob - it assesses. Every blow you land knocks its own body loose in coins, and it will bill you for the damage. Its scales weigh everything twice and settle nothing. Passage can be bought. It honors the receipt, because the receipt is the only thing that was ever paid in full.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",
@@ -6578,6 +6666,19 @@ const BOSS_SPR={
        "..ss......ss....",
        "..ss......ss...."],
     m:{ h:"#6a5d4e", s:"#443a30" } },
+  taxman:{ s:1,   /* a fat shape in a coat of deeds at its desk - gold seams
+                     where coin has become the body, and the scales in hand */
+    a:["....hhhhhhhh....",
+       "..hhhhhhhhhhhh..",
+       ".hhhhhhhhhhhhhh.",
+       ".hhGhhhhhhhGhhh.",
+       ".hhGhhGGGGhhGhh.",
+       ".hhhhhhhhhhhhhh.",
+       "..hhhhhhhhhhhh..",
+       "..hh.hh..hh.hh..",
+       "..ss......ss....",
+       "..ss......ss...."],
+    m:{ h:"#4a4238", G:"#d4af37", s:"#2a251f" } },
   gilt:{ s:1,
     a:["..............",
        "...GGGGGGGG...",
