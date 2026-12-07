@@ -2818,7 +2818,16 @@ the city - so it waits, with the crew.
   `showMenu` return - the flow orphaned after the truth was told
   (menu never came back). Re-attached, per the no-orphan law.
 
-**Rig:** bossrig 136/136 (18 new hermit asserts: tenth milestone
+- **The fire rests you (user-approved follow-up):** "Rest at the
+  fire" joins the hermit's menu, once per meeting (`ev.rested`): +5
+  hp, clamped at maxhp, `sfx("gain")`, the lines riding inside the
+  say - "the fire does what fires do: it knits. (N restored)" and the
+  crew making room without breaking off. Not offered twice; does not
+  touch the tale count or the seams.
+
+**Rig:** bossrig 140/140 (22 hermit asserts, 18 original plus the
+fire's four: the option on the menu, +5 exactly with the flag set,
+never re-offered, no over-heal; plus the earlier 18: tenth milestone
 band-locked with its flag, pool filter through fifty and floor-50
 mapping, e.hermit in the fight, the meeting as a menu not a mugging
 with "Sit with the crew" on top, the first sitting counted and

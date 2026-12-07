@@ -3411,6 +3411,16 @@ function bossOptions(ev,B){
                   game.flags.bossRep[B.id]=1; saveGame();
                   showMenu(B.name.toUpperCase(), bossOptions(ev,B)); }); } });
     }
+    if (!ev.rested){
+      /* the whole visit is hospitality: the fire rests you, once per meeting,
+         and nobody makes anything of it */
+      opts.push({ t:"Rest at the fire", d:"There is room. It is warm. Nobody minds.",
+        fn:()=>{ const p=game.player, before=p.hp;
+          p.hp=Math.min(p.maxhp, p.hp+5); ev.rested=true; sfx("gain");
+          say(["You sit back out of the reach of the talk, and the fire does what fires do: it knits. ("+(p.hp-before)+" restored)",
+               "The crew makes room without breaking off - somebody inside the coat shifts, and the warmth angles your way."],
+            ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B))); } });
+    }
   }
   if (B.kind==="beast"){
     opts.push({ t:"Attack it", d:"It would rather not be spoken to.", fn:()=>{ startCombat(bossFoe(B,ev)); } });

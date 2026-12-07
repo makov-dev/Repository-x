@@ -579,11 +579,13 @@ hermit. The crew is the hermit.** Nine faces in one body, sewn in an
 even ring under the clothes, each still talking in its own voice,
 each still waiting to be strong enough to walk back to the city. They
 did things — that part was true. They cannot return — also true.
-There is no hermit to return, and no crew to arrive. Even in steel
-the coat is reluctant (sometimes nine voices simply argue a round
-away), every swing is somebody's, and when it falls the coat settles
-at last and nine faces close their eyes, one by one, the way a crew
-turns in for the night.
+There is no hermit to return, and no crew to arrive. The fire
+itself is on offer, once per meeting: **rest at the fire** and it
+knits a little back into you (+5, never past whole) while the crew
+makes room without breaking off. Even in steel the coat is reluctant
+(sometimes nine voices simply argue a round away), every swing is
+somebody's, and when it falls the coat settles at last and nine faces
+close their eyes, one by one, the way a crew turns in for the night.
 
 ## The loop
 
