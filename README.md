@@ -123,7 +123,7 @@ and hints wrap rather than truncate — nothing you are offered goes unread.
   in the city, tapping a building walks you to it and takes you inside).
 - **Click / tap dialog text** → advance it.
 - **Click / tap a menu option** → pick it (**tap / X back** corner = cancel).
-- **Click / tap a combat action** (Strike / Guard / Flee…) → do it.
+- **Click / tap a combat action** (Strike / Special / Flee…) → do it.
 - In combat the rolling dice are caught with **Z, X, SPACE, or a tap anywhere on the screen** — each tap/space stops the next die; the Bones Game stops on a tap of the table (or space).
 - **BAG** chip (top-right) opens your pack anywhere: wield/weapons, wear/armor,
   eat food, drop items, or just read what everything is. Bought weapons and
@@ -362,8 +362,9 @@ obstacle is the ladder. Town checks keep a flat tariff; the die you catch
 is the die that decides, stamped gold PASS or dull red FAIL beside the need.
 The die reads at its own pace, and Wits sets it: 0.3s a face for a newborn
 body, and 0.01s slower a face for every point of Wits — a studied mind reads
-a trap calmly while the unlettered eye races it. (Combat dice will keep the
-agility-difference law when the combat law is rewritten.)
+a trap calmly while the unlettered eye races it. Combat dice keep the same
+kind of law with Agility: the difference between your Agility and the
+creature's sets the pace, and 0.3s a face is the hard floor.
 
 **Every doorway has its worn path.** Each building's doorway is carved once
 when the town is built: the front-row tile nearest the cobbles, ties falling
@@ -567,21 +568,37 @@ stand beside the door, on dry ground when the ground offers any.
    looking for you more and more frankly the deeper you climb. Kill
    them there, or don't write home.
 
-4. **Combat.** Turn-based: Strike, Cut Deep (risky), Guard, Bandage/Ration,
-   Flee (AGI check). Damage from weapon dice + STR; wounds are applied when
-   you're badly hurt and each one penalizes every skill check until a
-   flesh-setter (or a devoted spouse) deals with it. Kills land
-   hard: the room dims, the world holds a beat — **IT STOPS.** — and
-   crit kills come apart in gold.
+4. **Combat.** Turn-based: Strike, Special (if your weapon carries one),
+   Bandage/Ration, Flee (AGI check). Wounds are applied when you're badly
+   hurt and each one penalizes every skill check until a flesh-setter (or
+   a devoted spouse) deals with it. Kills land hard: the room dims, the
+   world holds a beat — **IT STOPS.** — and crit kills come apart in gold.
 
-   **The dice.** Attacks, Cut Deep and Flee roll two live d6 on screen —
-   they spin at different speeds; catch each one with a tap (or Z / X).
-   **Twin sixes = crit** — double damage, and Cut Deep pierces entirely.
-   Two ones fumble. The same dice roll when the enemy brings it to you:
-   catch both and the blow meets the space where you stood; one crowned
-   die still shaves damage off. Guard and the flask don't gamble — they
-   just work. Below a quarter of your HP the **Last Stand** kicks in and
-   every die crawls, slow enough to catch.
+   **The dice.** Your attack rolls two live d6 on screen — die 1 is your
+   **Agility to-hit** against the creature's roll made **behind the screen**
+   (its agility + a die you never see); die 2 is **damage**: Strength +
+   weapon + the caught die. **Twin sixes = crit** — double damage. When the
+   creature brings it to you, its to-hit and its blow are rolled unseen;
+   your two dice are die 1 **block** (turns damage aside by Agility + armor
+   + the die — a big enough block turns it ALL aside) and die 2 **evade**
+   (Agility + die over its unseen roll = untouched). **Twin sixes on
+   defense = PARRY** — the thing cannot swing next turn. Guard is gone:
+   you defend with the dice in your hand now.
+
+   **The pace.** The difference between your Agility and the creature's
+   sets how fast the faces turn: 0.3s a face is the hard floor, and every
+   point of Agility you hold over the thing slows the faces by 0.01s — a
+   slow creature gives you time to read; a fast one gives you the floor.
+   Below a quarter of your HP the **Last Stand** kicks in and every die
+   crawls at half pace again.
+
+   **Specials.** Some weapons carry a special attack that raises damage or
+   to-hit and pays for it in flesh: the Tanner's Gouge (+2 to hit, −2 HP)
+   and the Wardriver Maul's Overhead (+3 damage, −3 stamina) are bought at
+   the ironmonger; the Choir Cleaver's Requiem (+4 damage, −3 HP) and the
+   Bride's Bodkin's Vow (+3 to hit, and the grip shreds your armor's hold
+   for the fight) are found only in the deep. The price is paid whether or
+   not the blow lands.
 
    **Sound & fury.** The game hums with procedural square-wave grit:
    dice tick while they spin, a **chime when you catch a six**, a sting
@@ -635,15 +652,15 @@ stand beside the door, on dry ground when the ground offers any.
    gravestone.
 
 6. **The Training Yard** drills stats, and — if the numbers are there —
-   masters sell **maneuvers**: Riposte (dodge twin sixes, next Strike
-   crits free), Gravedigger's Cleave (Cut Deep never fumbles), Ashen
-   Stare (the weepers can't drink you), Deep Reading (vitals on sight),
-   **Parry Eternal** (twin sixes on defense and the thing loses its
-   next swing entirely, AGI 8), **Martyr's Calm** (once the Last Stand
-   begins, the slow dice never speed up again, WLL 8) and **The
-   Beheader's Hour** (twin sixes against a foe below a quarter of its
-   vitals end it outright — a STR 9 character can behead things that
-   out-stat them four to one).
+   masters sell **maneuvers**: Riposte (after a parry, your next Strike
+   answers twice as hard), Gravedigger's Cleave (criticals dig to ×3),
+   Ashen Stare (the weepers can't drink you), Deep Reading (vitals on
+   sight), **Parry Eternal** (a parry also settles your breath — +2
+   stamina — and steadies your next strike, +2 to hit, AGI 8),
+   **Martyr's Calm** (once the Last Stand begins, the slow dice never
+   speed up again, WLL 8) and **The Beheader's Hour** (twin sixes against
+   a foe below a quarter of its vitals end it outright — a STR 9
+   character can behead things that out-stat them four to one).
 
    **Skill beats stat blocks.** Every caught six stacks one **EDGE**
    (max 3) — each point rides the steel as bonus damage, a perfect

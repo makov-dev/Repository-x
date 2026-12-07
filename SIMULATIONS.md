@@ -2033,3 +2033,57 @@ anchor-guarded and stay as they were.
 **Evidence (carpetrig):** pre-fix 1 fail / 40 offenses; post-fix 7840
 carpet fills across 12 floors x depths 1-12, 0 tile-covers on a non-floor
 tile. rulesrig 21/21 and smoke unaffected.
+
+## 49 - Round B: the fighting law (unseen dice, caught dice, the price of steel)
+
+**Rulings shipped:** creatures roll invisible dice (their agility + d6
+behind the screen; only player dice are visible and catchable); attack =
+die 1 Agility to-hit vs the creature's unseen roll, die 2 damage =
+Strength + weapon + the caught die, twin sixes = crit x2; defense = die 1
+block (reduces damage by Agility + Armor + die - a full block turns it
+ALL aside for zero), die 2 evade (Agility + die over the creature's
+unseen to-hit = untouched), twin sixes on defense = PARRY (the creature
+cannot attack next turn); dice speed = 0.3s hard floor + 0.01s per point
+of (player agility - creature agility), slower against low-agility
+creatures, the floor against fast ones; Guard REMOVED; Cut Deep REMOVED
+and replaced by weapon special attacks paid in armor/health/stamina -
+Tanner's Gouge (ironmonger) and Wardriver Maul's Overhead (ironmonger
+stock), Choir Cleaver and Bride's Bodkin (delve-only drops in the LOOT
+pool, w:1 each).
+
+**Judgment calls (documented, reversible):**
+- Creatures never had an agility stat; it is read once at startCombat off
+  their violence: agi = 1 + floor(atk/2). Band-0 atk 2-3 -> agi 2.
+- The creature's invisible to-hit and damage roll once per arm (inside
+  armDice), so the whole exchange is fixed before the first face turns -
+  and the display layer still consumes no randomness.
+- A special's price is paid whether or not the blow lands - the effort is
+  spent when the body commits. HP costs cannot kill you (min 1 HP); the
+  armor shred lives on c.shred, is subtracted in playerDef(), and dies
+  with the fight - the armor item itself is never mutated.
+- Superseded maneuvers repurposed, never orphaned: Riposte = after a
+  parry your next strike answers twice as hard; Parry Eternal = a parry
+  also heals 2 stamina and steadies the next strike (+2 to hit);
+  Gravedigger's Cleave = crits x3 instead of x2. Ashen Stare, Deep
+  Reading, Martyr's Calm and the Beheader's Hour keep their old work.
+- playerAtk() (weapon.d + irnd(3) + str/2) is gone outright - the math it
+  embodied no longer exists. A stale "repeat" of Guard or Cut Deep from
+  an old save degrades to an honest strike.
+- Defending now calls useStat("agi") - defense is agility work, so the
+  body learns by it (useStat only tips the lead stat; the 1-in-10 growth
+  roll still fires only on kills and cleared obstacles).
+
+**Evidence (combatrig, 27/27):** creature agility derived (atk 5 -> 3);
+pace law (floor 18 at/below the floor, 21 ticks at 5 points over, 18
+against a fast thing, x1.5 in the Last Stand); the unseen to-hit rolled
+in range and never placed on the visible dice object; strike damage =
+str + weapon + die; a miss lands nothing; twin sixes x2, x3 with the
+Cleave; evade / block arithmetic / full block for zero / parry holds and
+the parried creature skips its turn; Guard and Cut Deep absent from the
+actions and a stale repeat degrades to strike; Gouge (+2 to hit, -2 HP),
+Overhead (+3 damage, -3 stamina), the Vow (+3 to hit, shred 1) all pay
+exactly what they promise; the shred dies with the fight and the armor
+is whole again; the delve specials wait in the LOOT pool as real weapon
+drops (rollLoot returns kind weapon with d); a full random fight soaks
+to its end without crash. rulesrig 21/21, growrig2 6/6, carpetrig 1/1,
+smoke green on the spliced file.

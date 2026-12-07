@@ -280,7 +280,9 @@ const LOOT = [
   { n:"Bileglass Vial", v:28, w:3 },
   { n:"Tongue of a Saint", v:85, w:1 },
   { n:"Tangled Gold Wire", v:22, w:3 },
-  { n:"Skin-Map of Jericho", v:75, w:1 }
+  { n:"Skin-Map of Jericho", v:75, w:1 },
+  { n:"Choir Cleaver", v:70, w:1, kind:"weapon", d:5 },
+  { n:"Bride's Bodkin", v:55, w:1, kind:"weapon", d:4 }
 ];
 const ITEM_DESC={
   "Molar Crown":"A ring of teeth too even to be animal. Sold as jewelry; bought as warning.",
@@ -304,6 +306,9 @@ const ITEM_DESC={
   "Pale Rose":"A grave-flower that lives in the dark. Courting armor.",
   "Iron Shard":"A better edge than hope.",
   "Bone Saw":"It hums against your hip, and the wound keeps working after it leaves (bleeds).",
+  "Choir Cleaver":"Pried from a nave that still sings. REQUIEM: +4 damage, paid in blood (-3 HP). Found only in the deep.",
+  "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
+  "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
   "Yes-Plate":"It has never said no. Once a fight, it refuses to let you fall. You can barely hear the city in it.",
   "Quilted Jerkin":"Quilted felt, splinted with boiled leather. Weighs about as much as a rumor; it adds two to the run for it.",
@@ -1042,7 +1047,11 @@ function rollLoot(tier, rolls){
   const dfac=1+0.15*(dep-1);
   for (let i=0;i<rolls;i++){
     let r=Math.random()*total;
-    for (const l of pool){ r-=l.w; if (r<=0){ out.push({n:l.n, v:Math.max(1,Math.round(l.v*(0.8+0.4*tier*0.35)*dfac*ngLootMul())), kind:"loot", qty:1}); break; } }
+    for (const l of pool){ r-=l.w; if (r<=0){
+      out.push(l.kind==="weapon"
+        ? {n:l.n, v:Math.max(1,Math.round(l.v*(0.8+0.4*tier*0.35)*dfac*ngLootMul())), kind:"weapon", d:l.d, qty:1}
+        : {n:l.n, v:Math.max(1,Math.round(l.v*(0.8+0.4*tier*0.35)*dfac*ngLootMul())), kind:"loot", qty:1});
+      break; } }
   }
   return out;
 }
@@ -1468,6 +1477,7 @@ function gearMenu(){
     { t:"Iron Shard, dmg 4 (45g)", d:"A better edge than hope. It has no opinions and gives none.", fn:()=>buyWeapon("Iron Shard",4,45) },
     { t:"Crude Spear, dmg 5 - FIRST STRIKE (70g)", d:"A knife, a pole, and necessity. Your first point lands before anything can answer it.", fn:()=>buyWeapon("Crude Spear",5,70) },
     { t:"Bone Saw of the surgeons, dmg 6 - BLEEDS (80g)", d:"It hums, and the wound keeps working long after the saw leaves.", fn:()=>buyWeapon("Bone Saw",6,80) },
+    { t:"Tanner's Gouge, dmg 4 - SPECIAL: Gouge (58g)", d:"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).", fn:()=>buyWeapon("Tanner's Gouge",4,58) },
     { t:"Balanced Hand Axe, dmg 7 (130g)", d:"It opens doors, crates, arguments, and everything attached to them.", fn:()=>buyWeapon("Balanced Hand Axe",7,130) },
     { t:"Wardriver Maul, dmg 8 - STAGGERS (190g)", d:"The wall-sergeants order these by the dozen. The blow rings on after it lands; the thing it hits loses its beat.", fn:()=>buyWeapon("Wardriver Maul",8,190) },
     { t:"Quilted Jerkin, armor 1 - light on the feet (25g)", d:"Felt and boiled-leather splints, about as heavy as a rumor. +2 on the run for it.", fn:()=>buyArmor("Quilted Jerkin",1,25) },
@@ -3532,6 +3542,9 @@ function die(cause){
    ============================================================ */
 function startCombat(enemy){
   enemy.maxhp=enemy.mhp||enemy.hp;
+  /* creatures keep no ledger of their own quickness: it is read off their
+     violence, once, at the meeting - 1 + half their bite */
+  if (typeof enemy.agi!=="number") enemy.agi=Math.max(1, 1+Math.floor((enemy.atk||2)/2));
   const p=game.player;
   if (!p.bestiary[enemy.n]) p.bestiary[enemy.n]={ met:game.week, killed:false };
   const lore=BESTIARY_DESC[enemy.n] || (enemy.human? "A delver with a knife and an argument. Jericho breeds them faster than grief does." : "Something the city never bothered to name twice.");
@@ -3539,20 +3552,26 @@ function startCombat(enemy){
   if (game.dungeon){ const cf=curFloor(); if (cf && cf.lurker) cf.lurker=null; }
   game.combat={ e:enemy, log:[(String(enemy.n).indexOf("The ")===0? enemy.n : "The "+enemy.n)+" comes out of the dark."],
     lore:lore, seen:(!foeKnown(enemy.n)? "You have never seen its like up close. Survive it, and you will know it." : null),
-    turn:"player", choice:0, guard:false, won:false, critKill:false, riposte:false, origin:origin };
+    turn:"player", choice:0, won:false, critKill:false, riposte:false, origin:origin };
   game.combat.intro = foeKnown(enemy.n)? 0 : 46;
   sfx("growl");
   game.state="combat";
 }
 function clog(s){ const c=game.combat; if(!c) return; c.log.push(s); if (c.log.length>4) c.log.shift(); }
-function playerAtk(){ const p=game.player; return p.weapon.d + irnd(3) + Math.floor(p.str/2); }
+/* the old playerAtk (weapon.d + irnd(3) + str/2) is gone with the old law:
+   damage is now Strength + weapon + the caught die, to-hit is Agility + die
+   against the creature's unseen roll. */
 /* gear specials: props are attached to the carried pieces by name, so old
    saves and shop buys both resolve to full behaviour. */
 const WPROPS={
   "Crude Spear":{ first:1 },          /* your first strike of a fight goes unanswered */
   "Bone Saw":{ bleed:1 },             /* the wound keeps working: -1 at each of its turns */
-  "Wardriver Maul":{ stagger:1 },     /* 28% on a hit: the thing loses its beat */
-  "Surgeon's Scalpel":{ precise:1 }   /* a crowned die reads +4 instead of +2 on the edge */
+  "Wardriver Maul":{ stagger:1,       /* 28% on a hit: the thing loses its beat */
+    sp:{ n:"Overhead", d:"+3 damage for 3 stamina", dmg:3, stam:3 } },
+  "Surgeon's Scalpel":{ precise:1 },  /* a crowned die reads +4 instead of +2 on the edge */
+  "Tanner's Gouge":{ sp:{ n:"Gouge", d:"+2 to hit, paid in blood (-2 HP)", tohit:2, hp:2 } },
+  "Choir Cleaver":{ sp:{ n:"Requiem", d:"+4 damage, paid in blood (-3 HP)", dmg:4, hp:3 } },
+  "Bride's Bodkin":{ sp:{ n:"The Vow", d:"+3 to hit; the grip shreds your armor's hold (+1 shred this fight)", tohit:3, armor:1 } }
 };
 const APROPS={
   "Widow's Mail":{ under:1 },           /* a second slot: worn UNDER whatever else you wear */
@@ -3568,16 +3587,23 @@ function normGear(){
   if (!p.mail) p.mail=null;
 }
 function isMail(it){ return !!it && ((it.under||0)===1 || !!(APROPS[it.n]&&APROPS[it.n].under)); }
-function playerDef(){ const p=game.player; return p.armor.a+(p.mail? p.mail.a:0); }
+function playerDef(){ const p=game.player; return p.armor.a+(p.mail? p.mail.a:0)-((game.combat&&game.combat.shred)||0); }
 function fleeMod(){ const p=game.player; const f=c=>c? (c.fleebonus||0)+(c.fleepenalty||0) : 0; return f(p.armor)+f(p.mail); }
 function wProp(k){ const p=game&&game.player, w=p&&p.weapon; return w&&w[k]; }
 /* ----- the dice (dopamine layer) ----- */
 let worldTick=0;
 function armDice(kind, seed){
-  const c=game.combat;
-  c.dice={ kind:kind, v1:1+irnd(6), v2:1+irnd(6), s1:6, s2:10, st1:false, st2:false, seed:seed };
-  if (game.player.hp<=game.player.maxhp*0.25){ c.dice.s1=13; c.dice.s2=22; c.lastStand=true; }
-  else if (c.lastStand && hasManeuver("calm")){ c.dice.s1=13; c.dice.s2=22; }
+  const c=game.combat, p=game.player;
+  /* the dice speed law: the difference between your agility and the
+     creature's sets the pace - 0.3s a face is the hard floor, and every
+     point of agility you hold over the thing slows the faces by 0.01s.
+     a slow creature gives you time to read; a fast one gives you the floor */
+  const base=Math.max(18, 18+Math.round(0.6*(p.agi-(c.e.agi||1))));
+  c.dice={ kind:kind, v1:1+irnd(6), v2:1+irnd(6), s1:base, s2:base+4, st1:false, st2:false, seed:seed };
+  if (kind==="atk") c.eHit=(c.e.agi||1)+1+irnd(6);            /* the creature rolls behind the screen */
+  if (kind==="def"){ c.eHit=(c.e.agi||1)+1+irnd(6); c.eDmg=c.e.atk+1+irnd(6); }
+  if (p.hp<=p.maxhp*0.25){ c.dice.s1=Math.round(base*1.5); c.dice.s2=Math.round(base*1.5)+4; c.lastStand=true; }
+  else if (c.lastStand && hasManeuver("calm")){ c.dice.s1=Math.round(base*1.5); c.dice.s2=Math.round(base*1.5)+4; }
 }
 function stopDie(d,ix){
   const was= ix===0? d.st1 : d.st2;
@@ -3608,14 +3634,11 @@ function combatPlayerAction(a){
   if (c.intro) c.intro=0;
   if (c.turn!=="player"||game.state!=="combat"||c.dice) return;
   if (a==="repeat"){ if (!game.player.lastAction) return; a=game.player.lastAction; }
+  /* Guard and Cut Deep are gone from the law; a stale repeat of either from
+     an old save falls back to an honest strike */
+  if (["strike","special","flask","flee"].indexOf(a)<0) a="strike";
   game.player.lastAction=a;
-  if (a==="guard"){
-    c.guard=true;
-    useStat("wll");
-    clog("You set yourself behind steel and fear.");
-    combatEnemyTurn();
-    return;
-  }
+  if (a==="special" && !game.player.weapon.sp) a="strike";
   if (a==="flask"){
     const p=game.player;
     if (countItem("Bandage")){
@@ -3636,29 +3659,46 @@ function combatPlayerAction(a){
     combatEnemyTurn();
     return;
   }
-  if (a==="strike"||a==="heavy") useStat("str");
+  if (a==="strike"||a==="special") useStat("str");
   if (a==="flee") useStat("agi");
   armDice("atk", a);
   c.dice.onDone=(v1,v2)=>resolvePlayerAction(a,v1,v2);
 }
 function resolvePlayerAction(a,v1,v2){
-  const c=game.combat, e=c.e;
+  const c=game.combat, e=c.e, p=game.player;
   const sixes=sixesOf(v1,v2);
-  if (a==="strike"){
+  if (a==="strike"||a==="special"){
+    const sp= a==="special"? (p.weapon.sp||{}) : {};
+    /* the price of a special is paid whether or not it lands - the effort
+       is spent the moment you commit the body to it */
+    if (a==="special"){
+      if (sp.hp){ p.hp=Math.max(1,p.hp-sp.hp); clog("The "+p.weapon.n+" takes its fee in blood. (-"+sp.hp+" HP)"); }
+      if (sp.stam){ p.stam=Math.max(0,p.stam-sp.stam); clog("The effort empties you. (-"+sp.stam+" stamina)"); }
+      if (sp.armor){ c.shred=(c.shred||0)+sp.armor; clog("The grip tears at your armor's hold. (armor -"+sp.armor+" this fight)"); }
+    }
     if (c.riposte){
       c.riposte=false;
-      const dmg=playerAtk()*2;
+      let dmg=(p.str+p.weapon.d+v2)*2;
+      if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
       e.hp-=dmg;
       clog("RIPOSTE. Your steel answers before it finishes. (-"+dmg+")");
       addFloat("RIPOSTE -"+dmg, PAL.coin, W/2, 95); kicker();
       critPulse=8; sfx("crit"); sparkBurst(W/2, 90, "#e0b95a", 26, 1.6);
       if (e.hp<=0){ c.critKill=true; winCombat(); return; }
     } else {
-    let dmg=Math.max(1, playerAtk()-irnd(2));
+    const toHit=p.agi+v1+(sp.tohit||0)+(c.parryBoost? 2:0);
+    if (c.parryBoost){ c.parryBoost=false; clog("The parry's lesson steadies your hand. (+2 to hit)"); }
+    if (toHit < c.eHit){
+      sfx("lose");
+      clog((a==="special"? "The "+sp.n+" finds nothing but air" : "It reads the steel coming")+" - your "+toHit+" against its unseen "+c.eHit+".");
+      combatEnemyTurn();
+      return;
+    }
+    let dmg=p.str+p.weapon.d+v2+(sp.dmg||0);
     if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
     if (sixes===1){ const b=wProp("precise")?4:2; dmg+=b; clog(wProp("precise")? "The surgeon's edge reads the crowned die with unsettling skill. (+"+b+")" : "A crowned die blesses the edge. (+"+b+")"); }
-    if (sixes===2){
-      dmg=playerAtk()*2;
+    if (v1===6&&v2===6){
+      dmg*= hasManeuver("cleave")? 3:2;
       e.hp-=dmg;
       if (hasManeuver("behead") && e.hp>0 && e.hp<=e.maxhp*0.25){ e.hp=0; clog("The Beheader's Hour. Below a quarter, heads are a formality."); }
       clog("TWIN SIXES. You strike like a verdict. (-"+dmg+")");
@@ -3674,27 +3714,6 @@ function resolvePlayerAction(a,v1,v2){
       if (e.hp<=0){ winCombat(); return; }
     }
     }
-  } else if (a==="heavy"){
-    const crown=sixes===2, fumble=(v1===1&&v2===1)&&!hasManeuver("cleave");
-    if (crown || (!fumble && d10()+game.player.str>=9)){
-      const dmg=(playerAtk()+3)*(crown?2:1)+(c.edge||0);
-      if (c.edge) clog("The edge you caught rides the steel. (+"+c.edge+")");
-      c.edge=0;
-      e.hp-=dmg;
-      if (wProp("stagger") && Math.random()<0.28 && !c.maulStagger){ c.maulStagger=true; clog("The maul's weight rings through it. It staggers."); }
-      if (!c.critKill && hasManeuver("behead") && e.hp>0 && e.hp<=e.maxhp*0.25){ e.hp=0; c.critKill=true; clog("The Beheader's Hour. Below a quarter, heads are a formality."); }
-      if (crown) c.critKill=true;
-      addFloat((crown? "CRIT -":"-")+dmg, crown? PAL.coin:PAL.bloodHi, W/2, 95);
-      if (crown){ kicker(); critPulse=8; sfx("crit"); sparkBurst(W/2, 90, "#e0b95a", 26, 1.6); } else sfx("hit");
-      clog(crown? "TWIN SIXES - a deep, mean, senseless cut. (-"+dmg+")"
-                : "A deep, mean cut. "+e.n+" shrieks like a kettle. (-"+dmg+")");
-    } else {
-      sfx("lose");
-    clog(fumble? "Both dice spit ones. You overreach badly." : "You overreach. The dark takes its fee.");
-      combatEnemyTurn();
-      return;
-    }
-    if (e.hp<=0){ winCombat(); return; }
   } else if (a==="flee"){
     const agility=d10()+game.player.agi+(sixes===1?2:0);
     if (sixes===2 || agility>=9){
@@ -3706,7 +3725,7 @@ function resolvePlayerAction(a,v1,v2){
     }
     clog("It reads your weight shift. No escape this beat.");
   }
-  if (a==="strike" && wProp("first") && !c.fsUsed && game.state==="combat" && c.e.hp>0){
+  if ((a==="strike"||a==="special") && wProp("first") && !c.fsUsed && game.state==="combat" && c.e.hp>0){
     c.fsUsed=true;
     clog("The point keeps it at the end of its reach. It cannot answer. (first strike)");
     afterEnemyTurn();
@@ -3722,47 +3741,64 @@ function combatEnemyTurn(){
     clog("The sawed wound keeps working. (-1)");
     if (e.hp<=0){ winCombat(); return; }
   }
-  if (c.stagger){ c.stagger=false; clog("Parry Eternal holds. It claws at where the air remembers you. The round is yours twice."); afterEnemyTurn(); return; }
+  if (c.stagger){ c.stagger=false; clog("Your parry holds. It claws at where the air remembers you. The round is yours twice."); afterEnemyTurn(); return; }
   if (e.tr==="grasp" && Math.random()<0.18){
     clog(e.n+" holds you. Long fingers, long patience.");
     afterEnemyTurn(); return;
   }
   if (e.tr==="swarm" && Math.random()<0.35){
     let total=0;
-    for (let i=0;i<3;i++) total+=Math.max(0, Math.min(Math.max(1,e.atk+irnd(3)-playerDef()-(c.guard?1:0)), 3));
+    for (let i=0;i<3;i++) total+=Math.max(0, Math.min(Math.max(1,e.atk+irnd(3)-playerDef()), 3));
     total=Math.max(1,total);
     clog("A hundred small hungers streak toward you - catch the dice!");
     armDice("def", total);
     c.dice.onDone=(v1,v2)=>resolveDefense(total,v1,v2,true);
     return;
   }
-  const raw=e.atk+irnd(4)+1;
-  armDice("def", raw);
+  /* the creature's own dice roll behind the screen: an unseen to-hit and an
+     unseen blow (armDice stows them on c); only YOUR dice are shown */
+  armDice("def", null);
   clog(e.n+(e.human? " cuts at you." : " breaks against you and through.")+" - catch the dice!");
-  c.dice.onDone=(v1,v2)=>resolveDefense(raw,v1,v2,false);
+  c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
 }
 function resolveDefense(raw,v1,v2,swarm){
   const c=game.combat, e=c.e, p=game.player;
+  useStat("agi"); /* defending is agility work - the body learns by it */
   const sixes=sixesOf(v1,v2);
-  if (sixes===2){
-    clog("BOTH DICE CROWN. It consumes the space where you stood.");
-    if (hasManeuver("riposte")){ c.riposte=true; clog("Riposte armed. Your next strike answers everything."); }
+  if (v1===6&&v2===6){
+    /* PARRY: both dice crown - the thing cannot swing next turn */
+    c.stagger=true;
     c.edge=Math.min(3,(c.edge||0)+1);
-    addFloat("DODGE", PAL.coin, W/2, 100);
+    addFloat("PARRY", PAL.coin, W/2, 100);
     sfx("dodge"); sparkBurst(W/2, 96, "#cfc6b4", 14, 1.2);
+    clog("BOTH DICE CROWN. You turn its own weight through it - it cannot swing next turn.");
+    if (hasManeuver("riposte")){ c.riposte=true; clog("Riposte armed. Your next strike answers everything."); }
+    if (hasManeuver("parry")){ p.stam=clamp(p.stam+2,0,maxStam()); c.parryBoost=true; clog("Parry Eternal: your breath settles (+2 stamina) and your next strike steadies (+2 to hit)."); }
   } else {
-    let dmg=Math.max(1, raw-playerDef()-(c.guard?2:0));
-    if (sixes===1){
-      const red=Math.min(dmg-1,2);
-      if (red>0){ dmg-=red; clog("One crowned die turns the blow aside. (-"+red+")"); }
+    const eHit= c.eHit!=null? c.eHit : (e.agi||1)+1+irnd(6);
+    if (p.agi+v2 > eHit){
+      clog(swarm? "You give ground like water and none of it lands. ("+p.agi+"+"+v2+" over its unseen "
+            +eHit+")" : "You slip the blow entirely. ("+p.agi+"+"+v2+" over its unseen "+eHit+")");
+      addFloat("EVADE", PAL.coin, W/2, 100);
+      sfx("dodge");
+    } else {
+      const eDmg= swarm? raw : (c.eDmg!=null? c.eDmg : e.atk+1+irnd(6));
+      const red= swarm? p.agi+v1 : p.agi+playerDef()+v1;
+      const dmg= Math.max(0, eDmg-red);
+      if (dmg<=0){
+        clog("You turn it aside. Block " +(swarm? p.agi+"+"+v1 : p.agi+"+"+playerDef()+"+"+v1)+" against its unseen strength.");
+        addFloat("BLOCKED", "#cfc6b4", W/2, 100);
+        sfx("dodge");
+      } else {
+        p.hp-=dmg;
+        heartJolt();
+        c.edge=0;
+        addFloat("-"+dmg, PAL.bloodHi, W/2+(irnd(24)-12), 100);
+        sfx("hurt"); setFlash("rgba(110,34,48,", Math.min(8, 4+dmg));
+        if (dmg>=6) kicker();
+        clog(swarm? "(-"+dmg+")" : e.n+(e.human? " cuts you." : " breaks against you and through.")+" (-"+dmg+")");
+      }
     }
-    p.hp-=dmg;
-    heartJolt();
-    c.edge=0;
-    addFloat("-"+dmg, PAL.bloodHi, W/2+(irnd(24)-12), 100);
-    sfx("hurt"); setFlash("rgba(110,34,48,", Math.min(8, 4+dmg));
-    if (dmg>=6) kicker();
-    clog(swarm? "(-"+dmg+")" : e.n+(e.human? " cuts you." : " breaks against you and through.")+" (-"+dmg+")");
   }
   if (e.tr==="weep" && sixes<2 && !hasManeuver("stare") && Math.random()<0.25){
     const stat=pick(["str","agi","wit","wll"]);
@@ -3774,7 +3810,6 @@ function resolveDefense(raw,v1,v2,swarm){
 }
 function afterEnemyTurn(){
   const c=game.combat, p=game.player;
-  c.guard=false;
   if (p.hp<=0){
     if (p.armor && p.armor.lastStand && !c.plate){ c.plate=true; p.hp=1; clog("Yes-Plate has never said no. It does not start today. (held at 1 HP)"); }
     else if (p.echo && !p.echoUsed){ p.echoUsed=true; p.hp=1; clog("The dream catches you: you have died once before and will not repeat the trick. (held at 1 HP)"); }
@@ -4950,22 +4985,33 @@ function whimperEvent(ev){
 }
 
 const MANEUVERS = [
-  { id:"riposte", stat:"agi", req:5, n:"Riposte", cost:60, d:"Catch twin sixes on defense and your next Strike is a free critical." },
-  { id:"parry", stat:"agi", req:8, n:"Parry Eternal", cost:120, d:"Catch twin sixes on defense and the thing loses its next swing entirely." },
+  { id:"riposte", stat:"agi", req:5, n:"Riposte", cost:60, d:"After a parry (twin sixes on defense), your next Strike answers twice as hard." },
+  { id:"parry", stat:"agi", req:8, n:"Parry Eternal", cost:120, d:"A parry also settles your breath (+2 stamina) and steadies your next strike (+2 to hit)." },
   { id:"behead", stat:"str", req:9, n:"The Beheader's Hour", cost:150, d:"Twin sixes against a foe below a quarter of its vitals end it. Whatever it is. Whatever it was." },
   { id:"calm", stat:"wll", req:8, n:"Martyr's Calm", cost:100, d:"Once the Last Stand begins, its slow dice do not stop being slow." },
-  { id:"cleave",  stat:"str", req:5, n:"Gravedigger's Cleave", cost:80, d:"Cut Deep no longer fumbles on snake eyes." },
+  { id:"cleave",  stat:"str", req:5, n:"Gravedigger's Cleave", cost:80, d:"Critical hits dig one grave deeper: x3 instead of x2." },
   { id:"stare",   stat:"wll", req:6, n:"Ashen Stare", cost:70, d:"Weep-trait foes find nothing in you to drink." },
   { id:"read",    stat:"wit", req:5, n:"Deep Reading", cost:70, d:"You read a foe's truths on sight: all vitals visible from the first meeting." }
 ];
-const ACT_LABEL={ strike:"Strike", heavy:"Cut Deep (risky)", guard:"Guard", flask:"Bandage / Ration", flee:"Flee" };
+const ACT_LABEL={ strike:"Strike", flask:"Bandage / Ration", flee:"Flee" };
 function hasManeuver(id){ const p=game&&game.player; return !!p && p.maneuvers.indexOf(id)>=0; }
 function foeKnown(n){
   const p=game.player, b=p.bestiary[n];
   return !!(b && (b.killed || hasManeuver("read")));
 }
-function quickActs(){ const base=["strike","heavy","guard","flee"]; if (countItem("Bandage")||countItem("Ration")) base.splice(3,0,"flask"); const last=game.player.lastAction; return last? ["repeat"].concat(base) : base; }
-function actLabel(a){ return a==="repeat"? "Repeat: "+ACT_LABEL[game.player.lastAction] : ACT_LABEL[a]; }
+function quickActs(){
+  const base=["strike"];
+  if (game.player.weapon && game.player.weapon.sp) base.push("special");
+  if (countItem("Bandage")||countItem("Ration")) base.push("flask");
+  base.push("flee");
+  const last=game.player.lastAction; return last? ["repeat"].concat(base) : base;
+}
+function repLabel(a){ if (a==="special"){ const sp=game.player.weapon&&game.player.weapon.sp; return sp? "Special: "+sp.n : "Strike"; } return ACT_LABEL[a]||"Strike"; }
+function actLabel(a){
+  if (a==="repeat") return "Repeat: "+repLabel(game.player.lastAction);
+  if (a==="special"){ const sp=game.player.weapon.sp; return "Special: "+sp.n; }
+  return ACT_LABEL[a];
+}
 function statName(s){ return {str:"Strength", agi:"Agility", wit:"Wits", wll:"Will"}[s]; }
 function earnTitle(t){
   const p=game.player;
@@ -7028,7 +7074,7 @@ function renderCombat(){
     drawDie(169+(d.st2?0:(1-j)),136,d.v2,d.st2);
     if (!d.st1) hit(115,136,26,28,()=>stopDie(d,0));
     if (!d.st2) hit(169,136,26,28,()=>stopDie(d,1));
-    txt(game.player.hp<=game.player.maxhp*0.25? "LAST STAND - SLOW DICE" : "SPACE OR TAP TO STOP",104,168,"#8c8494");
+    txt(game.player.hp<=game.player.maxhp*0.25? "LAST STAND - SLOW DICE" : (d.kind==="atk"? "DIE 1 TO-HIT - DIE 2 DAMAGE" : "DIE 1 BLOCK - DIE 2 EVADE"),104,168,"#8c8494");
   } else if (c.turn==="player"){
     box(0,116,150,64,"rgba(8,6,10,0.92)");
     const acts=quickActs();
