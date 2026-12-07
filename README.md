@@ -500,6 +500,18 @@ ceiling: every heir it takes makes it half again its weight, but only
 ever up to four times what it was born — past six meals it is only
 bigger, not new.
 
+On **floor 35, the Fleshsmith** — vast and busy, bent double over an
+anvil made of people laid end to end, hammering a workpiece that is
+still moving. **Every strike is a scream from the anvil**, and the
+anvil answers every blow. It looks up and its whole ruinous face
+brightens — the way a workman brightens at a delivery — because it has
+been needing new material, and you arrived on your own feet, which is
+the kindest way to arrive. There is no menu: the delivery does not
+negotiate with the package. It fights like a workday, and **every blow
+that lands takes its material** — a limb at a time, entered in its
+ledger (a new wound each hit; an already-taken limb is not taken
+twice, it is worked worse).
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

@@ -2732,7 +2732,8 @@ function genFloor(d){
       const sents=bpool.filter(b=>b.kind==="sentient"), beasts=bpool.filter(b=>b.kind==="beast");
       /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
-               : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive : null;
+               : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
+               : d.depth===35? BOSS_BY_ID.flesh : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -3683,6 +3684,7 @@ function bossFoe(B,ev){
                   that opens, and the blow lands harder for each one */
     e.atk+=litTorchCount(); e.bruder=true; }
   if (B.id==="auditor") e.auditor=true;
+  if (B.flesh) e.flesh=true;
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -3836,6 +3838,13 @@ function bossEvent(ev){
     /* you killed justice; the court does not arraign, it proceeds */
     clog("The scales in its hand do not move. You are already the weight on one side.");
     startCombat(bossFoe(B,ev)); return;
+  }
+  if (B.id==="flesh"){
+    /* it is glad you came: you are materials, arriving on your own feet.
+       there is no menu - the delivery does not negotiate with the package */
+    bossLive(ev,curFloor());
+    say(B.intro, ()=>startCombat(bossFoe(B,ev)));
+    return;
   }
   const st=bossErrandState(B);
   if (B.kind==="sentient" && st==="ready"){ bossDeliver(ev,B); return; }
@@ -4342,10 +4351,19 @@ function combatEnemyTurn(){
       : e.n+(e.human? " cuts at you." : " breaks against you and through.")+" - catch the dice!");
   c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
 }
+/* the fleshsmith works to a rhythm: every strike of its hammer is answered
+   by the anvil, which is people, laid end to end, and still able to answer */
+const FLESH_SCREAMS=[
+  "The hammer falls, and the anvil screams - the anvil is people, laid end to end, and every blow is answered.",
+  "Another scream from the workpiece. It does not pause. Work is work.",
+  "The anvil's voices crack on the strike. You will hear that note again.",
+  "It beats the screaming thing flatter, humming, pleased with the day's material."
+];
 function resolveDefense(raw,v1,v2,swarm){
   const c=game.combat, e=c.e, p=game.player;
   useStat("agi"); /* defending is agility work - the body learns by it */
   const sixes=sixesOf(v1,v2);
+  if (e.flesh){ clog(pick(FLESH_SCREAMS)); sfx("scream"); }  /* every strike is a scream */
   if (v1===6&&v2===6){
     /* PARRY: both dice crown - the thing cannot swing next turn */
     c.stagger=true;
@@ -4380,6 +4398,13 @@ function resolveDefense(raw,v1,v2,swarm){
         if (dmg>=6) kicker();
         clog(swarm? "(-"+dmg+")" : e.choir? "Small cold hands find the meat of you. (-"+dmg+")"
             : e.n+(e.human? " cuts you." : " breaks against you and through.")+" (-"+dmg+")");
+        if (e.flesh){  /* its work is taking you apart for parts: every blow
+                          that lands is a limb entered into its ledger */
+          const limb=pick(["hand","arm","ribs","leg","knee","back","eye"]);
+          if (p.wounds.indexOf(limb)<0){ p.wounds.push(limb);
+            clog("The hammer takes its material: your "+limb+". (a new wound)"); }
+          else clog("The hammer returns to the same place. Your "+limb+" is worse now.");
+        }
       }
     }
   }
@@ -4570,6 +4595,8 @@ function sfx(name){
       setTimeout(()=>beep(311, 0.8, "triangle", 0.018, 50), 320); break;
     case "bellring":  /* drowned bronze, struck once against a knee */
       beep(660, 0.5, "sine", 0.05, 220); setTimeout(()=>beep(495, 0.9, "sine", 0.035, 140), 120); break;
+    case "scream":  /* the anvil: many throats, answered by one hammer */
+      beep(880, 0.3, "sawtooth", 0.03, 620); setTimeout(()=>beep(620, 0.42, "sawtooth", 0.022, 430), 90); break;
   }
 }
 function toggleSnd(){ sndOn=!sndOn; if (sndOn) sfx("click"); }
@@ -4934,6 +4961,11 @@ const FLOOR_BOSSES=[
       "\"The fleshsmith takes us one at a time - a limb here, a face there, sewn into its works. Alone you are materials. Together we are an argument it cannot cut. Only together can it be beaten. Join us. Bring your hands. We will hold.\""],
     talkFail:["\"You flinch,\" the heads say, all of them, sad. \"The fleshsmith flinched too, once. We kept its flinch. It is in here somewhere.\"",
       "The heap does not attack. The heap simply arrives."] },
+  { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
+    hp:[30,45,65], atk:[4,6,8], lore:null,
+    intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
+      "Every strike is a scream from the anvil. It looks up - and its whole ruinous face brightens, the way a workman brightens at a delivery.",
+      "\"Fresh,\" it says, warmly, in the six voices it keeps under its skin. \"Fresh, and walking, and kind enough to come all this way.\"" ] },
   { id:"veins", name:"The Cartographer of Veins", kind:"sentient", minTier:2, hp:[15,24,36], atk:[3,5,6],
     lore:"ribs", stat:"wit", dc:11, harsh:true,
     reqText:"it maps only the stained (know 4 monsters)",
@@ -5830,6 +5862,7 @@ const BESTIARY_DESC = {
   "The Marrow Auditor":"A ledger that stood up. To it death is an audit that always balances, and humans are animals that file themselves badly.",
   "The Cartographer of Veins":"It maps the body under the city, one vein a decade. To it the Openings are wounds and humans are herd animals come to scab.",
   "The Drowsing Host":"Fifty hands and a never-slept century. To it death is sleep, obvious and democratic, and everything above is rich beyond blame.",
+  "The Fleshsmith":"It needed new material, and you arrived on your own feet, which is the kindest way to arrive. Every blow of its is entered in its ledger: a limb at a time.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",
@@ -6181,6 +6214,18 @@ const BOSS_SPR={
        "...s.ss.ss...",
        "...s..s..s..."],
     m:{ n:"#3a2a2a", s:"#9a8a7a" } },
+  flesh:{ s:1,  /* the smith at its work: hammer up, anvil of people below */
+    a:["....hh..........",
+       "....hh.....ss...",
+       "...........ss...",
+       "....ssssssssss..",
+       "...ssssssssss...",
+       "...ssssssssss...",
+       "..aaaaaaaaaaaa..",
+       ".abbbabbbabbbba.",
+       ".bbbbbbbbbbbbbb.",
+       "..b..b....b..b.."],
+    m:{ h:"#4a4348", s:"#9a6a5f", a:"#7a6a5a", b:"#6a5648" } },
   hive:{ s:1,   /* the heap: some of its heads, some of its hands */
     a:["....hh......hh..",
        "...hheh....hheh.",

@@ -2546,3 +2546,55 @@ spliced file (451,241 wrapper bytes; boots, 120 frames, stats born
 1/1/1/1). Rig note: the kill assert initially failed on a stale
 `const P=D.p` capture taken before a boot() - test bug, not game code;
 the assert now takes a live reference after the boot.
+
+## 58 - Floor 35: the fleshsmith (the anvil made of people)
+
+**Rulings:**
+- **The seventh milestone, band-locked to floor thirty-five** and
+  struck from the general pool (`milestone:true`, `band:7`;
+  `d.depth===35? BOSS_BY_ID.flesh` joins the ladder; pool filter
+  excludes it).
+- **It is glad you came.** `bossEvent` special-cases the smith: intro,
+  then straight to `startCombat` - no menu, no parley. It needed fresh
+  material and you arrived on your own feet, which is the kindest way
+  to arrive. Kind: `kind:"beast"` - there is nothing to talk to.
+- **Every strike is a scream.** `resolveDefense` opens the smith's
+  blows with a `FLESH_SCREAMS` line (four of them - the anvil is
+  people, laid end to end, and every blow is answered) and its own
+  `sfx("scream")` chord (two falling sawtooth throats). The scream
+  fires whether the blow lands, is blocked or is evaded - the hammer
+  falls regardless of where you were standing.
+- **Every landed blow causes an injury.** In the damage-taken branch,
+  `e.flesh` takes a limb from a seven-limb pool (hand, arm, ribs, leg,
+  knee, back, eye) into `p.wounds` - a new wound per hit; a limb
+  already in the ledger is not taken twice, it is "worked worse" (the
+  hammer returns to the same place). Fully-blocked blows enter nothing.
+- **Stats:** hp 30/45/65, atk 4/6/8 (band 7) - at depth 35's scaling
+  (x2.53) that is roughly 76-164 HP and hits of 7-11, each one with a
+  limb attached. Bestiary entry present.
+- **Sprite:** `flesh` in `BOSS_SPR` - hammer raised, smith bent double,
+  the anvil below made of prone people (a/b rows), scale 1.
+
+**Judgment calls (documented, reversible):**
+- The wound fires only on damage that gets through: a fully-turned
+  aside blow is a scream but no material - blocking is the counterplay,
+  and the standing defense law (agility + D6, block reduces) already
+  prices it.
+- No guaranteed relic this round: the choir and the hive earned theirs
+  by explicit request; the smith's echo is flagged as a suggestion
+  instead of implemented unprompted.
+- The scream is flavor + one quiet sfx, not a stat effect - the threat
+  is the wounds, which are already the game's currency of decay.
+
+**Evidence (bossrig, 109/109 - 10 new asserts):** the smith exists as
+the seventh milestone, band-locked, pool-filtered, floor-35-mapped;
+`e.flesh` carried into the fight; the warm greeting going straight to
+steel with no menu; a landed blow (eHit 99, eDmg 10, fixed defense
+dice) logging the anvil scream, its chord in source, and entering one
+new wound; a fully-turned blow (eHit 1, eDmg 2, agi 12) screaming but
+entering nothing; a fully-wounded body having the same limb worked
+worse, never duplicated; sprite and book entries present. Full battery
+green on rebuilt sources: combatrig 27/27, rulesrig 21/21, lootrig
+15/15, humanrig 12/12, growrig2 6/6, carpetrig 1/1 - 191 asserts
+total. Smoke green on the spliced file (454,056 wrapper bytes; boots,
+120 frames, stats born 1/1/1/1).
