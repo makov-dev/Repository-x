@@ -307,6 +307,7 @@ const ITEM_DESC={
   "Iron Shard":"A better edge than hope.",
   "Bone Saw":"It hums against your hip, and the wound keeps working after it leaves (bleeds).",
   "Choir Cleaver":"Pried from a nave that still sings. REQUIEM: +4 damage, paid in blood (-3 HP). Found only in the deep.",
+  "Bone-Scored Hymn":"A hymn scored on thin slats of bone, one voice to a line. The last line is blank, and warm.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -4041,7 +4042,19 @@ function combatPlayerAction(a){
   if (a==="repeat"){ if (!game.player.lastAction) return; a=game.player.lastAction; }
   /* Guard and Cut Deep are gone from the law; a stale repeat of either from
      an old save falls back to an honest strike */
-  if (["strike","special","flask","flee"].indexOf(a)<0) a="strike";
+  if (["strike","special","flask","flee","bell"].indexOf(a)<0) a="strike";
+  /* the drowned bronze: ring it against your knee and one of the ten stops
+     mid-note - deaf, or remembering. it does not spend the round; you ring
+     it and then act. once a round, and it costs breath. */
+  if (a==="bell"){
+    const p2=game.player;
+    if (!e.choir || c.bellRung || countItem("Choirbell Fragment")<1) return;
+    c.bellRung=true;
+    p2.stam=Math.max(0,p2.stam-5);
+    sfx("bellring");
+    clog("You swing the drowned bell against your knee. One of them stops mid-note - hands slack, head tilted, deaf or remembering. It will not reach for you this round. (-5 stamina)");
+    return;
+  }
   game.player.lastAction=a;
   if (a==="special" && !game.player.weapon.sp) a="strike";
   /* Samsa's wings: three turns grounded, then one on the wing, where no
@@ -4238,8 +4251,10 @@ function combatEnemyTurn(){
   if (c.stagger){ c.stagger=false; clog("Your parry holds. It claws at where the air remembers you. The round is yours twice."); afterEnemyTurn(); return; }
   if (e.choir){
     /* the choir fights as it sang: together, but separately - every voice
-       still standing swings on its own unseen dice, behind the last */
-    c.choirQ=Math.max(1,e.hp);
+       still standing swings on its own unseen dice, behind the last. the
+       bell's mute spends one of them before the round begins. */
+    c.choirQ=Math.max(1, e.hp-(c.bellRung?1:0));
+    c.bellRung=false;
     clog("The hymn stops. "+e.hp+" stitched figure"+(e.hp===1?"":"s")+" turn"+(e.hp===1?"s":"")+" toward you, and the silence comes on all at once.");
   }
   if (e.tr==="grasp" && Math.random()<0.18){
@@ -4378,6 +4393,12 @@ function winCombat(){
     sfx("coin"); sparkBurst(W/2, 88, "#e0b95a", 14, 1.1);
   }
   const l=creatureLoot(c.e);
+  if (c.e.choir){
+    /* the last voice leaves the score behind - and the hymn, read line by
+       line, is the liturgy sung the way it actually goes */
+    l.push({ n:"Bone-Scored Hymn", v:90, kind:"loot", qty:1 });
+    findLore("changed","the hymn, read line by line");
+  }
   if (game.dungeon && game.dungeon.depth>=5) clog("Below the fifth, the dark pays. Even its dead carry more.");
   const got=[];
   takeMany(l, (it)=>{
@@ -4470,6 +4491,8 @@ function sfx(name){
     case "choir":  /* a held chord, slightly wrong, from many throats */
       beep(220, 0.55, "triangle", 0.028, 90); setTimeout(()=>beep(262, 0.55, "triangle", 0.024, 70), 150);
       setTimeout(()=>beep(311, 0.8, "triangle", 0.018, 50), 320); break;
+    case "bellring":  /* drowned bronze, struck once against a knee */
+      beep(660, 0.5, "sine", 0.05, 220); setTimeout(()=>beep(495, 0.9, "sine", 0.035, 140), 120); break;
   }
 }
 function toggleSnd(){ sndOn=!sndOn; if (sndOn) sfx("click"); }
@@ -5602,7 +5625,7 @@ const MANEUVERS = [
   { id:"stare",   stat:"wll", req:6, n:"Ashen Stare", cost:70, d:"Weep-trait foes find nothing in you to drink." },
   { id:"read",    stat:"wit", req:5, n:"Deep Reading", cost:70, d:"You read a foe's truths on sight: all vitals visible from the first meeting." }
 ];
-const ACT_LABEL={ strike:"Strike", flask:"Bandage / Ration", flee:"Flee" };
+const ACT_LABEL={ strike:"Strike", flask:"Bandage / Ration", flee:"Flee", bell:"Ring the Choirbell" };
 function hasManeuver(id){ const p=game&&game.player; return !!p && p.maneuvers.indexOf(id)>=0; }
 function foeKnown(n){
   const p=game.player, b=p.bestiary[n];
@@ -5611,6 +5634,7 @@ function foeKnown(n){
 function quickActs(){
   const base=["strike"];
   if (game.player.weapon && game.player.weapon.sp) base.push("special");
+  if (game.combat && game.combat.e && game.combat.e.choir && !game.combat.bellRung && countItem("Choirbell Fragment")) base.push("bell");
   if (countItem("Bandage")||countItem("Ration")) base.push("flask");
   base.push("flee");
   const last=game.player.lastAction; return last? ["repeat"].concat(base) : base;

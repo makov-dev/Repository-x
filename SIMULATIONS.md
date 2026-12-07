@@ -2388,3 +2388,54 @@ the sprite and the sfx chord present. Full battery green on rebuilt
 sources: lootrig 15/15, combatrig 27/27, rulesrig 21/21, growrig2 6/6,
 carpetrig 1/1, humanrig 12/12 - 143 asserts total. Smoke green on the
 spliced file (442,237 script bytes).
+
+## 55 - The hymn and the bell (the choir's echo, and silence as a tactic)
+
+**Rulings:**
+- **The Bone-Scored Hymn:** the choir's last voice leaves the score
+  behind. `winCombat` pushes one guaranteed `Bone-Scored Hymn` (v:90 -
+  relic-priced, in the Tongue-of-a-Saint class) onto the choir's loot
+  list on every kill, alongside the standard band keepsakes. Reading it
+  line by line gives up the truth of the vanished: the kill grants the
+  `changed` lore fragment (the Choir of Seven Lights doctrine, and what
+  actually examined them) via `findLore`. Both described in the item
+  book; the last line of the score is blank, and warm.
+- **The Choirbell Fragment is the hymn-breaker.** Carrying the drowned
+  bronze (already in the world as deep loot and the Lamp-Bearer's
+  errand price) offers a new combat action against the choir: RING THE
+  CHOIRBELL. Ringing is not an attack and does not spend the round -
+  you ring it and then act - but it costs -5 stamina and works once per
+  round: the muted voice sits the round out, so at ten voices a ringed
+  round is nine catches and nine blows instead of ten.
+- Mechanics: `quickActs` offers `bell` only when the foe is the choir,
+  the fragment is in the pack and the bell has not rung this round;
+  `combatPlayerAction("bell")` sets `c.bellRung` and returns (turn
+  stays yours - bell is deliberately never set as `lastAction`, so it
+  cannot be repeat-fired); the enemy-turn choir head spends the flag
+  (`choirQ = hp - 1` when rung) and resets it. New sfx `bellring`
+  (two sine strikes, bronze against a knee).
+
+**Judgment calls (documented, reversible):**
+- The bell does not kill and does not replace steel: it thins the
+  siege, giving small-iron players a route through the round without
+  granting progress toward the ten - one muted voice per -5 stamina is
+  an economy of attention, not a win button.
+- The bell is not consumed: it is a bell. It rings as often as you have
+  breath. (Its other uses - the Lamp-Bearer's errand, or 70g at the
+  Grave-Market - are the real costs of carrying it.)
+- The hymn's v:90 lands it in the top rarity band on purpose: a
+  milestone's echo should read as a relic in the market and in the
+  hand. The `changed` lore grant is once-ever (hasLore guard), so
+  re-fighting a fled choir never double-pays.
+
+**Evidence (bossrig, 71/71 - 10 new asserts):** the guaranteed hymn in
+the pack after a maul kill; the `changed` fragment granted; the book
+entry present; the bell offered only with the fragment in the pack; the
+ring costing exactly -5 stamina with the turn held and no dice armed;
+the second ring in the same round rejected (no double billing); the
+muted voice sitting out (choirQ 9 of 10, flag spent); the bell offered
+again next round; the no-op without the fragment; the `bellring` chord
+present. Full battery green on rebuilt sources: lootrig 15/15,
+combatrig 27/27, rulesrig 21/21, growrig2 6/6, carpetrig 1/1, humanrig
+12/12 - 153 asserts total. Smoke green on the spliced file (443,699
+script bytes).

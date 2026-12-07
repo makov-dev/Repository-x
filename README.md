@@ -459,6 +459,16 @@ only **one voice per cut**: small iron ends the hymn one singer at a
 time; big iron (dmg 4+, 6+, 8+) takes two, three, four voices a swing;
 a twin-sixes verdict cuts a line of them. There is no wound to bleed
 and no body to stagger down there — only voices, and the door, far.
+Kill them all and the last voice leaves the **Bone-Scored Hymn**
+behind — a relic scored on thin slats of bone, one voice to a line, the
+last line blank and warm — and reading it line by line gives up a truth
+the Church would rather kept singing. And if you carry a **Choirbell
+Fragment**, the fight offers you another kind of answer: **ring the
+drowned bell against your knee** and one of the ten stops mid-note,
+deaf or remembering — it will not reach for you that round. The ring
+costs breath (−5 stamina), works once a round, does not spend your
+turn, and never kills: silence is a way through the siege, not a
+shortcut out of it.
 
 ## The loop
 
