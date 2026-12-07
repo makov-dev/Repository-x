@@ -431,6 +431,21 @@ same round. Kill it, and the court does not lose: the Judge turns on you
 with a body six times the size, and at that floor's strength you will
 not win that.
 
+On **floor 20, the Marrow Auditor** — a tally standing upright, ribs
+like ruled columns — runs the deep's most patient war. It generally
+ignores your presence. But a body at **full health is a breach**: each
+round it attacks you *and* bills −8 stamina, reading out the regulation
+you are in breach of (undeclared units, unlogged heartbeats, descents
+without a change request, breathing invoiced retroactively), and each
+round it may open pages of documents that make you insane — they gnaw
+your health in your own handwriting. Walk in **wounded**, though, and
+you are its favorite subject: it is pleased with your development, hands
+you **one incentive item per injury** (laminated commendations,
+unredeemed vouchers, pre-filled corrective action plans), documents your
+change management process as **INCOMPLETE, BUT IN PROGRESS**, and
+invites you — firmly — to report back for further quality assurance.
+Anything in between, it has already filed, and the pages turn elsewhere.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

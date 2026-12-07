@@ -2262,3 +2262,54 @@ unforgivable verdict (hostile flag, x6 body, +6 bite); sprites present.
 lootrig 15/15, combatrig 27/27, rulesrig 21/21, growrig2 6/6, carpetrig
 1/1, humanrig 12/12 re-run green on rebuilt sources, smoke green on the
 spliced file.
+
+## 53 - Floor 20: the audit (the Marrow Auditor keeps the vault band)
+
+**Rulings shipped:** the Marrow Auditor becomes the fourth milestone
+landlord - band-locked to band 4, so floor 20 keeps it by name (it no
+longer wanders the general pool). Its law, per round in combat:
+- A WOUNDED player (any entry in p.wounds) is DEVELOPMENT. The first
+  such round it is pleased with your development, issues an INCENTIVE
+  BONUS - one item per injury, drawn from AUDITOR_INCENTIVES (Incentive
+  Voucher (unredeemed), Laminated Commendation, Corrective Action Plan
+  (pre-filled), Minutes of the Wound Meeting, Stakeholder Engagement
+  Form, all described in the item book) - documents your change
+  management process as INCOMPLETE, BUT IN PROGRESS, and invites you,
+  firmly, to report back for further quality assurance. No attack is
+  made in a pleased round, and the bonus is once per audit.
+- A player AT FULL HEALTH is a BREACH: every round it attacks (the
+  normal unseen-dice exchange) AND bills -8 stamina with a line of
+  bureaucratic nonsense (Section 4(b) maintenance schedules, undeclared
+  units, unlogged heartbeats as a tariff item, descents without a change
+  request, retroactive breathing invoices).
+- Each round of the breach it may (40%) open pages of documents that
+  make you insane, gnawing -2 HP (never to death) with lines in your own
+  handwriting, corrected for grammar.
+- A player who is neither wounded nor at full health is already FILED
+  UNDER IN PROGRESS: it ignores your presence entirely - no attack, no
+  billing.
+
+The practical law of the fight: walk in whole and it is a war of
+attrition against paperwork; walk in wounded and it pays you to leave;
+walk in at anything in between and it simply looks through you.
+
+**Judgment calls (documented, reversible):**
+- band:4 on the auditor entry removes it from the random pool below 20 -
+  its old general-pool appearances are superseded by the milestone law
+  (nothing is orphaned: its talk, trade and Fossilized Tear errand are
+  untouched and now live on floor 20).
+- The incentive items are plain loot entries pushed through p.inv, so
+  they sell at the Grave-Market like anything else.
+- The gnaw floors at 1 HP - the pages madden, they do not execute; the
+  Auditor's record-keeping requires a living subject.
+- The breach's stamina bill (-8/round) stacks with the attack itself, so
+  a full-health player is squeezed on both clocks at once.
+
+**Evidence (bossrig, 40/40):** band-lock; the audit flag; full health
+billed -8 stamina with defense dice armed and five breach lines quoted;
+the pages gnawing over 60 seeded rounds (HP down, never to death); two
+wounds issuing exactly two incentive items with no dice armed; the bonus
+once per audit; the in-between player ignored with no billing; every
+incentive item described in the book. Full battery green: lootrig 15/15,
+combatrig 27/27, rulesrig 21/21, growrig2 6/6, carpetrig 1/1, humanrig
+12/12; smoke green on the spliced file.

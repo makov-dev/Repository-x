@@ -2727,7 +2727,8 @@ function genFloor(d){
       const bw=irnd(100);
       const sents=bpool.filter(b=>b.kind==="sentient"), beasts=bpool.filter(b=>b.kind==="beast");
       /* the milestones keep their own floors: 5 Samsa, 10 the Bruder, 15 the Judge */
-      const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge : null;
+      const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
+               : d.depth===20? BOSS_BY_ID.auditor : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -3573,6 +3574,7 @@ function bossFoe(B,ev){
   if (B.moth){ /* fire is a theology: every lit torch on the floor is an arm
                   that opens, and the blow lands harder for each one */
     e.atk+=litTorchCount(); e.bruder=true; }
+  if (B.id==="auditor") e.auditor=true;
   if (B.judge){
     e.judge=true;
     if (game.flags.judgeHostile){
@@ -4091,6 +4093,37 @@ function resolvePlayerAction(a,v1,v2){
 }
 function combatEnemyTurn(){
   const c=game.combat, e=c.e, p=game.player;
+  if (e.auditor){
+    /* the audit: wounds are development (pleased, incentives issued);
+       full health is a breach (attacked, billed in stamina, gnawed by the
+       pages); anything in between is already filed under IN PROGRESS */
+    const w=(p.wounds||[]).length;
+    if (w){
+      if (!c.auditBonus){
+        c.auditBonus=true;
+        const bonus=[];
+        for (let i=0;i<w;i++){
+          const it=AUDITOR_INCENTIVES[(irnd(AUDITOR_INCENTIVES.length)+i)%AUDITOR_INCENTIVES.length];
+          p.inv.push({n:it.n, v:it.v, kind:"loot", qty:1}); bonus.push(it.n);
+        }
+        sfx("gain"); addFloat("INCENTIVE x"+w, PAL.coin, W/2, 78);
+        clog("It is pleased with your development: "+w+" wound"+(w>1?"s":"")+" noted as progress. Incentive bonus issued: "+bonus.join(", ")+".");
+        clog("The minutes record your change management process as INCOMPLETE, BUT IN PROGRESS. You are invited - firmly - to report back for further quality assurance.");
+      } else clog("It returns to its pages, satisfied with your progress. You are filed under IN PROGRESS.");
+      afterEnemyTurn(); return;
+    }
+    if (p.hp>=p.maxhp){
+      p.stam=Math.max(0,p.stam-8);
+      clog(pick(AUDITOR_BREACH)+" (-8 stamina)");
+      if (irnd(100)<40){
+        p.hp=Math.max(1,p.hp-2);
+        clog(pick(AUDITOR_PAGES)+" (-2 HP)");
+      }
+    } else {
+      clog("It has already filed you under IN PROGRESS. The pages turn elsewhere.");
+      afterEnemyTurn(); return;
+    }
+  }
   if (e.samsaFly && e.samsaLedger && !c.provoked){
     clog("Samsa circles at arm's-length-plus-one - the ledger in your pack smells of counting, and it will not touch a reader.");
     afterEnemyTurn(); return;
@@ -4580,6 +4613,27 @@ function lootRarity(v){
 /* ----- reputation: the titles the city gives you ----- */
 /* ----- the hidden history: what nobody in Jericho knows ----- */
 /* ----- floor landlords: one miniboss keeps a room per floor ----- */
+/* the Auditor's incentive program: it pays its wounded subjects, because
+   a wound is development, and development is what it is auditing */
+const AUDITOR_INCENTIVES=[
+  {n:"Incentive Voucher (unredeemed)", v:16, d:"Good for one (1) improvement of your choosing, redeemable nowhere. The Auditor insists this is standard practice."},
+  {n:"Laminated Commendation", v:12, d:"YOUR DEVELOPMENT IS NOTED, in the font of official approval, laminated against weather and against meaning."},
+  {n:"Corrective Action Plan (pre-filled)", v:18, d:"Your name appears in every blank. The plan's first step is step one. It is very thorough about step one."},
+  {n:"Minutes of the Wound Meeting", v:14, d:"Attendees: you, your injuries, a quorum. The action items are your body's. The deadline is pending, as deadlines here are."},
+  {n:"Stakeholder Engagement Form", v:10, d:"It asks how your injuries feel about the process. There is a box for their signature. It has been signed."}
+];
+for (const __ai of AUDITOR_INCENTIVES) if (__ai.d && !ITEM_DESC[__ai.n]) ITEM_DESC[__ai.n]=__ai.d;
+const AUDITOR_BREACH=[
+  "\"You are in breach of Section 4(b): occupancy of a body without a filed maintenance schedule.\"",
+  "\"This unit was not declared. Undeclared units are billed at discovery, at full rate.\"",
+  "\"Your heart rate is unlogged. Unlogged heartbeats constitute noise, and noise is a tariff item.\"",
+  "\"You descended without a change request. That is a process violation of the deepest kind.\"",
+  "\"Your continued breathing is unauthorized and is being invoiced retroactively.\"" ];
+const AUDITOR_PAGES=[
+  "It opens a binder of pale pages, and something in your head starts filling out forms you never signed. The ink is in your own handwriting.",
+  "The pages read themselves to you in your own voice, corrected for grammar. You agree with them. That is the gnawing part.",
+  "A page turns. For a moment every thought you have is filed correctly, cross-referenced, and none of them are yours." ];
+
 const FLOOR_BOSSES=[
   /* the three milestones: floor 5 Samsa, floor 10 the Bruder, floor 15 the
      Judge - difficult but honest for the body expected at their floor, each
@@ -4631,7 +4685,7 @@ const FLOOR_BOSSES=[
   { id:"clock", name:"The Hunger With a Clock in It", kind:"beast", minTier:2, hp:[26,40,60], atk:[5,6,8], lore:null,
     intro:["A wet lung-and-meat bulk, and somewhere inside it clockwork ticks, patient as rent.",
       "Something in it counts. Nothing in it considers. It counts down, and ends at eat."] },
-  { id:"auditor", name:"The Marrow Auditor", kind:"sentient", minTier:1, hp:[14,22,34], atk:[3,4,6],
+  { id:"auditor", name:"The Marrow Auditor", kind:"sentient", minTier:1, band:4, hp:[14,22,34], atk:[3,4,6],
     lore:"gild", stat:"wit", dc:10, harsh:true,
     reqText:"it only hears accounted coin (carry 25g)",
     intro:["The room is ruled by a kneeling hall of bone - no: it is a tally standing upright, ribs like ruled columns. The Marrow Auditor keeps count.",
