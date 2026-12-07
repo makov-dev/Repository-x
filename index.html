@@ -875,7 +875,7 @@ function newGame(){
     week: Math.floor(17*52),
     player: {
       name:"Ash",
-      str:3, agi:3, wit:3, wll:3,
+      str:1, agi:1, wit:1, wll:1,
       hp:22, maxhp:22,
       stam:100, maxstam:100,
       gold:40,
@@ -1047,13 +1047,18 @@ function rollLoot(tier, rolls){
   return out;
 }
 
-/* ---------------- save / load ---------------- */
+/* ---------------- save / load ----------------
+   This is a new version of the game: the old save (openings_save, stats
+   born at 3) is deleted on boot and the new law (stats born at 1, stat+d6
+   checks) saves under openings_save_v2. */
+const SAVE_KEY="openings_save_v2";
+try { localStorage.removeItem("openings_save"); } catch(e){}
 function saveGame(){
-  try { localStorage.setItem("openings_save", JSON.stringify({game:game}, (k,v)=> v instanceof Set ? {__set:Array.from(v)} : v)); } catch(e){}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({game:game}, (k,v)=> v instanceof Set ? {__set:Array.from(v)} : v)); } catch(e){}
 }
 function loadGame(){
   try {
-    const raw=localStorage.getItem("openings_save");
+    const raw=localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     const snap=JSON.parse(raw, (k,v)=> v && v.__set ? new Set(v.__set) : v);
     if (snap && snap.game){
@@ -1125,7 +1130,7 @@ function loadGame(){
     }
   } catch(e){}
 }
-function wipeSave(){ try{ localStorage.removeItem("openings_save"); }catch(e){} }
+function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem("openings_save"); }catch(e){} }
 
 /* ============================================================
    BASE CITY
@@ -1264,17 +1269,21 @@ function maybeMugged(){
           say([who+" takes "+fmt(t2)+" with unsettling courtesy and is gone between two raindrops.",
                "The city taxes its living twice."]); } },
       { t:"Show steel & nerve (Steel or Will)", fn:()=>{
-          if (p.weapon.d>=5 || check("wll",11)){
-            say(["You just look at them. Something in their face does its own arithmetic.","They drift away like weather."]); }
-          else { const t2=Math.floor(p.gold*0.3); p.gold-=t2;
-            say(["Your bluff fails the arithmetic. Thirty percent, plus interest in bruise."], ()=>{ hurt(2,null); });
-            saveGame(); } } },
+          if (p.weapon.d>=5){
+            say(["You just look at them. Something in their face does its own arithmetic.","They drift away like weather."]); return; }
+          check("wll",11,(ok)=>{
+            if (ok){
+              say(["You just look at them. Something in their face does its own arithmetic.","They drift away like weather."]); }
+            else { const t2=Math.floor(p.gold*0.3); p.gold-=t2;
+              say(["Your bluff fails the arithmetic. Thirty percent, plus interest in bruise."], ()=>{ hurt(2,null); }); }
+            saveGame(); }); } },
       { t:"Run (Agility)", fn:()=>{
-          if (check("agi",10)){
-            say(["You take the alleys at a dead sprint and leave them holding your reasons."]); }
-          else { const t2=Math.floor(p.gold*0.15); p.gold-=t2;
-            say(["A hand catches your collar. You buy your speed with fifteen percent of your purse."], ()=>{ hurt(1,null); });
-            saveGame(); } } },
+          check("agi",10,(ok)=>{
+            if (ok){
+              say(["You take the alleys at a dead sprint and leave them holding your reasons."]); }
+            else { const t2=Math.floor(p.gold*0.15); p.gold-=t2;
+              say(["A hand catches your collar. You buy your speed with fifteen percent of your purse."], ()=>{ hurt(1,null); }); }
+            saveGame(); }); } },
       { t:"Fight", fn:()=>{
           const fhp=10+Math.floor(game.week/208);
           startCombat({ n:who+"'s Knife", mhp:fhp, hp:fhp, atk:2+Math.floor(p.gold/160), tr:null,
@@ -2743,9 +2752,11 @@ function secretEvent(ev){
   if (ev.kind==="stair"){
     showText(["A stair that should not exist: a sealed run of steps behind a wall of veined plaster, going down past the bottom of anyone's map."], ()=>{
       showMenu("A SEALED STAIR", [
-        { t:"Break it open (Strength)", fn:()=>{ ev.done=true;
-            if (check("str",10)){ fallThrough(d); }
-            else { hurt(4,"The plaster holds. Your shoulder pays first."); saveGame(); } } },
+        { t:"Break it open (Strength)", fn:()=>{
+            check("str",10,(ok)=>{
+              if (ok){ ev.done=true; fallThrough(d); }
+              else { hurt(4,"The plaster holds. Your shoulder pays first."); }
+              saveGame(); }); } },
         ...(countItem("Rope & Hook")? [{ t:"Descend with Rope & Hook", fn:()=>{ ev.done=true;
             useFromInv("Rope & Hook",1); fallThrough(d); } }]:[]),
         { t:"Leave the wall as it is", fn:()=>{ ev.done=true; stepBack(); } }
@@ -2756,9 +2767,11 @@ function secretEvent(ev){
     const sec= undiscovered.length? pick(undiscovered) : pick(SECRET_OPENINGS);
     showText(["A door with no wall around it, set into the dark itself. The seams around it breathe.","Beyond it, something vast counts slowly, like a ledger."], ()=>{
       showMenu("A DOOR OUT OF THE MAP", [
-        { t:"Force your way in (Will)", fn:()=>{ ev.done=true;
-            if (check("wll",11)){ addSecret(sec,false); startFresh(sec); }
-            else { hurt(3,"The door declines you politely, like a club with standards."); saveGame(); } } },
+        { t:"Force your way in (Will)", fn:()=>{
+            check("wll",11,(ok)=>{
+              if (ok){ ev.done=true; addSecret(sec,false); startFresh(sec); }
+              else { hurt(3,"The door declines you politely, like a club with standards."); }
+              saveGame(); }); } },
         { t:"Mark the door. Come back with more.", fn:()=>{ ev.done=true; addSecret(sec,true); saveGame(); } },
         { t:"Leave it unlit", fn:()=>{ ev.done=true; stepBack(); } }
       ]);
@@ -2813,13 +2826,15 @@ function obstacleEvent(ev){
     showText(["A seam of collapsed roofing. Slabs the size of doors, packed like teeth."], ()=>{
       showMenu("RUBBLE", [
         { t:"Force it (Strength)", fn:()=>{
-            if (check("str",9)){ ev.done=true; say(["You brace, heave, and lose a layer of skin. The way opens."].concat(growLines())); }
-            else hurt(2,"A slab answers with interest. You bleed. The rubble keeps its shape.");
-            saveGame(); } },
+            check("str",9,(ok)=>{
+              if (ok){ ev.done=true; say(["You brace, heave, and lose a layer of skin. The way opens."].concat(growLines())); }
+              else hurt(2,"A slab answers with interest. You bleed. The rubble keeps its shape.");
+              saveGame(); }); } },
         { t:"Wiggle through (Agility)", fn:()=>{
-            if (check("agi",9)){ ev.done=true; say(["You fold yourself through a gap a cat would refuse."].concat(growLines())); }
-            else hurt(2,"You squeeze through, minus some meat. The gap does not widen.");
-            saveGame(); } },
+            check("agi",9,(ok)=>{
+              if (ok){ ev.done=true; say(["You fold yourself through a gap a cat would refuse."].concat(growLines())); }
+              else hurt(2,"You squeeze through, minus some meat. The gap does not widen.");
+              saveGame(); }); } },
         { t:"Leave it be", fn:()=>{ stepBack(); } }
       ]);
     });
@@ -2827,15 +2842,17 @@ function obstacleEvent(ev){
     showText(["The floor bristles with rusted spikes - grown, not placed. Someone's old blood browns the tips."], ()=>{
       showMenu("SPIKES", [
         { t:"Cross carefully (Agility)", fn:()=>{
-            if (check("agi",10)){ ev.done=true; say(["You pick a line between the teeth. Across."].concat(growLines())); }
-            else hurt(4,"A spike finds the meat of your calf. The teeth stay hungry.");
-            saveGame(); } },
+            check("agi",10,(ok)=>{
+              if (ok){ ev.done=true; say(["You pick a line between the teeth. Across."].concat(growLines())); }
+              else hurt(4,"A spike finds the meat of your calf. The teeth stay hungry.");
+              saveGame(); }); } },
         { t:"Hunt for a release lever (Wits)", fn:()=>{
-            if (check("wit",9)){ ev.done=true;
-              say(["Behind a figured boss of stone: a sabotage lever, thrown by some earlier debtor of the dark.",
-                   "The teeth sink into the floor and stay sunk. This way is yours now."].concat(growLines())); }
-            else say(["You spend the light and the minutes. Nothing but stone that has outlived its masons."]);
-            saveGame(); } },
+            check("wit",9,(ok)=>{
+              if (ok){ ev.done=true;
+                say(["Behind a figured boss of stone: a sabotage lever, thrown by some earlier debtor of the dark.",
+                     "The teeth sink into the floor and stay sunk. This way is yours now."].concat(growLines())); }
+              else say(["You spend the light and the minutes. Nothing but stone that has outlived its masons."]);
+              saveGame(); }); } },
         ...(countItem("Rope & Hook")? [{ t:"Use Rope & Hook", fn:()=>{ ev.done=true;
             useFromInv("Rope & Hook",1);
             say(["You rig a line and cross like a sane person."]);
@@ -2847,9 +2864,10 @@ function obstacleEvent(ev){
     showText(["A pocket of air that hates you: sweet, wet, wrong. Your eyes stream. Your knees disagree with standing."], ()=>{
       showMenu("FOUL AIR", [
         { t:"Hold your breath and press on (Will)", fn:()=>{
-            if (check("wll",10)){ ev.done=true; say(["You refuse the air's opinion. Through."].concat(growLines())); }
-            else { hurt(3,"Your lungs will remember this for days. The pocket does not empty for you."); drainStam(20); }
-            saveGame(); } },
+            check("wll",10,(ok)=>{
+              if (ok){ ev.done=true; say(["You refuse the air's opinion. Through."].concat(growLines())); }
+              else { hurt(3,"Your lungs will remember this for days. The pocket does not empty for you."); drainStam(20); }
+              saveGame(); }); } },
         ...(countItem("Antitoxin")? [{ t:"Drink Antitoxin", fn:()=>{ ev.done=true;
             useFromInv("Antitoxin",1);
             say(["Bitter. Effective. Through."]);
@@ -2861,15 +2879,17 @@ function obstacleEvent(ev){
     showText(["A seam of pale dust crosses the passage, dead straight. Nothing natural lays a line that honest."], ()=>{
       showMenu("SUSPICIOUS FLOOR", [
         { t:"Read the floor (Wits)", fn:()=>{
-            if (check("wit",9)){ ev.done=true; say(["A weighed slab under a hair-trigger. You find the two honest stones and cross without leaving a rumor."].concat(growLines())); }
-            else hurt(3,"The plate sighs under your heel. Above the arch, something old lets go of a spring. The floor is no quieter for it.");
-            saveGame(); } },
+            check("wit",9,(ok)=>{
+              if (ok){ ev.done=true; say(["A weighed slab under a hair-trigger. You find the two honest stones and cross without leaving a rumor."].concat(growLines())); }
+              else hurt(3,"The plate sighs under your heel. Above the arch, something old lets go of a spring. The floor is no quieter for it.");
+              saveGame(); }); } },
         { t:"Hunt the lever and pry it over (Strength)", fn:()=>{
-            if (check("str",9)){ ev.done=true;
-              say(["Under a shelf of settled dust: the maintenance lever, and the wrench marks of the hand that left it underground.",
-                   "You lean your weight into it. Somewhere, a spring gives up its ambition. The plate is furniture now."].concat(growLines())); }
-            else { hurt(1,"The lever locks; the mechanism notices the interest. A dart, old but willing, finds your forearm."); }
-            saveGame(); } },
+            check("str",9,(ok)=>{
+              if (ok){ ev.done=true;
+                say(["Under a shelf of settled dust: the maintenance lever, and the wrench marks of the hand that left it underground.",
+                     "You lean your weight into it. Somewhere, a spring gives up its ambition. The plate is furniture now."].concat(growLines())); }
+              else { hurt(1,"The lever locks; the mechanism notices the interest. A dart, old but willing, finds your forearm."); }
+              saveGame(); }); } },
         ...(countItem("Rope & Hook")? [{ t:"Use Rope & Hook", fn:()=>{ ev.done=true;
             useFromInv("Rope & Hook",1);
             say(["You weight the trigger with the hook and step past your own funeral."]);
@@ -2885,16 +2905,19 @@ function obstacleEvent(ev){
             say(["Anchor, swing, land, breathe."]);
             saveGame(); } }]:[]),
         { t:"Jump (Agility)", fn:()=>{ ev.done=true;
-            if (check("agi",11)){ say(["You fly like a frightened, beautiful idiot. Across."].concat(growLines())); }
-            else hurt(8,"You hit the far lip badly. The wind laughs in a mammal way.");
-            saveGame(); } },
+            check("agi",11,(ok)=>{
+              if (ok){ say(["You fly like a frightened, beautiful idiot. Across."].concat(growLines())); }
+              else hurt(8,"You hit the far lip badly. The wind laughs in a mammal way.");
+              saveGame(); }); } },
         ...(countItem("Rope & Hook")? [{ t:"Climb down into it (Rope & Hook)", fn:()=>{ ev.done=true;
             useFromInv("Rope & Hook",1);
             chasmGo(["You feed the line out and go down the way the water would.","The hole was never decoration. One floor of the dark hands you to the next."]); } }]:[]),
         { t:"Lower yourself down and take the drop (Strength)", fn:()=>{ ev.done=true;
-            if (check("str",10)){ chasmGo(["You lower yourself, drop, and land in a crouch you will brag about later."].concat(growLines())); }
-            else { hurt(5,"The drop is honest about its height. You pay in blood and arrive below.");
-                   chasmGo(["Bruised, one floor down, and still walking."]); } } },
+            check("str",10,(ok)=>{
+              if (ok){ chasmGo(["You lower yourself, drop, and land in a crouch you will brag about later."].concat(growLines())); }
+              else { hurt(5,"The drop is honest about its height. You pay in blood and arrive below.");
+                     chasmGo(["Bruised, one floor down, and still walking."]); }
+              saveGame(); }); } },
         { t:"Back off", fn:()=>{ stepBack(); } }
       ]);
     });
@@ -2987,12 +3010,13 @@ function shrineEvent(ev){
   showText(["A niche of stacked tibias. In front: a hunk of votive fat burning without heat.","An older faith. It does not ask. It offers."], ()=>{
     showMenu("OLD FAITH", [
       { t:"Kneel (Will)", fn:()=>{ ev.done=true;
-          if (check("wll",9)){ game.player.maxhp+=2; game.player.hp+=2;
-            say(["The fat-flame leans toward you. Something vast and indifferent approves for exactly one breath.",
-                 "Max HP +2."]);
-            findLore("ribs","the old faith's quiet offer"); }
-          else hurt(2,"The flame flickers through you like a cold draft. You left something here. You will know what, later.");
-          saveGame(); } },
+          check("wll",9,(ok)=>{
+            if (ok){ game.player.maxhp+=2; game.player.hp+=2;
+              say(["The fat-flame leans toward you. Something vast and indifferent approves for exactly one breath.",
+                   "Max HP +2."]);
+              findLore("ribs","the old faith's quiet offer"); }
+            else hurt(2,"The flame flickers through you like a cold draft. You left something here. You will know what, later.");
+            saveGame(); }); } },
       { t:"Snuff it for the votive fat (loot)", fn:()=>{ ev.done=true;
           const l=rollLoot(game.dungeon.tierNow,1);
           say(["Greedy, but warm-handed. You pocket the fat."], ()=>{ takeMany(l, null); });
@@ -3044,16 +3068,18 @@ function meetAdventurer(){
             p.gold-=toll;
             say([line]); saveGame(); } },
         { t:"Talk them down (Wits)", fn:()=>{
-            if (check("wit",11)) say(["You convince them you are cursed - inhabited by something with opinions. Nobody wants that cargo."]);
-            else say(["They laugh. Then they beat the toll out of you, and a little extra."], ()=>{
-              hurt(4,null); p.gold=Math.floor(p.gold*0.6); });
-            saveGame(); } },
+            check("wit",11,(ok)=>{
+              if (ok) say(["You convince them you are cursed - inhabited by something with opinions. Nobody wants that cargo."]);
+              else say(["They laugh. Then they beat the toll out of you, and a little extra."], ()=>{
+                hurt(4,null); p.gold=Math.floor(p.gold*0.6); });
+              saveGame(); }); } },
         { t:"Fight", fn:()=>{ startCombat({ n:who+"'s Cutter", mhp:12+game.dungeon.tierNow*4, hp:12+game.dungeon.tierNow*4,
             atk:2+game.dungeon.tierNow, tr:null, artSeed:irnd(2147483647), human:true }); } },
         { t:"Run (Agility)", fn:()=>{
-            if (check("agi",10)) say(["You melt into the dark. Footsteps curse behind you."]);
-            else say(["They catch your pack strap."], ()=>{ hurt(2,null); p.gold=Math.floor(p.gold*0.85); });
-            saveGame(); } }
+            check("agi",10,(ok)=>{
+              if (ok) say(["You melt into the dark. Footsteps curse behind you."]);
+              else say(["They catch your pack strap."], ()=>{ hurt(2,null); p.gold=Math.floor(p.gold*0.85); });
+              saveGame(); }); } }
       ]);
     });
   } else {
@@ -3063,9 +3089,10 @@ function meetAdventurer(){
         { t:"Accept the duel", fn:()=>{ startCombat({ n:who+" the Duelist", mhp:14+game.dungeon.tierNow*3, hp:14+game.dungeon.tierNow*3,
             atk:2+game.dungeon.tierNow, tr:null, artSeed:irnd(2147483647), human:true, duel:true }); } },
         { t:"Talk it out (Wits)", fn:()=>{
-            if (check("wit",9)){ say(["You point out that screaming draws the things with many opinions.",
-              who+" concedes and shares a flask."]); p.stam=clamp(p.stam+10,0,maxStam()); }
-            else say(["\"Coward, then.\" The word follows you deeper than the corridor does."]); } },
+            check("wit",9,(ok)=>{
+              if (ok){ say(["You point out that screaming draws the things with many opinions.",
+                who+" concedes and shares a flask."]); p.stam=clamp(p.stam+10,0,maxStam()); }
+              else say(["\"Coward, then.\" The word follows you deeper than the corridor does."]); }); } },
         { t:"Walk away", fn:()=>{ stepBack(); } }
       ]);
     });
@@ -3110,10 +3137,11 @@ function fellowsMenu(owe){
   const opts=[];
   if (p.gold>=owe) opts.push({ t:"Pay the "+owe+"g you owe", fn:pay });
   opts.push({ t:"Talk your way into paying later (Wits)", fn:()=>{
-      if (check("wit",11)){
-        say(["Your story about the weather, the market, the next dive - and it buys you this once, exactly one more dive.",
-             "\"Later, then. The Fellows keep a patient book.\""], ()=>saveGame());
-      } else fellowsBeat(owe); } });
+      check("wit",11,(ok)=>{
+        if (ok){
+          say(["Your story about the weather, the market, the next dive - and it buys you this once, exactly one more dive.",
+               "\"Later, then. The Fellows keep a patient book.\""], ()=>saveGame());
+        } else fellowsBeat(owe); }); } });
   opts.push({ t:"Take the beating", fn:()=>fellowsBeat(owe) });
   showMenu("THE KINDLY FELLOWS WAIT", opts);
 }
@@ -3175,21 +3203,23 @@ function bossOptions(ev,B){
         }
         return;
       }
-      if (check(B.stat,B.dc)){
-      bumpRep(B);
-      say(B.talk, ()=>{
-        const got=grantBossLore(B,"the "+cap(B.id)+"'s strange arithmetic");
-        const back=got? ["It considers you a little longer, in whatever way such things consider.",
-                          "Something true was handed across the gap, in whatever passes for hands, and quietly pocketed by your mind."]
-                      : ["It considers you a little longer, in whatever way such things consider.",
-                          "It has said its say; the rest of it is figures you cannot read."];
-        say(back, ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B)));
+      check(B.stat,B.dc,(ok)=>{
+        if (ok){
+        bumpRep(B);
+        say(B.talk, ()=>{
+          const got=grantBossLore(B,"the "+cap(B.id)+"'s strange arithmetic");
+          const back=got? ["It considers you a little longer, in whatever way such things consider.",
+                            "Something true was handed across the gap, in whatever passes for hands, and quietly pocketed by your mind."]
+                        : ["It considers you a little longer, in whatever way such things consider.",
+                            "It has said its say; the rest of it is figures you cannot read."];
+          say(back, ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B)));
+        });
+        } else if (B.harsh){
+        say(B.talkFail, ()=>{ startCombat(bossFoe(B,ev)); });
+      } else {
+        say(B.talkFail, ()=>{ showHint("It dims, wounded, and keeps its own counsel."); showMenu(B.name.toUpperCase(), bossOptions(ev,B)); });
+      }
       });
-      } else if (B.harsh){
-      say(B.talkFail, ()=>{ startCombat(bossFoe(B,ev)); });
-    } else {
-      say(B.talkFail, ()=>{ showHint("It dims, wounded, and keeps its own counsel."); showMenu(B.name.toUpperCase(), bossOptions(ev,B)); });
-    }
   } });
   }
   if (B.trade && repOf(B)>=1 && !ev.traded && countItem(B.trade.want)>0){
@@ -3372,19 +3402,46 @@ function growLines(){
   const gl=statGainLine();
   return gl? [gl] : [];
 }
-function check(stat, dc){
+/* ----- checks: stat + d6, and the die is yours to stop -----
+   A check is your stat against the deep's tariff, and ONE visible die that
+   tumbles until YOU catch it - the face showing when you stop it is the
+   roll, so the dice you throw are the dice you earn. Wounds and ills weigh
+   the stat down before the die ever spins. The tariff graduates by band of
+   five floors: fair at stat 1 in the first band, hard to make with stat 1
+   by the second, mathematically impossible at stat 1 from the third (the
+   best a stat-1 hand can throw is 7). Town keeps its own flat tariff. */
+function checkNeed(dc){
+  const cls=Math.max(0,Math.min(2,dc-9)); /* the old 9/10/11 live on as the difficulty class */
+  if (!game.dungeon) return 5+cls;
+  const b=bandOf(game.dungeon.depth);
+  const grad= b<=2? 2*b : 4+(b-2); /* 0,2,4 then +1 a band: the deep asks for a grown body */
+  return 4+grad+cls;
+}
+function check(stat, dc, onDone){
   const p=game.player;
   useStat(stat);
-  /* the six-sider rides along on every check: d10+d6-3.5 keeps the old mean
-     (5.5 - the d6 averages 3.5) so every DC keeps its center of gravity,
-     but the spread runs wider both ways: desperate checks get a little more
-     desperate (a min roll of -1.5) and strong matchups reach further (max
-     +12.5). Passes exactly when d10+d6 >= dc+4. */
-  const r1=d10(), r2=d6();
-  if (!game.combat) checkFx={ label:(STAT_NAMES[stat]||stat).toUpperCase(), r1:r1, r2:r2, dc:dc, ok:false, t0:worldTick };
-  const ok= r1+r2-3.5+p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)>=dc;
-  if (checkFx) checkFx.ok=ok;
-  return ok;
+  const eff= p[stat]-p.wounds.length-(p.ills? p.ills.length : 0);
+  const need=checkNeed(dc);
+  if (game.combat){ /* no check lives in combat today; if one ever does, it resolves unseen */
+    const ok= eff+1+irnd(6)>=need;
+    if (onDone) onDone(ok);
+    return;
+  }
+  checkDice={ label:(STAT_NAMES[stat]||stat).toUpperCase(), eff:eff, need:need,
+    v:1+irnd(6), s1:18, st:false, t0:worldTick, onDone:onDone||null }; /* 18 ticks a face: the 0.3s floor */
+}
+function rollCheckFrame(){
+  const d=checkDice;
+  if (tap("z")||tap(" ")||tap("enter")) d.st=true;
+  if (worldTick%4===0) sfx("tick");
+  if (d.st && !d._c){ d._c=true; sfx(d.v===6? "six":"click"); }
+  if (!d.st) d.v=1+Math.floor(worldTick/d.s1)%6;
+  if (d.st){
+    const ok= d.eff+d.v>=d.need;
+    checkFx={ label:d.label, eff:d.eff, v:d.v, need:d.need, ok:ok, t0:worldTick }; /* the verdict rides a while */
+    checkDice=null;
+    if (d.onDone) d.onDone(ok);
+  }
 }
 function hurt(n, msg){
   const p=game.player;
@@ -3815,7 +3872,7 @@ function beep(freq, dur, type, vol, slide){
 function sfx(name){
   if (!sndOn) return;
   switch(name){
-    case "tick":   beep(620+irnd(360), 0.03, "square", 0.015); break;
+    case "tick":   beep(620+(worldTick%360), 0.03, "square", 0.015); break; /* detune rides the world clock - no randomness in the display layer */
     case "click":  beep(880, 0.03, "square", 0.02); break;
     case "six":    beep(1318, 0.09, "square", 0.05); setTimeout(()=>beep(1760, 0.12, "square", 0.04), 60); break;
     case "crit":   beep(880, 0.08, "square", 0.06); setTimeout(()=>beep(1318, 0.1, "square", 0.06), 70); setTimeout(()=>beep(1760, 0.16, "square", 0.06), 150); break;
@@ -4326,8 +4383,9 @@ function meetCommando(){
                  "\"Profitable dropping,\" he says, and the lanterns let you pass."]); }
           else { say(["Your purse says what your mouth won't.","The officer's arithmetic becomes a sword-draw."], ()=>startCombat(commandoFoe())); } } },
       { t:"Slip into a side gallery (Agility)", fn:()=>{
-          if (check("agi",11)) say(["You fold sideways into a crack in the wall. The lanterns pass. The crown's arithmetic does not include you."]);
-          else say(["Your boot finds the one loose stone in the tunnel's ceiling.","The lanterns wheel."], ()=>startCombat(commandoFoe())); } },
+          check("agi",11,(ok)=>{
+            if (ok) say(["You fold sideways into a crack in the wall. The lanterns pass. The crown's arithmetic does not include you."]);
+            else say(["Your boot finds the one loose stone in the tunnel's ceiling.","The lanterns wheel."], ()=>startCombat(commandoFoe())); }); } },
       { t:"Refuse. The dark was here first.", fn:()=>{
           startCombat(commandoFoe()); } }
     ]);
@@ -5908,13 +5966,14 @@ function vendorMenu(st){
       say(["You eat standing up, out of the wind. Broth, bread end, something with salt.","The warmth reaches your hands before your chest. Stamina +25."]); saveGame();
     }},
     { t:"Slip a roll into your pocket (Agility)", fn:()=>{
-      if (check("agi",10)){ p.stam=Math.min(p.maxstam,p.stam+10); sfx("coin");
-        say(["The stall's owner argues with a left-handed customer. The roll is yours.","Nobody runs a city block on an empty stomach. Stamina +10."]); saveGame();
-      } else {
-        const fine=Math.min(p.gold,5); p.gold-=fine; sfx("lose");
-        say(["A ladle arrives at your fingers faster than you would have believed.","\"Five. For the roll you thought about.\" You pay the "+fine+"g and mean it."]); saveGame();
-      }
-    }},
+      check("agi",10,(ok)=>{
+        if (ok){ p.stam=Math.min(p.maxstam,p.stam+10); sfx("coin");
+          say(["The stall's owner argues with a left-handed customer. The roll is yours.","Nobody runs a city block on an empty stomach. Stamina +10."]); saveGame();
+        } else {
+          const fine=Math.min(p.gold,5); p.gold-=fine; sfx("lose");
+          say(["A ladle arrives at your fingers faster than you would have believed.","\"Five. For the roll you thought about.\" You pay the "+fine+"g and mean it."]); saveGame();
+        }
+      }); } },
     { t:"Where does all this food come from?", fn:()=>{
       say(["\"Up. Everything comes up. Lamp orchards, the grain stairs, rain-fish off the cistern landings.\"","\"And none of it from down there, whatever the deep-traders claim.\" They nod at the cobblestones."]);
     }},
@@ -6808,41 +6867,39 @@ function drawAmbience(){
   mainVignette(); grain();
 }
 
-/* ----- the check, made visible: every stat check leaves a brief replay of
-   its true roll - the ten-sider's number, the six-sider's pips, the need,
-   and the verdict - tumbling for a breath, then settling, then fading.
-   The dice shown ARE the dice rolled: the values were recorded in check()
-   the moment they were used. Combat keeps its own catchable dice. ----- */
-let checkFx=null;
-function checkFxFace(ix){ /* what die ix shows right now (display only) */
-  if (!checkFx) return 0;
-  const age=worldTick-checkFx.t0;
-  if (ix===0) return age<14? 1+worldTick%10 : checkFx.r1;
-  return age<22? 1+worldTick%6 : checkFx.r2;
-}
+/* ----- the check, caught by hand: every stat check is ONE visible die that
+   tumbles until you stop it - the face showing when you catch it is the roll,
+   and the need, your weighted stat, and the verdict ride the same box. The
+   die you see IS the die used: it was rolled the moment the check armed, and
+   catching it only chooses the moment. Combat keeps its own catchable dice. ----- */
+let checkFx=null, checkDice=null;
 function checkFxDraw(){
-  if (!checkFx) return;
-  if (game && game.combat){ checkFx=null; return; } /* combat rolls its own */
-  const age=worldTick-checkFx.t0;
+  if (game && game.combat){ checkFx=null; checkDice=null; return; } /* combat rolls its own */
+  const d=checkDice, f=checkFx;
+  if (!d && !f) return;
+  const bx=W/2-46, by=52, j=worldTick%2;
+  if (d){ /* the die is in the air: catch it */
+    box(bx,by,92,40,"rgba(8,6,10,0.92)");
+    txt("- "+d.label+" CHECK",bx+6,by+4,"#cfc6b4");
+    txt("need "+d.need,bx+64,by+4,"#726a7c");
+    const ox= j;
+    ctx.fillStyle="#e8e0cf"; ctx.fillRect(bx+8+ox,by+15,22,18);
+    ctx.strokeStyle="#372c3a"; ctx.strokeRect(bx+8.5+ox,by+15.5,21,17);
+    txt(String(d.v),bx+14+ox,by+20,"#1c141f");
+    drawDie(bx+36,by+15,1+worldTick%6,false);
+    txt(d.eff+" + die",bx+66,by+21,"#8c8494");
+    return;
+  }
+  const age=worldTick-f.t0;
   if (age>150){ checkFx=null; return; }
   const fade=age>130? (150-age)/20 : 1;
-  const bx=W/2-46, by=52, j=worldTick%2;
   ctx.globalAlpha=fade;
   box(bx,by,92,40,"rgba(8,6,10,0.92)");
-  txt("- "+checkFx.label+" CHECK",bx+6,by+4,"#cfc6b4");
-  txt("need "+checkFx.dc,bx+64,by+4,"#726a7c");
-  /* the ten-sider: a number face, tumbling then settling */
-  const ox= age<14? j:0;
-  ctx.fillStyle="#e8e0cf"; ctx.fillRect(bx+8+ox,by+15,22,18);
-  ctx.strokeStyle= age>=14? "#f5d67a":"#372c3a"; ctx.strokeRect(bx+8.5+ox,by+15.5,21,17);
-  txt(String(checkFxFace(0)),bx+14+ox,by+20,"#1c141f");
-  if (age===14) sfx("click");
-  /* the six-sider: honest pips */
-  const ox2= age<22? j:0;
-  drawDie(bx+36+ox2,by+15,checkFxFace(1),age>=22);
-  if (age===22) sfx(checkFx.r2===6? "six":"click");
-  /* the verdict */
-  if (age>=22) txt(checkFx.ok? "PASS":"FAIL",bx+72,by+21,checkFx.ok? "#e0b95a":"#b65f4a");
+  txt("- "+f.label+" CHECK",bx+6,by+4,"#cfc6b4");
+  txt("need "+f.need,bx+64,by+4,"#726a7c");
+  drawDie(bx+8,by+15,f.v,true); /* the die you caught: the exact face that decided it */
+  txt(f.eff+"+"+f.v,bx+38,by+21,"#cfc6b4");
+  if (age>=8) txt(f.ok? "PASS":"FAIL",bx+72,by+21,f.ok? "#e0b95a":"#b65f4a");
   ctx.globalAlpha=1;
 }
 function drawJuice(){
@@ -7336,6 +7393,7 @@ function frame(){
   if (critPulse>0) critPulse--;
   if (hbThrob>0) hbThrob--;
   if (gDice){ rollDiceFrame(); }
+  else if (checkDice){ rollCheckFrame(); } /* a check die in the air holds the whole world still */
   else if (!game) updateTitle();
   else {
     if (game.state==="base") updateBase();

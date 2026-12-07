@@ -1937,3 +1937,55 @@ own roads deeper: from every doorway, packed earth runs back to the cobbles.
   chkfxrig 21/21, chkd6rig 12/12, growrig 29/29. growdiff (zero-pixel town
   diff vs HEAD) is superseded this round: the round intentionally changes
   town rendering, and pathrig's masked diff is the honest replacement.
+
+## 46 - The new law of the body (rules round A)
+
+User ruling, from a rules conversation: stats start at 1; checks are
+stat + D6 with the die catchable; the delve tariff graduates by bands of
+five (fair at stat 1 on floors 1-5, hard at stat 1 on 6-10, impossible at
+stat 1 from 11); old saves are deleted - a new version starts. (Later
+rulings of the same conversation - invisible creature dice, no Guard,
+weapon special attacks instead of Cut Deep, guaranteed themed loot, dice
+speed floor 0.3s with 0.01s per point of agility difference - are rounds
+B and C, not this one.)
+
+- **Stats born at 1.** newGame starts str/agi/wit/wll at 1 (were 3). The
+  1-in-10 growth-by-use ledger is untouched and now load-bearing: it is the
+  ladder the tariff demands.
+- **Checks are stat + one caught die.** check() is rebuilt: it arms a
+  single visible d6 (rolled once at arm - 18 ticks a face, the 0.3s floor)
+  that tumbles until the player presses; the face showing when caught IS
+  the roll; pass = stat - wounds - ills + die >= need. The world holds
+  still while the die is in the air (a frame gate beside the combat/gamble
+  dice gates), the verdict stamps gold PASS / dull red FAIL beside the
+  need, lingers ~2.5s, fades. All 21 check call sites (20 found by
+  literal grep, 1 boss site with a dynamic stat found by sweep) converted
+  to callbacks; no synchronous consumer of check() remains. The old
+  d10+d6-3.5 math and the resolved-then-shown widget are gone - replaced,
+  not orphaned. The tick sound's detune now rides the world clock (the
+  audio layer consumed randomness in the display window; the standing law
+  forbids it).
+- **The tariff.** checkNeed(): the old 9/10/11 call-site DCs live on as a
+  difficulty class (0/1/2); town = 5 + class; the delve = 4 + class +
+  graduation of 2 per band for the first three bands (needs 4-6, 6-8,
+  8-10) then +1 per band after, so the endgame asks for a grown body
+  rather than an impossible one (band 20: 25-27).
+- **Saves.** The key is openings_save_v2; the old openings_save is deleted
+  on boot and never read or written again.
+- **Evidence (rulesrig, 18/18):** stats born at 1; saves write v2 and the
+  old key is absent; an old save is ignored; town tariff 5/6/7; delve
+  tariff exact across depths 1/5/6/10/11/15/16/50/96 x classes 0-2; stat 1
+  never passes a band-3 check (0/20 seeded trials - the mathematics
+  forbids it); the die hangs until caught (10 uncaught frames leave it
+  tumbling); the catch resolves with the honest math; one check consumes
+  exactly one random; wounds subtract before the spin; the verdict fades;
+  combat resolves unseen; 400-frame soak; end-to-end: a real menu option
+  arms the die, the catch fires the callback and opens the result text.
+  growrig2 6/6 (rebuilt after another /tmp wipe took the old battery):
+  1-in-10 rate over 10k, gains land on the lead stat, growLines rides
+  [] or one line, the line states the true new value, 22 delve events pay
+  a sane toll. pathrig/chkfxrig/chkd6rig/growrig were lost to the wipe;
+  this round changes no rendered pixels outside the check widget (the HUD
+  shows no stat digits), so their town-render coverage is not implicated;
+  chkd6rig and chkfxrig are superseded outright by rulesrig - the d10+d6
+  math and the replay widget they tested no longer exist.

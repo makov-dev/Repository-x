@@ -349,21 +349,17 @@ and stamped on the screen. Brawlers thicken; trap-readers sharpen; the ones
 who keep their nerve against the foul air find more of it. Old saves wake
 with an empty ledger and start their own.
 
-**Every check now rolls the six-sider too.** A stat check is `d10 + d6 −
-3.5 + stat − wounds − ills` against the difficulty: the d6 averages exactly
-3.5, so every difficulty keeps its old center of gravity — but the spread
-runs wider both ways. Comfortable matchups got a little safer and desperate
-ones a little more desperate; the floor of a check is now a −1.5 disaster
-and the ceiling a +12.5 longshot. Deserve the odds and they mostly hold;
-gamble at the edge and the dice have new opinions.
-
-**And you see it happen.** Every check now shows its roll: a small box over
-the screen where the ten-sider tumbles as a number face and the six-sider
-tumbles in pips, settles on the exact values that were rolled, and stamps
-its verdict — gold PASS, dull red FAIL — beside the difficulty you needed.
-The dice you see are the dice used: the numbers are captured the moment the
-roll resolves, then fade. Combat keeps its own catchable dice; the town and
-the deep get the honest replay.
+**The new law of the body.** This is a new version of the game: old saves
+are deleted on boot, and every body is born at **1** in Strength, Agility,
+Wits and Will. A stat check is your **stat + one die you stop yourself** —
+a single visible d6 tumbles and the face showing when you catch it is the
+roll; wounds and ills weigh the stat down before the die ever spins. The
+tariff graduates by band of five floors: fair at stat 1 on floors 1–5,
+hard to make with stat 1 on 6–10, mathematically impossible at stat 1 from
+11 down (the best a stat-1 hand can throw is 7). The deep therefore demands
+a grown body — the 1-in-10 growth that rides inside every kill and cleared
+obstacle is the ladder. Town checks keep a flat tariff; the die you catch
+is the die that decides, stamped gold PASS or dull red FAIL beside the need.
 
 **Every doorway has its worn path.** Each building's doorway is carved once
 when the town is built: the front-row tile nearest the cobbles, ties falling
@@ -863,7 +859,8 @@ stand beside the door, on dry ground when the ground offers any.
 
 ## Systems summary
 
-- Stats: STR/AGI/WIT/WLL; checks are d10 + stat − wounds vs difficulty.
+- Stats: STR/AGI/WIT/WLL, born at 1; checks are stat + one caught d6 vs the
+  band-graduated tariff (wounds and ils weigh the stat down).
 - Stamina economy gates everything: delving, training, burial — and
   honest work, which spends it at a loss. Stamina can run into **debt**:
   it may sink to -25, and crossing under zero (then again at -8, -16,
