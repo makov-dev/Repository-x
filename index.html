@@ -6412,7 +6412,20 @@ function drawFacilities(f,camX,camY){
     if (gx<-3||gy<-3||gx>VWz+2||gy>VHz+2) continue;
     const vk=(r.cx*7+r.cy*13+r.w*31+r.h*17)%10;
     const solid=(tx,ty)=>{ const g2=f.grid[r.y+ty]&&f.grid[r.y+ty][r.x+tx]; return g2!=="."; };
-    const put=(tx,ty,w2,h2,col)=>{ if (solid(tx,ty)) return; ctx.fillStyle=col; ctx.fillRect(gx*8+tx*8+1, gy*8+ty*8+1, w2, h2); };
+    /* a carpet is laid tile by tile: every tile it covers must be floor, so
+       a rug stops at the wall or the stair instead of crossing the border */
+    const put=(tx,ty,w2,h2,col)=>{
+      const x0=gx*8+tx*8+1, y0=gy*8+ty*8+1;
+      const tx0=Math.floor(x0/8), tx1=Math.floor((x0+w2-0.01)/8);
+      const ty0=Math.floor(y0/8), ty1=Math.floor((y0+h2-0.01)/8);
+      for (let tyy=ty0;tyy<=ty1;tyy++) for (let txx=tx0;txx<=tx1;txx++){
+        if (solid(txx-gx,tyy-gy)) continue;
+        const sx=Math.max(x0,txx*8), ex=Math.min(x0+w2,txx*8+8);
+        const sy=Math.max(y0,tyy*8), ey=Math.min(y0+h2,tyy*8+8);
+        if (ex<=sx||ey<=sy) continue;
+        ctx.fillStyle=col; ctx.fillRect(sx,sy,ex-sx,ey-sy);
+      }
+    };
     switch(vk){
       case 0: for (let tx=1;tx<r.w-1;tx++){ put(tx,1,6,3,"#3f2e1e"); if(!solid(tx,1)){ ctx.fillStyle="#5a4530"; ctx.fillRect(gx*8+tx*8+1, gy*8+9, 6,1); } } break;
       case 1: if (r.h>4) for (let tx=1;tx<r.w-1;tx++){ put(tx,2,6,2,"#3a2626"); } break;
@@ -7482,6 +7495,7 @@ window.__openings={
   get pacts(){ return game && game.flags? (game.flags.pacts||{}) : {}; },
   get errands(){ return game && game.flags? (game.flags.errands||{}) : {}; }
 };
+
 
 </script>
 </body>

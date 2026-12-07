@@ -2011,3 +2011,25 @@ is constant for the life of the roll. Only `rollCheckFrame` reads
 original 18 - a newborn's Wits arms a die at s1=18; Wits 6 arms at 21;
 Wits 11 arms at 24. growrig2 6/6 unchanged (growth does not test pace);
 smoke green on the spliced file.
+
+## 48 - Carpets stop at the door (facility rugs clipped tile by tile)
+
+**Bug (user report):** "weird artifacts in the dungeon where carpets go
+over the room borders."
+
+**Root cause:** `drawFacilities`'s `put(tx,ty,w2,h2,col)` checked only the
+ANCHOR tile for floor, then painted a rectangle up to 20x20 px (2.5x2.5
+tiles) - so a rug anchored on floor happily painted across the
+neighbouring wall ring, a doorway, or a stairs tile. carpetrig proved it
+against the shipped blob: 40 offending tile-covers across 12 floors
+(e.g. a #2c5566 pool carpet painting over a `<` stairs tile).
+
+**Fix:** `put` now lays the carpet tile by tile - it walks every tile the
+rectangle covers, skips any tile that is not ".", and fills only the
+rect/tile intersection. A rug therefore stops at the wall or the stair
+instead of crossing the border. Companion accent strokes were already
+anchor-guarded and stay as they were.
+
+**Evidence (carpetrig):** pre-fix 1 fail / 40 offenses; post-fix 7840
+carpet fills across 12 floors x depths 1-12, 0 tile-covers on a non-floor
+tile. rulesrig 21/21 and smoke unaffected.
