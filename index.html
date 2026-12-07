@@ -3428,7 +3428,10 @@ function check(stat, dc, onDone){
     return;
   }
   checkDice={ label:(STAT_NAMES[stat]||stat).toUpperCase(), eff:eff, need:need,
-    v:1+irnd(6), s1:18, st:false, t0:worldTick, onDone:onDone||null }; /* 18 ticks a face: the 0.3s floor */
+    /* the reading pace: 0.3s a face at a newborn's Wits, and 0.01s slower
+       a face for every point of Wits - a studied mind reads a trap calmly,
+       while combat dice (round B) will keep the agility-difference law */
+    v:1+irnd(6), s1:18+Math.round(0.6*(p.wit-1)), st:false, t0:worldTick, onDone:onDone||null };
 }
 function rollCheckFrame(){
   const d=checkDice;

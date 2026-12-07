@@ -360,6 +360,10 @@ hard to make with stat 1 on 6–10, mathematically impossible at stat 1 from
 a grown body — the 1-in-10 growth that rides inside every kill and cleared
 obstacle is the ladder. Town checks keep a flat tariff; the die you catch
 is the die that decides, stamped gold PASS or dull red FAIL beside the need.
+The die reads at its own pace, and Wits sets it: 0.3s a face for a newborn
+body, and 0.01s slower a face for every point of Wits — a studied mind reads
+a trap calmly while the unlettered eye races it. (Combat dice will keep the
+agility-difference law when the combat law is rewritten.)
 
 **Every doorway has its worn path.** Each building's doorway is carved once
 when the town is built: the front-row tile nearest the cobbles, ties falling

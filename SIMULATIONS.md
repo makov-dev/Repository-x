@@ -1989,3 +1989,25 @@ B and C, not this one.)
   shows no stat digits), so their town-render coverage is not implicated;
   chkd6rig and chkfxrig are superseded outright by rulesrig - the d10+d6
   math and the replay widget they tested no longer exist.
+
+## 47 - The reading pace (Wits sets the catch)
+
+**Ruling:** check dice run at the flat 0.3s floor only for a newborn body;
+the pace is regulated by Wits, at 0.01s slower a face per point. (The
+agility-difference law stays reserved for combat dice when the combat law
+is rewritten in round B - traps have no agility to differ from, but a
+studied mind reads a trap calmly.)
+
+**The formula:** `s1 = 18 + Math.round(0.6 * (p.wit - 1))` ticks per face.
+Wits 1 = 18 ticks = 0.3s; Wits 6 = 21 ticks = 0.35s; Wits 11 = 24 ticks =
+0.4s. The raw (unwounded) Wits is used on purpose: the "weep" trait drains
+the body's sharpness, and a body whose wits are weeping away should feel
+its reading pace slip. 0.6 ticks/point is exact: 0.01s is 0.6 frames at
+60fps, and the tick counter rounds once, at birth of the die, so the pace
+is constant for the life of the roll. Only `rollCheckFrame` reads
+`checkDice.s1` - combat dice keep their own cadence untouched.
+
+**Evidence (rulesrig, now 21/21):** the three pace asserts ride behind the
+original 18 - a newborn's Wits arms a die at s1=18; Wits 6 arms at 21;
+Wits 11 arms at 24. growrig2 6/6 unchanged (growth does not test pace);
+smoke green on the spliced file.
