@@ -770,6 +770,19 @@ gap, which is the discipline's one mercy — it does not grieve. Outlast
 the rotation and the last one goes down in the stance it was posted in,
 leaving **The King's Last Orders**: a sealed warrant, still carried on
 duty a hundred years past the end of the duty.
+And they are not patrolling at random, either: the farthest room from
+the entrance is the throne room, the sentry is posted between the door
+and the king, and it holds that post - walks home if a fight drags it
+off, shuffles in place otherwise - because on the throne, seated the
+way a man sits when the sitting is the duty, is the king: a hundred
+years dead, the regalia still on, the eye sockets burnt out, not empty
+but scorched from the inside, the way a lamp goes out that looked at
+something too bright to survive looking at. Search the body and you get
+**The King's Signet** (still warm, and it is not the room that warms
+it) - and three sets of boots come to attention somewhere behind you,
+because the formation converges on a thief, in step, from anywhere on
+the floor. You can also kneel, and be counted; nothing was ever going
+to answer, but the posture is correct.
 
 ## The loop
 

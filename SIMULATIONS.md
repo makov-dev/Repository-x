@@ -3640,3 +3640,93 @@ assert for the wound sites had to COUNT (`===1` raw line, inside
 hurtFoe itself) - a plain indexOf found the wrapper's own body.
 Battery green on rebuilt derived copies: combatrig 27, rulesrig 21,
 lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 418 asserts total.
+
+## 71 - Floor 85: the throne room (they are guarding a ROOM, and in the
+room there is a king)
+
+Built from the brief: "they are specifically guarding a throne room, on
+the throne there is a corpse of the king with burnt out eye sockets."
+The formation keeps everything the last round gave it (the wound law,
+the rotation, the three bodies) - what changes is WHY it stands where it
+stands: the farthest room from the entrance is now the throne room, and
+the patrol is a posted sentry, not a wanderer.
+
+- **The throne room.** `placeGuards()` keeps the warden's law (farthest
+  room from the entrance) and makes it mean something: that room IS the
+  throne room. The throne stands at the room's center (`type:"throne"`
+  ev at `(tx,ty)`); the sentry is posted two tiles back DOWN the line
+  the entrance came in on - between the door and the king, because that
+  is where the posting is. (The first cut had the sign wrong and posted
+  the formation BEHIND its king, facing the wall; the rig's
+  between-law assert caught it, the fix is one sign.) The dais is
+  swept: whatever the floor left on the throne's tile or the post's is
+  marked `done` - replaced, never orphaned. The guard ev now carries
+  `hx,hy` (the post) and `rush:false`.
+- **Holding the post.** Off duty the sentry no longer patrols at
+  random: it HOLDS THE POST. Displaced (a fight can drag it half a
+  floor away), it walks home - any step that brings it closer (the
+  first cut only accepted steps that landed within one of the post,
+  which froze a sentry the fight had carried off; the rig's
+  walk-home assert caught that too) - and once on post it shuffles in
+  place (30% of steps, never more than one from the post, never onto
+  you). Sighted at 5 the greeting is unchanged: they do not challenge
+  you, they do not speak at all.
+- **The rush.** The guards' tick reads its cadence off the ev:
+  `(worldTick+ev.x*13+ev.y*7)%(ev.rush? guardsRushEvery() :
+  guardsStepEvery())` - the rush closes at 25 ticks to the patrol's 40.
+  Distance is nothing to a formation whose king has been robbed: a
+  rushing sentry crosses the whole floor in step and starts the fight
+  itself at contact.
+- **The king.** Walking onto the throne opens the only conversation a
+  corpse can have: three lines of `showText` (the regalia still on, the
+  posture still correct, and the eye sockets burnt out - not empty,
+  BURNT, scorched from the inside, the way a lamp goes out that looked
+  at something too bright to survive looking at; "Nothing told them he
+  was gone. Whatever he looked at, it looked back, and the household
+  never stopped guarding the room it happened in."), then the menu
+  **THE KING'S THRONE**:
+  - **Search the body** (once, `ev.searched`): **The King's Signet**
+    (value 88, `kind:"loot"`, book line written: heavy gold, the sigil
+    of a house that no longer exists - still warm, and it is not the
+    room that warms it) + `findLore("guards","the king's own hand")`.
+    And the theft is not free: the living patrol's `rush` is set, and
+    the convergence is said in the same breath ("three sets of boots
+    come to attention... you are not the king"). With no patrol left
+    alive the signet comes off in silence ("Nobody comes. The room
+    holds its silence around you like a formality."). A second search
+    is refused in the same voice.
+  - **Kneel, and be counted**: `game.flags.kingKneel=1`, repeat-aware
+    ("You have knelt here before. The floor remembers the shape of
+    it.").
+  - **Back away from the dais**: `stepBack()`.
+- **The picture.** `BOSS_SPR.throne` (10x12: stone throne, crown, pale
+  face, dark sockets with one flickering ember acc, robe, bone hands),
+  drawn by the roaming branch of `drawBosses` via a new `isT` flag in
+  all four guard lines (`ev.type!=="boss"`, the `B=` lookup and its
+  `if`, the `bx,by,face` branch, and the `BOSS_SPR` lookup
+  `isT? "throne"`). The tile-event mini-renderer still draws nothing
+  for unknown types - the throne relies on the big sprite, as the
+  warden and the mother do.
+
+**Rig:** bossrig 336 -> 352 (16 new throne asserts: the farthest room
+is the throne room with the throne at its heart, the post between king
+and entrance, the dais swept of other living evs, the walk-home law
+with the sentry displaced three tiles, the rush crossing the whole
+floor to a BFS-verified reachable spot and starting the fight itself,
+the throne menu's three options, the search paying the signet once with
+the rush set and the convergence said, the second search refused, the
+kneel counted and the second kneel remembered, the silent search with
+no patrol left, the book line, the sprite, the trigger-switch and isT
+wiring, and the rush cadence read off the ev). Rig lessons on record:
+(1) the between-law assert caught a REAL sign bug - the post was placed
+with `+vx` and the formation stood behind its king facing the wall;
+(2) the walk-home assert caught a REAL freeze bug - the homebound walk
+only accepted steps that landed within one of the post, so a sentry
+carried off by a fight stood frozen where the fight had left it;
+(3) the menu fns run on the FRAME, not the press - the dialog capture
+must come after `G.frame()`, the first run read empty pages; (4) the
+rush test must offer a BFS-reachable spot - the greedy mover
+(`wardenMove`, the shared roaming mover) is honest about walls and the
+first spot chosen was across a maze. Battery green on rebuilt derived
+copies: combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6,
+carpetrig 1 - 434 asserts total.

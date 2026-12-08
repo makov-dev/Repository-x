@@ -319,6 +319,7 @@ const ITEM_DESC={
   "The Mason's Trowel":"Bone-handled, still warm. It laid every wall you have ever walked through in the deep, and it is not out of work. Nothing else you carry has a trade; this has a career.",
   "The First Swaddle":"A wrapping of rotten-soft cloth, sized for a child that was never born to be one. It is still warm. Whatever it was wrapped in first is still in it, in the way families keep things.",
   "The King's Last Orders":"A sealed warrant, still carried the way it was carried: on duty, a hundred years past the end of the duty. The seal is unbroken. Nobody left to break it for.",
+  "The King's Signet":"Heavy gold, the sigil of a house that no longer exists. It came off a hand that held it a hundred years past the end of everything it ever signed. It is still warm, and it is not the room that warms it.",
   "A Child's Teddy":"Threadbare, loved past all repair. The house kept it neat for a guest who stopped coming. It is still loved. Now by you.",
   "A Wooden Horse":"Carved from a chair leg by someone small with time and a knife. It has carried more sieges than the city's garrison.",
   "A Doll With Ink Eyes":"Its eyes are written on, not sewn, in a hand that improved with practice. The last owner practiced elsewhere.",
@@ -2979,6 +2980,7 @@ function triggerEvent(ev){
     case "secret": secretEvent(ev); break;
     case "bonefurn": boneFurnEvent(ev); break;
     case "masonSkull": masonSkullEvent(ev); break;
+    case "throne": throneEvent(ev); break;
     case "boss": bossEvent(ev); break;
   }
 }
@@ -4021,7 +4023,7 @@ function updateBosses(f,d){
       continue;
     }
     if (ev.type==="guard"){
-      if ((worldTick+ev.x*13+ev.y*7)%guardsStepEvery()!==0) continue;
+      if ((worldTick+ev.x*13+ev.y*7)%(ev.rush? guardsRushEvery() : guardsStepEvery())!==0) continue;
       if (game.ui.mode || game.combat) continue;
       guardsStep(ev,f,d);
       continue;
@@ -5380,9 +5382,25 @@ function placeGuards(evs, floor){
   for (const r of floor.rooms){
     const cx=r.cx||Math.floor(r.x+r.w/2), cy=r.cy||Math.floor(r.y+r.h/2);
     const dist=Math.abs(cx-(start.cx||start.x))+Math.abs(cy-(start.cy||start.y));
-    if (dist>bd){ bd=dist; best=[cx,cy]; }
+    if (dist>bd){ bd=dist; best=r; }
   }
-  evs.push({ type:"guard", x:best[0], y:best[1], face:"lf", greeted:false, fighting:false });
+  /* the throne room IS the farthest room, and the throne stands at its
+     heart; the formation is posted between the door and the king - what
+     is left of the household guard, between what is left of the household */
+  const tx=best.cx||Math.floor(best.x+best.w/2), ty=best.cy||Math.floor(best.y+best.h/2);
+  let vx=tx-(start.cx||start.x), vy=ty-(start.cy||start.y);
+  const vl=Math.max(1,Math.abs(vx)+Math.abs(vy));
+  /* the post sits BETWEEN door and king: two tiles back down the line the
+     entrance came in on - the sign was wrong once and the formation stood
+     behind its king, facing the wall; the discipline deserved better */
+  let gx=tx-Math.round(vx/vl*2), gy=ty-Math.round(vy/vl*2);
+  if (gx<best.x||gy<best.y||gx>=best.x+best.w||gy>=best.y+best.h || (gx===tx&&gy===ty) || !floor.grid[gy] || floor.grid[gy][gx]==="#"){ gx=tx; gy=ty+1; }
+  if (gy<floor.h && floor.grid[gy] && floor.grid[gy][gx]==="#"){ gx=tx; gy=ty-1; }
+  /* the dais is swept: whatever the floor left on these tiles is the
+     throne's now (replaced, never orphaned) */
+  for (const e2 of evs){ if (e2.x===tx&&e2.y===ty) e2.done=true; if (e2.x===gx&&e2.y===gy) e2.done=true; }
+  evs.push({ type:"throne", x:tx, y:ty, searched:false });
+  evs.push({ type:"guard", x:gx, y:gy, hx:gx, hy:gy, face:"lf", greeted:false, fighting:false, rush:false });
 }
 function guardiansFoe(){
   const e=bossFoe(BOSS_BY_ID.guards, null);
@@ -5391,6 +5409,7 @@ function guardiansFoe(){
   return e;
 }
 function guardsStepEvery(){ return 40; }
+function guardsRushEvery(){ return 25; }
 function guardSighting(){ return 5; }
 function guardsStep(ev,f,d){
   const dist=Math.abs(ev.x-d.px)+Math.abs(ev.y-d.py);
@@ -5399,22 +5418,84 @@ function guardsStep(ev,f,d){
     say(["Three of them, marching in step where no king has marched for a hundred years: what is left of the household guard, mutated past their own mothers' recognition, and still on duty.",
          "They do not challenge you. They do not speak at all. You are in the king's house, and you are not the king - that is the whole of their thinking, and all of it that survived."]);
   }
-  if (dist<=guardSighting()+1){
-    /* the intruder is sighted: the formation advances, in step */
+  if (ev.rush || dist<=guardSighting()+1){
+    /* sighted - or the signet has been taken, and then distance is nothing:
+       the formation converges on the thief, in step */
     if (dist===1){ ev.fighting=true; startCombat(guardiansFoe()); return; }
     wardenMove(ev,f,d,1);
     return;
   }
-  /* off-duty hours: they patrol, in step, out of habit that outlived them */
-  if (irnd(100)<55){
+  /* off-duty hours: they HOLD THE POST - between the door and the king,
+     because that is where the posting is. a step home if the last fight
+     left them out of position; a small shuffle on post otherwise */
+  const off=Math.abs(ev.x-ev.hx)+Math.abs(ev.y-ev.hy);
+  if (off>1){
+    const sx=Math.sign(ev.hx-ev.x), sy=Math.sign(ev.hy-ev.y);
+    const tries= sx&&sy? (irnd(2)? [[sx,0],[0,sy]] : [[0,sy],[sx,0]]) : sx? [[sx,0]] : [[0,sy]];
+    for (const st of tries){
+      const nx=ev.x+st[0], ny=ev.y+st[1];
+      if (nx<1||ny<1||nx>=f.w-1||ny>=f.h-1) continue;
+      if (f.grid[ny]&&f.grid[ny][nx]==="#") continue;
+      if (nx===d.px&&ny===d.py) continue;
+      /* a sentry walked home accepts any step that brings it closer - a
+         fight can drag it half a floor away, and the old "within one of
+         the post" gate left it frozen where the fight had left it */
+      if (Math.abs(nx-ev.hx)+Math.abs(ny-ev.hy)<off){
+        if (st[0]!==0) ev.face= st[0]>0? "rt":"lf";
+        ev.x=nx; ev.y=ny; return;
+      }
+    }
+    return;
+  }
+  if (irnd(100)<30){
     const dd=[[1,0],[-1,0],[0,1],[0,-1]][irnd(4)];
     const nx=ev.x+dd[0], ny=ev.y+dd[1];
-    if (nx>0&&ny>0&&nx<f.w-1&&ny<f.h-1&&f.grid[ny]&&f.grid[ny][nx]!=="#" && !(nx===d.px&&ny===d.py)){
+    if (Math.abs(nx-ev.hx)+Math.abs(ny-ev.hy)<=1
+        && nx>0&&ny>0&&nx<f.w-1&&ny<f.h-1&&f.grid[ny]&&f.grid[ny][nx]!=="#" && !(nx===d.px&&ny===d.py)){
       if (dd[0]!==0) ev.face= dd[0]>0? "rt":"lf";
       ev.x=nx; ev.y=ny;
     }
   }
 }
+/* ----- the throne of the eighty-fifth: the king is still on it. a hundred
+   years dead, dressed for it, seated the way a man sits when the sitting
+   is the duty - and the eye sockets are burnt out, not empty: scorched
+   from the inside, the way a lamp goes out that looked at something too
+   bright to survive looking at ----- */
+function throneEvent(ev){
+  if (ev.done) return;
+  showText(["The throne room of the eighty-fifth. The banners are rags, the dais is dust, and on the throne, seated the way a man sits when the sitting is the duty, is the king.",
+    "A hundred years dead, and dressed for it: the regalia still on, the posture still correct, and the eye sockets burnt out - not empty, BURNT, scorched from the inside, the way a lamp goes out that looked at something too bright to survive looking at.",
+    "Nothing told them he was gone. Whatever he looked at, it looked back, and the household never stopped guarding the room it happened in."],
+    ()=>showMenu("THE KING'S THRONE",[
+    { t:"Search the body", d:"Whatever he kept on him, he kept it on duty.", fn:()=>{
+        if (ev.searched){ say(["You have already searched the body. There is nothing left on it, and nothing left of it that would mind."]); return; }
+        ev.searched=true;
+        takeOne({ n:"The King's Signet", v:88, kind:"loot", qty:1 }, null, ()=>{
+          findLore("guards","the king's own hand");
+          const f=curFloor();
+          const gv= f? (f.events||[]).find(e=>e.type==="guard"&&!e.done) : null;
+          if (gv){
+            gv.rush=true;
+            say(["You take the signet off a hand that has held it for a hundred years, and somewhere behind you, three sets of boots come to attention.",
+                 "The formation converges. You are in the king's house, you have taken from the king, and you are not the king."]);
+          } else {
+            say(["You take the signet off a hand that has held it for a hundred years. Nobody comes. The room holds its silence around you like a formality."]);
+          }
+          saveGame();
+        });
+    } },
+    { t:"Kneel, and be counted", fn:()=>{
+        say(["You kneel on the dais of a king who has been dead for a hundred years, in front of three of his guards if they are still standing, or alone with him if they are not.",
+             "Nothing answers. Nothing was ever going to answer. But the posture is correct, and somewhere on this floor whatever is left of the household takes note of the form.",
+             game.flags.kingKneel? "You have knelt here before. The floor remembers the shape of it." : "You are counted. It is not clear by what."]);
+        game.flags.kingKneel=1;
+        saveGame();
+    } },
+    { t:"Back away from the dais", fn:()=>{ stepBack(); } }
+  ]));
+}
+
 /* every wound the player deals lands in the FRONT guard - so the wound
    sites route through here, and the rotation answers them on the guard's
    own turn. no rotation saves a dead one: the front dies, the next steps
@@ -7696,6 +7777,21 @@ const BOSS_SPR={
        ".hhhh.",
        "..h.h."],
     m:{ h:"#4a4038", E:"#cbb89a" } },
+  throne:{ s:1,   /* the king, a hundred years on the throne: seated the
+                     way a man sits when the sitting is the duty - and
+                     the eye sockets are burnt out, not empty */
+    a:["..hhhhhhhh..",
+       ".hh......hh.",
+       ".hh.gggg.hh.",
+       ".hh.pEEp.hh.",
+       ".hhrrrrrrhh.",
+       ".hhrrrrrrhh.",
+       "..hrrrrrrh..",
+       "..hh.ss.hh..",
+       "..hh......hh",
+       ".hh......hh."],
+    m:{ h:"#575064", g:"#b08c3a", p:"#c9bda9", E:"#120b12", r:"#3a2f3c", s:"#c9bda9" },
+    acc:[ {x:6,y:3,c1:"#b03434",c2:"#3a1016",per:41,ph:0}] },
   guards:{ s:1,   /* the king's guard, remaining: three of what the
                      household guard is now, in step, points level -
                      still on duty, past the end of the duty */
@@ -8015,19 +8111,20 @@ function drawBosses(f,camX,camY){
     const isM= ev.type==="mother";
     const isH= ev.type==="husk";
     const isG= ev.type==="guard";
-    if (ev.type!=="boss" && !isJ && !isW && !isM && !isH && !isG) continue;
+    const isT= ev.type==="throne";
+    if (ev.type!=="boss" && !isJ && !isW && !isM && !isH && !isG && !isT) continue;
     if (ev.done || ev.dead || ev.fighting) continue;
-    const B= (isJ||isW||isM||isH||isG)? null : BOSS_BY_ID[ev.boss];
-    if (!isJ && !isW && !isM && !isH && !isG && !B) continue;
+    const B= (isJ||isW||isM||isH||isG||isT)? null : BOSS_BY_ID[ev.boss];
+    if (!isJ && !isW && !isM && !isH && !isG && !isT && !B) continue;
     let bx, by, face;
     if (isJ){ bx=ev.jx; by=ev.jy; face=ev.jface||"lf"; }
     else if (isW){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
-    else if (isM||isH||isG){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
+    else if (isM||isH||isG||isT){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
     else { bossLive(ev,f); bx=ev.bx; by=ev.by; face=ev.bface; }
     if (bx<camX-2 || bx>camX+VWz+1 || by<camY-2 || by>camY+VHz+1) continue;
     if (!f.seen.has(bx+","+by)) continue;
     if (!isJ && ev.boss==="choir" && !choirRoomLit(f,ev)) continue;   /* the choir is only ever seen by torchlight */
-    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : isM? "mother" : isH? "husk" : isG? "guards" : ev.boss]||BOSS_SPR.gnaw;
+    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : isM? "mother" : isH? "husk" : isG? "guards" : isT? "throne" : ev.boss]||BOSS_SPR.gnaw;
     const dim=clamp(1-(Math.hypot(bx-d.px,by-d.py)-1.5)/7.4,0.24,1);
     const x=(bx-camX)*T, y=(by-camY)*T, s=spr.s;
     const w=spr.a[0].length, h=spr.a.length;
