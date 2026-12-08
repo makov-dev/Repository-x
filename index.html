@@ -314,7 +314,7 @@ const ITEM_DESC={
   "Your Own Voice, Returned":"A fruit cut down whole and unspoiled, cord and all. Hold it to your ear and it says your words back to you, kindly, the way you did not say them. RIPOSTE: your parry answers with whichever is heavier - your edge, or its own blow.",
   "The Room It Kept":"A small warm thing it made out of what it had, the way it wished somebody had once made a room for it. It is yours now. It says so.",
   "The Assessor's Stamp":"Brass, warm, heavier than it should be. It marks one thing PAID IN FULL, once, and the mark does not fade - the only clean page in the deep's whole ledger.",
-  "The Discharge Papers":"Signed by the only physician the deep has ever had. Nothing down here is ever discharged, and no animal is allowed upstairs. Yours are the first papers it ever signed - it signed them dying, out of habit, and they are valid.",
+  "The Discharge Papers":"Signed by the only physician the deep has ever had. Nothing down here is ever discharged, and no animal is allowed in the city. Yours are the first papers it ever signed - it signed them dying, out of habit, and they are valid.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -2577,10 +2577,11 @@ function launchDelve(opening){
   game.player.pantryUsed=false; game.player.washUsed=false; game.player.scrubbed=false;
   genFloor(d);
   say(opening.entry?
-      ["You take the chalked door. It saves you the first "+(opening.entry-1)+" floors of the hundred.",
+      ["You take the chalked door. It saves you the first "+(opening.entry-1)+" of the hundred.",
        "It does not save you anything else."] :
       ["You descend into "+opening.name+".",
-       "The city noise dies in about nine steps. Something else starts."]);
+       "The city noise dies in about nine steps. Something else starts.",
+       "It is not under the city, whatever the maps claim: the deep is the city, walked inward - down one stair, up the next, through gates that were walls once. Depth is how far in you have walked, not how far down."]);
 }
 function genFloor(d){
   const rg=mulberry(irnd(2147483647));
@@ -3405,7 +3406,7 @@ function bossOptions(ev,B){
     }
   }
   if (B.doctor){
-    /* care is the trap: the fixing is real, and no animal goes upstairs */
+    /* care is the trap: the fixing is real, and no animal goes back to the streets */
     if (p.wounds.length && !game.flags.docTreated){
       opts.push({ t:"Let it treat your wounds", d:"The care is real. That is the problem.",
         fn:()=>{ ev.talked=true;
@@ -3416,10 +3417,10 @@ function bossOptions(ev,B){
                "You are whole. Possibly healthier than you have ever been. The Good Doctor pats the table twice, warmly, the way one pats a good animal."],
             ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B))); } });
     }
-    opts.push({ t:"Try to leave for the stairs", d:"Up is where you came from. It stands up.",
+    opts.push({ t:"Try to leave for the stairs", d:"The way out runs up one passage and down the next, all of it toward the streets you came from. It stands in the doorway.",
       fn:()=>{ ev.talked=true;
         say(["You take one step toward the way you came, and the Good Doctor is already there - it moved without appearing to move, the way big soft things can.",
-             "\"No,\" it says, kindly, the way a vet says no to a dog at the door. \"No animals are allowed upstairs.\"",
+             "\"No,\" it says, kindly, the way a vet says no to a dog at the door. \"No animals are allowed in the city.\"",
              "The instruments come out one at a time, laid on a cloth, in the order they will be used."],
           ()=>startCombat(bossFoe(B,ev))); } });
   }
@@ -4697,7 +4698,7 @@ function resolveDefense(raw,v1,v2,swarm){
             clog("There. Kept.");
             /* it does not kill what it keeps: the last stitch goes in, the
                animal is fixed whole - and it is carried out, because no
-               animal is allowed upstairs, and no animal is kept either */
+               animal goes back to the streets, and no animal is kept either */
             p.wounds.splice(0,p.wounds.length);
             p.hp=p.maxhp;
             game.flags.docTreated=true; game.flags.docNaughty=true;
@@ -4708,9 +4709,9 @@ function resolveDefense(raw,v1,v2,swarm){
             droneHush();
             genFloor(dd);
             advanceWeeks(1);
-            say(["You wake on the table, whole - every wound closed, not a scar out of place. The last thing you remember is the stairs, going up, seen upside down over its shoulder.",
-                 "\"Run along home,\" it says, putting you down in the dark five floors above its clinic, and already turning back for its instruments. \"Naughty animal.\"",
-                 "It carried you up while you slept. No animals are allowed upstairs - five floors is as close as it will take you."]);
+            say(["You wake on the table, whole - every wound closed, not a scar out of place. The last thing you remember is a gate, and then another gate, seen upside down over its shoulder.",
+                 "\"Run along home,\" it says, putting you out in the dark five quarters back toward the edge of the city, and already turning back for its instruments. \"Naughty animal.\"",
+                 "It carried you the whole way while you slept - up one passage and down the next. No animals are allowed in the city, and five quarters out is as close as it will take you."]);
             saveGame();
             return;
           }
@@ -5418,7 +5419,7 @@ const FLOOR_BOSSES=[
       "The hands, all fifty, disagree with your opinion that you have time."],
     trade:null,
     errand:{ kind:"kill", need:2, g:60,
-      assign:[`"Bring down two small deaths upstairs of here," it says. "Any of the little hungry things. And then tell me how it sounded when they stopped. Spare nothing. That part is the payment."`],
+      assign:[`\"Bring down two small deaths toward the light of here,\" it says. "Any of the little hungry things. And then tell me how it sounded when they stopped. Spare nothing. That part is the payment."`],
       done:["You tell it, in detail, how the kills sounded, and it listens with all of its hands.",
         `"Sleepers," it says, finally, satisfied. Something like peace crosses the room. And something like a wage.`] },
     pact:["It sighs - a room's worth of sighs - and marks you handed. You are one of the animals that gets to stop, and it has decided you know how to spend it."] },
@@ -5470,7 +5471,7 @@ const LORE_FRAG=[
   { id:"taxman", church:"Doctrine says: the assessors sent to Jericho were taken by the dark on the road, and their ledgers found burned.",
     truth:"Three assessors went down and none was taken. They ran out of road, and the deep has no currency - so they kept collecting, and everything they collected kept them: gold, deeds, teeth, names, one another. The collector on the fifty-fifth is not rich. It is what it collected. The receipt it honors is the only law it still obeys, because it is the only proof that anything was ever paid in full." },
   { id:"doctor", church:"Doctrine says: the deep's physician was a healer above, who fell doing good.",
-    truth:"It was never a healer above. It was a keeper - the kind the city gives its strays to, and the strays never came back out. It has changed floors, not trades. It has never once harmed anything, which is the problem: harm ends. Care does not. Nothing down here has ever been discharged." }
+    truth:"It was never a healer above. It was a keeper - the kind the city gives its strays to, and the strays never came back out. It has changed quarters, not trades. The deep is not under the city; it is the city, walked inward, and the living streets are only its newest rooms. It has never once harmed anything, which is the problem: harm ends. Care does not. Nothing down here has ever been discharged." }
 ];
 /* the fiftieth crew: nine names, nine trades, one coat. each tale is a
    piece of lore about one of the other landlords, told in a voice that
@@ -6342,7 +6343,7 @@ const BESTIARY_DESC = {
   "The Home-Seeking Rot":"It asks everything it meets if they have found home, and it has been counting the distance for a very long time. It has never once been told yes kindly.",
   "The Hermit of the Fiftieth":"It rules this floor with its crew. There is always room at the fire, and the crew knows things about every landlord below. Watch the seams. Count the voices. It is not aggressive - it is worse: it is hospitable.",
   "The Tax Collector of the Fifty-Fifth":"It sits at a desk on the fifty-fifth floor, and everything on every floor is in arrears, including you, including the dark. It does not rob - it assesses. Every blow you land knocks its own body loose in coins, and it will bill you for the damage. Its scales weigh everything twice and settle nothing. Passage can be bought. It honors the receipt, because the receipt is the only thing that was ever paid in full.",
-  "The Good Doctor of the Sixtieth":"It considers you an animal, and it is not wrong - everything down here is. The care is real: it will fix what is wrong with you better than anyone above ever could. But no animals are allowed upstairs, and it has never once harmed anything, which is worse. Watch the instrument cloth: the instruments are laid out in the order they will be used.",
+  "The Good Doctor of the Sixtieth":"It considers you an animal, and it is not wrong - everything down here is. The care is real: it will fix what is wrong with you better than anyone above ever could. But no animals are allowed in the city, and it has never once harmed anything, which is worse. Watch the instrument cloth: the instruments are laid out in the order they will be used.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",

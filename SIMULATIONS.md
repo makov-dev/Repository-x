@@ -3043,3 +3043,40 @@ release lines asserted in the SOURCE - they are say() text now, not
 log lines, which the push-spy cannot see - the say/die law strikes
 again). Battery green on rebuilt derived copies: 27/21/15/12/6/1 -
 266 asserts. Smoke green on the spliced file.
+
+**Third follow-up (same round, user's ruling):** "it carried you up
+while no animals are allowed upstairs? Maybe we need to clarify about
+the city, it's not like a diablo I dungeon going down, it's
+essentially moving about through the city to its center by going up or
+down or through gate or similar." Adopted as a world-model
+clarification pass - the contradiction was real and it exposed the
+frame: THE DEEP IS NOT UNDER THE CITY. IT IS THE CITY, WALKED INWARD.
+- **The descent text now states it** (one line added to the entry say,
+  nothing lost): "It is not under the city, whatever the maps claim:
+  the deep is the city, walked inward - down one stair, up the next,
+  through gates that were walls once. Depth is how far in you have
+  walked, not how far down." The chalked door "saves you the first N
+  of the hundred" (no longer "floors of the hundred").
+- **The doctor's rule was always about the city, not a floor:** the
+  leave-line is now "No animals are allowed in the city" (the vet at
+  the door, not a landlord of levels); its menu line points the way
+  out as "up one passage and down the next, all of it toward the
+  streets you came from"; the Discharge Papers entry, the bestiary
+  entry, and the truth fragment follow ("It has changed QUARTERS, not
+  trades. The deep is not under the city; it is the city, walked
+  inward, and the living streets are only its newest rooms").
+- **The release now carries you OUT, not up:** a gate, then another
+  gate, seen upside down over its shoulder; put "out in the dark five
+  quarters back toward the edge of the city"; "It carried you the
+  whole way while you slept - up one passage and down the next. No
+  animals are allowed in the city, and five quarters out is as close
+  as it will take you." Mechanics unchanged (depth-5, fresh floor, a
+  week under the sedation) - only the frame is true now.
+- **Consistency sweep:** the bruder's errand line "two small deaths
+  upstairs of here" became "toward the light of here" (shallower is
+  toward the edge, not up); the pawnbroker's "known upstairs and down"
+  stays - that is street-level speech about HER upstairs, not the
+  delve. The "floor" unit in UI/book text stays (it is the game's
+  counting word); the narrative no longer claims direction.
+Rig: bossrig 184/184 (asserts re-aimed to the city phrasing), battery
+266 green on rebuilt derived copies, smoke green on the spliced file.

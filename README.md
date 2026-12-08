@@ -611,7 +611,7 @@ Sixty floors down waits **the Good Doctor of the Sixtieth**, and it is
 kind to you, and that is the worst thing in the deep. It considers you
 an animal, and it is not wrong: it will treat your wounds at the desk
 — all of them, free, once a run — and it will not let you leave,
-because no animals are allowed upstairs. In the fight its blows never
+because no animals are allowed in the city. In the fight its blows never
 harm you: every blow that lands is an **operation** — steel in one
 hand, suture in the other — it closes you up (+3) and takes an old
 wound clean out of you, and each operation lays in a different kind of
@@ -619,9 +619,10 @@ stitch: **you are being KEPT.** At the third stitch the sedation takes
 hold (your strikes land −2), and at the sixth there is nothing left to
 negotiate: *There. Kept.* — but it does not kill what it keeps. You
 wake on the table whole, every wound closed, not a scar out of place —
-and it carries you, asleep, five floors up, because no animals are
-allowed upstairs and five floors is as close as it will take you, and
-puts you out into the dark: *"Run along home," it says, already
+and it carries you, asleep, five quarters back toward the edge of the
+city — up one passage and down the next — because no animals are
+allowed in the city, and five quarters out is as close as it will take
+you, and puts you out into the dark: *"Run along home," it says, already
 turning back for its instruments. "Naughty animal."* It heals itself
 easily too — between rounds it pulls a stitch through its own side
 without looking, because its body is just another patient. But hurt
