@@ -3383,3 +3383,98 @@ did. (3) block code runs in module scope, not the game's scope - game
 functions must ride the `D` export tail (`D.check`, not `check`).
 (4) re-cat the concatenation after ANY block edit - caught twice this
 round running stale rigs.
+
+## 68 - the wounds, split: the body shows in the picture, the mind in what the picture contains
+
+**Ruling (user's brief, verbatim):** "let's now look at the wounds,
+let's split them into physical affecting your agi and str stats and
+should also have actual impact on visuals. Eg. damaged eyes, game
+should become more blurred, or if an eye is damaged occasionally the
+screen should become dark for a split second. Maimed leg should make
+player slower and so on. Mental wounds should be like hallucinations -
+creatures appearing on screen randomly, paranoia there is something
+following you, panic attacks random quick heart beat screen getting
+red tint for a moment. Schizophrenia, random people meeting you that
+don't exist."
+
+- **THE SPLIT LAW (checks):** the flat wound count in `check()` is gone
+  (no-orphan: the old formula no longer appears anywhere).
+  `bodyLean(stat)` replaces it: **eyes, legs and knees lean on
+  Agility; arms, hands, ribs and back lean on Strength** - and a maimed
+  leg does not make you stupid (Wits and Will pay physical wounds
+  nothing). The mind's wounds keep weighing on everything
+  (`p.mad.length` on every check, as shipped on the seventy-fifth),
+  and ills still ride every check. So: body wounds weigh on body
+  stats, mind wounds weigh on the mind in all of it.
+- **THE EYE (visual damage):** `eyeBlink(tick, eyes)` - a damaged eye
+  goes OUT every 470 ticks for 8 ticks (two eyes: every 260 for 11,
+  darker 0.94 alpha): the screen is simply the deep, uninterrupted, for
+  a split second. Between blinks, the doubled world: a low-alpha wash
+  and two soft drifting smears that will not resolve. All
+  worldTick-pure - the determinism law holds in the display layer.
+- **THE MAIMED LEG (slowness):** two laws, both worldTick-pure.
+  `walkPace(legs)`: the auto-walk loop paces itself at 6 frames a step
+  whole, +2 per leg wound. `legStumble(steps, tick, legs)`: a hash of
+  the step count and the tick (mod 13 with one bad leg, mod 8 with two)
+  makes some manual steps NOT LAND - the step is cancelled, 2 stamina
+  goes with it, and the game says so, throttled to once a minute.
+- **THE MIND'S DAMAGE (hallucinations):** `madWindow(tick, n)` opens a
+  24-tick manifestation window whose period SHRINKS as the mind's wound
+  count grows (640-110n ticks, floored at 150), and picks one of four
+  manifestations from the tick's hash - so the same tick always draws
+  the same thing, and an untouched mind (n=0) manifests nothing, ever:
+  - **kind 0, the creature:** a dark silhouette with pale eyes at a
+    hash-chosen offset, breathing with a sine bob. It is gone when you
+    look.
+  - **kind 1, the person who does not exist:** a smaller figure with a
+    name from `MAD_PEOPLE` ("a carter who died on the road", "a woman
+    in your mother's coat", "the sexton, from the wrong side of the
+    counter", "a child holding somebody else's hand", "the
+    weigh-mistress. no. not her. not her").
+  - **kind 2, panic:** a red tide pulsing in time with a too-fast heart
+    (alpha 0.10-0.18 on a 2-tick sine), and `sfx("heart")` twice -
+    `madTick()` fires the sound once per window, in the dungeon only.
+  - **kind 3, paranoia:** a whisper along the bottom of the glass from
+    `MAD_WHISPERS` ("something behind you has matched its pace to
+    yours", "it is counting your steps. it is ON your steps", "the dark
+    is paying attention tonight", "you are being followed at exactly
+    the speed of doubt"), with a `creak` under it.
+  Hallucinations are display-only: no hp, no events, no input
+  interference - they run in `madTick()` (called from
+  `updateDungeon`) and draw in `woundOverlay()` (called from
+  `drawJuice`, so the eye's damage shows in combat too; the mind's
+  shows only in the dungeon, where the dark can vouch for it).
+- **On acquisition:** a new wound tells you what it will cost, in the
+  same breath as the wound line (no-text-loss law): the eye - "The
+  world comes back doubled at the edges, and it will not always hold
+  still."; the leg - "Every step is a negotiation now, and some of them
+  the leg loses."; the arm - "The grip will not always answer on the
+  first ask."; ribs/back - "The leverage is gone out of you; leaning on
+  things is a memory." (`woundEffectLine(limb)`, appended into hurt()'s
+  existing say).
+
+**Rig:** bossrig 259 -> 282 (23 new wounds asserts: the split law both
+sides, the old flat count gone from the source, the mind's weight
+still everywhere, a real check die showing a leg wound costs Agility
+nothing on Wits and 2 on Agility, the eye blink law at both wound
+counts with exact boundaries, no Math.random in the overlay region,
+the walk pace table, the stumble real-but-not-constant and in
+tryMove's path, an untouched mind manifesting nothing, the window
+opening with same-tick determinism, all four manifestations occurring
+across a sweep, the shrinking period, the bounded window, the people
+and the whispers written down, the heart riding madTick in the dungeon
+only, madTick and woundOverlay wired into their loops, the acquisition
+line riding the same say, and the four effect lines distinct).
+Battery green on rebuilt derived copies: combatrig 27, rulesrig 21,
+lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 364 asserts total.
+
+**Rig lessons this round, honestly:** (1) the concatenation leak again,
+from a new angle: the priest block's kill-test leaves a WON combat
+standing, and `check()` resolves instantly in combat - the first two
+check-die asserts read `cDice: null`. Cleared at the top of the block
+(the genReal reset already carries it for later rounds). (2) exact
+boundary ticks: the blink window is `ph < 5+3*eyes`, so tick +10 is in
+and +11 is out at two eyes - asserted at the boundary, not near it.
+(3) `drawJuice` runs before the game exists (title boot): the overlay
+guard had to be `!game || !game.player` - the smoke rig caught it as a
+hard crash on load, which is exactly what a smoke rig is for.

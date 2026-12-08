@@ -706,6 +706,28 @@ mid-question, leaving **A Sallow Symbol**; answer everything right
 and it gives you **The Hymn, Corrected** — sung right, it quiets them;
 sung right, it also answers. Do not sing it at the Gate.
 
+And the wounds themselves have stopped being a number in a ledger —
+**the body's damage shows in the picture, and the mind's damage shows in
+what the picture contains.** The wounds are split now: a maimed leg or
+knee leans on Agility and negotiates every step — some steps the leg
+loses outright, and the auto-walk paces itself slower to match; an arm
+or hand leans on Strength; ribs and back lean on Strength; and a
+damaged **eye** is a thing you see through: the world comes back
+doubled at the edges, soft smears drift across it and will not resolve,
+and every so often — on a clock with no randomness in it — **the eye
+goes out for a blink**, and you walk a half-second in the uninterrupted
+dark. Two bad eyes are worse and more often. The mind's wounds do not
+touch the body's dice; they touch what the world contains. A wounded
+mind manifests: a creature standing at the edge of the light that is
+gone when you look; **people who do not exist**, meeting you in
+corridors, wearing your mother's coat; **panic** — the heart going like
+a fist on a door, a red tide rising in time with it; **paranoia** —
+whispers along the bottom of the glass about something that has matched
+its pace to yours. The more wounds the mind carries, the more often the
+world does this. It is all deterministic — the deep does not need
+Math.random to haunt you — and none of it can hurt you. That is not
+the same as harmless.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

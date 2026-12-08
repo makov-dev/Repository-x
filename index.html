@@ -203,6 +203,7 @@ function cornerChips(){
 CVS.addEventListener("contextmenu", e=>{ e.preventDefault(); pressed["x"]=true; });
 /* ----- tap-to-walk (tap a tile, hero walks there) ----- */
 let walkPath=null, walkCb=null, walkTick=0;
+let stumbleSaid=-999;
 function stopWalk(){ walkPath=null; walkCb=null; }
 function bfsPath(sx,sy,tx,ty,pass,w,h){
   if (sx===tx && sy===ty) return [];
@@ -2834,6 +2835,15 @@ function tryMove(dx,dy){
       return;
     }
   }
+  /* a maimed leg is a negotiation: some steps it loses (the auto-walk paces
+     itself slower too, and both laws are worldTick-pure) */
+  const lg=(game.player.wounds||[]).filter(w=>w==="leg"||w==="knee").length;
+  if (lg && legStumble(d.steps, worldTick, lg)){
+    drainStam(2);
+    if (worldTick-stumbleSaid>60){ stumbleSaid=worldTick;
+      say(["Your "+(lg>1?"legs give under you":"leg gives under you")+" - the step does not land. (-2 stamina)"]); }
+    return;
+  }
   const preB=f0.events.find(e=>e.type==="boss"&&!e.done);
   const meetPre= !!(preB && Math.abs(bossLive(preB,f0).bx-d.px)+Math.abs(bossLive(preB,f0).by-d.py)<=1);
   d.lastDx=dx; d.lastDy=dy;
@@ -4165,11 +4175,15 @@ function growLines(){
 /* ----- checks: stat + d6, and the die is yours to stop -----
    A check is your stat against the deep's tariff, and ONE visible die that
    tumbles until YOU catch it - the face showing when you stop it is the
-   roll, so the dice you throw are the dice you earn. Wounds, ills and the
-   mind's wounds weigh the stat down before the die ever spins. The tariff graduates by band of
-   five floors: fair at stat 1 in the first band, hard to make with stat 1
-   by the second, mathematically impossible at stat 1 from the third (the
-   best a stat-1 hand can throw is 7). Town keeps its own flat tariff. */
+   roll, so the dice you throw are the dice you earn. The wounds are SPLIT:
+   the body's wounds weigh on the body's stats (eyes, legs and knees lean on
+   Agility; arms, hands, ribs and back lean on Strength), and the mind's
+   wounds weigh on everything the mind does - Wits and Will with the rest,
+   because the mind is in all of it. Ills still ride every check. The tariff
+   graduates by band of five floors: fair at stat 1 in the first band, hard
+   to make with stat 1 by the second, mathematically impossible at stat 1
+   from the third (the best a stat-1 hand can throw is 7). Town keeps its own
+   flat tariff. */
 function checkNeed(dc){
   const cls=Math.max(0,Math.min(2,dc-9)); /* the old 9/10/11 live on as the difficulty class */
   if (!game.dungeon) return 5+cls;
@@ -4200,7 +4214,7 @@ function addMad(name){
 function check(stat, dc, onDone){
   const p=game.player;
   useStat(stat);
-  const eff= p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)-(p.mad? p.mad.length : 0);
+  const eff= p[stat]-bodyLean(stat)-(p.mad? p.mad.length : 0)-(p.ills? p.ills.length : 0);
   const need=checkNeed(dc);
   if (game.combat){ /* no check lives in combat today; if one ever does, it resolves unseen */
     const ok= eff+1+irnd(6)>=need;
@@ -4242,7 +4256,7 @@ function hurt(n, msg){
     const limb=pick(["arm","ribs","leg","hand","eye"]);
     if (p.wounds.indexOf(limb)<0){
       p.wounds.push(limb);
-      lines.push("A wound you will feel a long time: your "+limb+".");
+      lines.push("A wound you will feel a long time: your "+limb+". "+woundEffectLine(limb));
     }
   }
   say(lines);
@@ -5517,6 +5531,116 @@ function endCombat(){
   if (gateFall){ game.flags.keeperFought=1; openTheGate(true); }
 }
 
+/* ----- the wounds, seen: the body's damage shows in the picture, and the
+   mind's damage shows in what the picture contains. everything here is
+   worldTick-pure - the deep does not need Math.random to haunt you ----- */
+function bodyLean(stat){
+  const p=game.player; let n=0;
+  for (const w of (p.wounds||[])){
+    if (stat==="agi" && (w==="eye"||w==="leg"||w==="knee")) n++;
+    else if (stat==="str" && (w==="arm"||w==="hand"||w==="ribs"||w==="back")) n++;
+  }
+  return n;
+}
+function woundEffectLine(limb){
+  return limb==="eye"? "The world comes back doubled at the edges, and it will not always hold still."
+       : (limb==="leg"||limb==="knee")? "Every step is a negotiation now, and some of them the leg loses."
+       : (limb==="arm"||limb==="hand")? "The grip will not always answer on the first ask."
+       : "The leverage is gone out of you; leaning on things is a memory.";
+}
+function walkPace(legs){ return 6+2*(legs||0); }
+function legStumble(steps, tick, legs){
+  if (!legs) return false;
+  return (((steps*2654435761) ^ (tick*40503))>>>0) % Math.max(7, 18-5*legs)===0;
+}
+function eyeBlink(tick, eyes){
+  const per= eyes>=2? 260: 470;
+  return (tick%per) < 5+3*eyes;
+}
+const MAD_PEOPLE=[
+  "a carter who died on the road",
+  "a woman in your mother's coat",
+  "the sexton, from the wrong side of the counter",
+  "a child holding somebody else's hand",
+  "the weigh-mistress. no. not her. not her"
+];
+const MAD_WHISPERS=[
+  "something behind you has matched its pace to yours",
+  "it is counting your steps. it is ON your steps",
+  "the dark is paying attention tonight",
+  "you are being followed at exactly the speed of doubt"
+];
+function madWindow(tick, n){
+  if (!n) return null;
+  const per=Math.max(150, 640-110*n);
+  const ph=tick%per;
+  if (ph>=24) return null;
+  const h=((tick*(2654435761+n*97))>>>0);
+  return { kind:h%4, x:30+((h>>>8)%260), y:36+((h>>>16)%90), sub:Math.floor(tick/per), people:h>>>4 };
+}
+let madSaidSub=-1;
+function madTick(){
+  const p=game.player;
+  if (!p || !p.mad || !p.mad.length || !game.dungeon || game.state!=="dungeon" || game.ui.mode) return;
+  const w=madWindow(worldTick, p.mad.length);
+  if (!w || w.sub===madSaidSub) return;
+  madSaidSub=w.sub;
+  if (w.kind===2){ sfx("heart"); setTimeout(()=>sfx("heart"),110); }   /* the heart, going like a fist on a door */
+  if (w.kind===3) sfx("creak");                                        /* something matching your pace */
+}
+function woundOverlay(){
+  if (!game || !game.player) return;
+  const p=game.player;
+  if (!p || (game.state!=="dungeon" && game.state!=="combat")) return;
+  const eyes=(p.wounds||[]).filter(w=>w==="eye").length;
+  if (eyes){
+    if (eyeBlink(worldTick, eyes)){
+      /* the eye goes out for a blink: the deep, uninterrupted */
+      ctx.fillStyle="rgba(2,1,4,"+(eyes>=2? 0.94: 0.82)+")";
+      ctx.fillRect(0,0,W,H);
+    } else {
+      /* the doubled world: soft smears that drift and will not resolve */
+      const t=worldTick;
+      ctx.fillStyle="rgba(196,186,214,0.030)";
+      ctx.fillRect(0,0,W,H);
+      ctx.fillStyle="rgba(150,140,170,0.05)";
+      ctx.fillRect(Math.round(((t/3)%(W+80))-40), Math.round(30+18*Math.sin(t/23)), 120, 3);
+      ctx.fillRect(Math.round(W-(((t/4)%(W+80))-40)-80), Math.round(120+14*Math.sin(t/17+2)), 90, 3);
+    }
+  }
+  if (p.mad && p.mad.length && game.state==="dungeon" && !game.ui.mode){
+    const w=madWindow(worldTick, p.mad.length);
+    if (w){
+      if (w.kind===0){
+        /* a creature standing at the edge of the light - it is gone when you look */
+        const bob=Math.sin(worldTick/5)*1.5;
+        ctx.fillStyle="rgba(6,3,8,0.55)";
+        ctx.fillRect(w.x, Math.round(w.y-10+bob), 16, 26);
+        ctx.fillRect(w.x+2, Math.round(w.y-16+bob), 12, 9);
+        ctx.fillStyle="rgba(214,190,150,0.5)";
+        ctx.fillRect(w.x+4, Math.round(w.y-13+bob), 2, 2);
+        ctx.fillRect(w.x+10, Math.round(w.y-13+bob), 2, 2);
+      } else if (w.kind===1){
+        /* somebody meeting you who does not exist */
+        const nm=MAD_PEOPLE[w.people%MAD_PEOPLE.length];
+        ctx.fillStyle="rgba(20,14,26,0.5)";
+        ctx.fillRect(w.x, w.y-6, 10, 18);
+        ctx.fillStyle="#c9b8a4";
+        ctx.fillRect(w.x+2, w.y-11, 6, 5);
+        txt(nm.slice(0,34), Math.min(w.x, W-130), w.y+15, "rgba(160,140,192,0.75)");
+      } else if (w.kind===2){
+        /* panic: a red tide in time with a heart that is going too fast */
+        const a=0.10+0.08*Math.sin(worldTick/2);
+        ctx.fillStyle="rgba(150,26,34,"+a.toFixed(3)+")";
+        ctx.fillRect(0,0,W,H);
+      } else {
+        /* paranoia: a whisper along the bottom of the glass */
+        const ws=MAD_WHISPERS[w.people%MAD_WHISPERS.length];
+        txt(ws, Math.round(W/2-90), H-16, "rgba(160,140,192,0.66)");
+      }
+    }
+  }
+}
 /* ----- juice: floats, shake, banners, sparks, flashes, sound ----- */
 let floats=[], shakeT=0, bannerMsg=null, bannerT=0, gDice=null, drips=[];
 let sparks=[], flashCol=null, flashT=0;
@@ -9069,6 +9193,7 @@ function drawJuice(){
     ctx.fillStyle="rgba(110,34,48,"+pa+")";
     ctx.fillRect(0,0,W,H);
   }
+  woundOverlay();
   const vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
   vg.addColorStop(0,"rgba(1,0,3,0)");
   vg.addColorStop(1,"rgba(1,0,3,0.30)");
@@ -9386,12 +9511,13 @@ function updateDungeon(){
   const d=game.dungeon, f=curFloor();
   ensureTorches(f);
   updateBosses(f,d);
+  madTick();
   const mv=dirTap();
   if (mv){ stopWalk(); tryMove(mv[0],mv[1]); return; }
   if (walkPath && walkPath.length){
     if (yesTap()||noTap()){ stopWalk(); return; }
     if (tap("m")){ stopWalk(); mapOpen=true; return; }
-    if (++walkTick>=6){
+    if (++walkTick>=walkPace((game.player.wounds||[]).filter(w=>w==="leg"||w==="knee").length)){
       walkTick=0;
       const st=walkPath.shift();
       if (f.grid[st[1]] && f.grid[st[1]][st[0]]==="#"){ stopWalk(); }
