@@ -315,6 +315,10 @@ const ITEM_DESC={
   "The Room It Kept":"A small warm thing it made out of what it had, the way it wished somebody had once made a room for it. It is yours now. It says so.",
   "The Assessor's Stamp":"Brass, warm, heavier than it should be. It marks one thing PAID IN FULL, once, and the mark does not fade - the only clean page in the deep's whole ledger.",
   "The Warden's Collar":"Pest-house iron, sized for a neck no animal has. It kept the warden, and the warden kept its post past the end of the house, the cures, and the mercy. It never came off. It is yours now - which means something in the deep is one employee short.",
+  "The Mason's Trowel":"Bone-handled, still warm. It laid every wall you have ever walked through in the deep, and it is not out of work. Nothing else you carry has a trade; this has a career.",
+  "A Child's Teddy":"Threadbare, loved past all repair. The house kept it neat for a guest who stopped coming. It is still loved. Now by you.",
+  "A Wooden Horse":"Carved from a chair leg by someone small with time and a knife. It has carried more sieges than the city's garrison.",
+  "A Doll With Ink Eyes":"Its eyes are written on, not sewn, in a hand that improved with practice. The last owner practiced elsewhere.",
   "The Discharge Papers":"Signed by the only physician the deep has ever had. Nothing down here is ever discharged, and no animal is allowed in the city. Yours are the first papers it ever signed - it signed them dying, out of habit, and they are valid.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
@@ -2741,7 +2745,7 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2750,6 +2754,10 @@ function genFloor(d){
         /* it does not wait in a room for you: it walks the quarter, at the
            rim of your light, and only blood the floor itself drew calls it */
         placeWarden(evs, floor);
+      } else if (B.id==="mason"){
+        /* there is no fight on this floor: the house is the fight - traps,
+           shifting doorways, and one room that fits. the checks are the boss */
+        placeMason(evs, floor);
       } else {
         evs.push(bev);
         if (B.id==="judge") placeJustice(evs, floor, btR);
@@ -2786,15 +2794,34 @@ function tierEnemy(){
 function markSeen(){
   const d=game.dungeon, f=curFloor();
   const R=4;
+  const sr=f.skullRoom, hide=sr && !(f.masonDoor && f.masonDoor.open);
   for (let y=d.py-R;y<=d.py+R;y++) for (let x=d.px-R;x<=d.px+R;x++){
-    if (x>=0&&y>=0&&x<f.w&&y<f.h && Math.hypot(x-d.px,y-d.py)<=R) f.seen.add(x+","+y);
+    if (x>=0&&y>=0&&x<f.w&&y<f.h && Math.hypot(x-d.px,y-d.py)<=R){
+      if (hide && x>=sr.x && x<sr.x+sr.w && y>=sr.y && y<sr.y+sr.h) continue;
+      f.seen.add(x+","+y);
+    }
   }
 }
 function tryMove(dx,dy){
   const d=game.dungeon;
   const nx=d.px+dx, ny=d.py+dy;
-  if (tileAt(nx,ny)==="#") return;
+  if (tileAt(nx,ny)==="#"){
+    /* the room that fits hides behind one course that only looks like the others */
+    const fW=curFloor();
+    if (fW && fW.masonDoor && !fW.masonDoor.open && (fW.masonDoor.found||fW.masonDoor.hint)
+        && nx===fW.masonDoor.x && ny===fW.masonDoor.y){ masonDoorMenu(fW); }
+    return;
+  }
   const f0=curFloor();
+  if (f0 && f0.events){
+    const gt=f0.events.find(e=>e.type==="bonegate"&&!e.done&&e.x===nx&&e.y===ny&&!gateOpen(f0,e));
+    if (gt){
+      if (worldTick-gt.blk>30){ gt.blk=worldTick;
+        say(["The doorway is crossed femurs right now. It was a doorway a moment ago.",
+             gt.h? "(you know its rhythm: the house breathes open soon)" : "(stand beside it and read it, if your Wits are up to the house)"]); }
+      return;
+    }
+  }
   const preB=f0.events.find(e=>e.type==="boss"&&!e.done);
   const meetPre= !!(preB && Math.abs(bossLive(preB,f0).bx-d.px)+Math.abs(bossLive(preB,f0).by-d.py)<=1);
   d.lastDx=dx; d.lastDy=dy;
@@ -2918,6 +2945,8 @@ function triggerEvent(ev){
     case "bait": baitEvent(ev); break;
     case "whimper": whimperEvent(ev); break;
     case "secret": secretEvent(ev); break;
+    case "bonefurn": boneFurnEvent(ev); break;
+    case "masonSkull": masonSkullEvent(ev); break;
     case "boss": bossEvent(ev); break;
   }
 }
@@ -3913,7 +3942,9 @@ function justiceSettledHere(){
 }
 function bossStepEvery(B){ return B.kind==="beast"? 52 : 38; }
 function updateBosses(f,d){
+  if (f.bone) masonTick(f,d);
   for (const ev of f.events){
+    if (ev.type==="bonegate"){ masonGateTick(ev,f,d); continue; }
     if (ev.type==="justice"){
       if (ev.settled) continue;
       if ((worldTick+ev.jx*7+ev.jy*11)%justiceStepEvery()!==0) continue;
@@ -4723,6 +4754,290 @@ function trapHurt(n,msg){
   if (w && f.bossEv && !f.bossEv.done) startCombat(wardenFoe());
 }
 
+/* ----- the bone mason: the seventieth quarter is a house that is still
+   being decided - traps, shifting doorways, bone furniture, and one room
+   that fits. all four stats have work here: wits finds, will endures,
+   strength opens, agility slips ----- */
+const MASON_TOYS=[
+  { n:"A Child's Teddy", v:40, kind:"loot", qty:1 },
+  { n:"A Wooden Horse", v:45, kind:"loot", qty:1 },
+  { n:"A Doll With Ink Eyes", v:50, kind:"loot", qty:1 }
+];
+function gateOpen(f,e){
+  if (f.stagnant) return true;                     /* the work is over: every door stands */
+  return ((Math.floor(worldTick/48)+e.ph)%3)!==0;  /* the house breathes on a beat you can learn */
+}
+function placeMason(evs, floor){
+  floor.bone=true;
+  const start=floor.rooms[0], far=floor.rooms[floor.rooms.length-1];
+  const inStart=(x,y)=>x>=start.x&&x<start.x+start.w&&y>=start.y&&y<start.y+start.h;
+  const taken=(x,y)=>evs.some(e=>e.x===x&&e.y===y);
+  /* the traps: this quarter is generous with them, and every one is a check */
+  const trapKinds=["spikes","plate","gas","chasm"];
+  let placed=0;
+  for (const r of floor.rooms){
+    if (r===far) continue;
+    for (let y=r.y;y<r.y+r.h && placed<4;y++) for (let x=r.x;x<r.x+r.w && placed<4;x++){
+      if ((x===r.cx&&y===r.cy)||inStart(x,y)||taken(x,y)) continue;
+      if (floor.grid[y][x]==="<"||floor.grid[y][x]===">") continue;
+      if (irnd(4)!==0) continue;
+      evs.push({x:x,y:y,type:"obstacle", kind:trapKinds[placed%trapKinds.length]});
+      placed++;
+    }
+  }
+  /* the shifting doorways: bone gates on wide stone - never on a single-file
+     throat, so a closed gate inconveniences and never orphans */
+  const wide=[];
+  for (let y=1;y<floor.h-1;y++) for (let x=1;x<floor.w-1;x++){
+    if (floor.grid[y][x]!=="." ) continue;
+    if (inStart(x,y)) continue;
+    let n=0;
+    if (floor.grid[y-1][x]!=="#") n++;
+    if (floor.grid[y+1][x]!=="#") n++;
+    if (floor.grid[y][x-1]!=="#") n++;
+    if (floor.grid[y][x+1]!=="#") n++;
+    if (n<3) continue;
+    if (Math.abs(x-start.cx)+Math.abs(y-start.cy)<5) continue;
+    wide.push([x,y]);
+  }
+  for (let i=wide.length-1;i>0;i--){ const j=irnd(i+1); const t=wide[i]; wide[i]=wide[j]; wide[j]=t; }
+  let ng=0;
+  for (const t of wide){
+    if (ng>=4) break;
+    if (evs.some(e=>Math.abs(e.x-t[0])+Math.abs(e.y-t[1])<4)) continue;
+    evs.push({ x:t[0], y:t[1], type:"bonegate", ph:irnd(3), h:false, caught:false, blk:0, witCd:0 });
+    ng++;
+  }
+  /* the guest wing: the mason furnishes for company that never leaves */
+  const furnKinds=["table","wardrobe","cradle"];
+  let nf=0;
+  for (const r of floor.rooms){
+    if (nf>=furnKinds.length) break;
+    if (r===start||r===far) continue;
+    for (let y=r.y;y<r.y+r.h && nf<furnKinds.length;y++) for (let x=r.x;x<r.x+r.w && nf<furnKinds.length;x++){
+      if ((x===r.cx&&y===r.cy)||taken(x,y)) continue;
+      if (floor.grid[y][x]==="<"||floor.grid[y][x]===">") continue;
+      if (irnd(3)!==0) continue;
+      evs.push({x:x,y:y,type:"bonefurn", kind:furnKinds[nf]});
+      nf++;
+    }
+  }
+  placeSkullChamber(floor, evs);
+}
+function placeSkullChamber(floor, evs){
+  /* the room that fits: a sealed block of the house's own wall, entered
+     through one course that is fitted, not built */
+  const g=floor.grid, w=floor.w, h=floor.h;
+  const cands=[];
+  for (let cy=2;cy<h-4;cy++) for (let cx=2;cx<w-4;cx++){
+    let sealed=true;
+    for (let y=cy-1;y<=cy+3 && sealed;y++) for (let x=cx-1;x<=cx+3;x++){
+      if (g[y][x]!=="#"){ sealed=false; break; }
+    }
+    if (!sealed) continue;
+    const doors=[
+      [cx+1, cy-1, cx+1, cy-2], [cx+1, cy+3, cx+1, cy+4],
+      [cx-1, cy+1, cx-2, cy+1], [cx+3, cy+1, cx+4, cy+1]
+    ];
+    for (const dt of doors){
+      const b= g[dt[3]][dt[2]];
+      if (b==="." || b==="<" || b===">") cands.push({ c0:[cx,cy], door:[dt[0],dt[1]] });
+    }
+  }
+  if (!cands.length) return false;
+  const s=cands[irnd(cands.length)];
+  for (let y=s.c0[1];y<s.c0[1]+3;y++) for (let x=s.c0[0];x<s.c0[0]+3;x++) g[y][x]=".";
+  floor.masonDoor={ x:s.door[0], y:s.door[1], found:false, open:false, hint:false, cd:0 };
+  floor.skullRoom={ x:s.c0[0], y:s.c0[1], w:3, h:3 };
+  evs.push({ type:"masonSkull", x:s.c0[0]+1, y:s.c0[1]+1, done:false, guest:false });
+  return true;
+}
+function masonTick(f,d){
+  /* the house introduces itself once, then watches you work */
+  if (game.ui.mode || game.combat || checkDice) return;
+  if (!f.masonSaid){
+    f.masonSaid=true;
+    say(["The walls are set in courses of bone: femurs as beams, ribs as lath, skulls as keystones - and the courses are new. Nothing here has had time to dust.",
+         "The doorways do not all stay doorways. The house is still being decided, and you have walked into the deciding.",
+         "Somewhere in it is a room that fits. The work ends when the fit does."]);
+    return;
+  }
+  const md=f.masonDoor;
+  if (md && !md.open && !md.found){
+    const adj=Math.abs(d.px-md.x)+Math.abs(d.py-md.y)<=1;
+    if (adj && worldTick>=md.cd){
+      md.cd=worldTick+240;
+      check("wit",8,(ok)=>{
+        if (ok){ md.found=true;
+          say(["You have been counting courses without knowing it. One wall of this passage does not match them: fitted, not built. Something behind it is finished."]); }
+        else say(["The walls are all walls. Probably. The house is very sincere about its walls."]);
+        saveGame(); });
+    }
+  }
+}
+function masonGateTick(ev,f,d){
+  /* a gate that shuts while you stand in it: the house keeps what it catches,
+     unless you are stronger or quicker than its decision */
+  if (f.stagnant){ ev.caught=false; return; }
+  const open=gateOpen(f,ev);
+  if (!open && d.px===ev.x && d.py===ev.y && !ev.caught && !game.ui.mode && !game.combat && !checkDice){
+    ev.caught=true;
+    showMenu("CAUGHT IN THE LATTICE", [
+      { t:"Force the bones aside (Strength)", fn:()=>{
+          check("str",9,(ok)=>{
+            if (ok){ masonFreeFromGate(f,ev,"You put your back into the house's work and pull two joints apart. You step out through the gap you made."); }
+            else trapHurt(2,"The lattice bites down on the arm you left in it. The house is not finished with you.");
+            saveGame(); }); } },
+      { t:"Slip out between the joints (Agility)", fn:()=>{
+          check("agi",9,(ok)=>{
+            if (ok){ masonFreeFromGate(f,ev,"You fold the arm flat and pour yourself out through a gap that was not there for a whole body."); }
+            else trapHurt(2,"The joints tighten as you move. Bone is patient, and it has all of you.");
+            saveGame(); }); } },
+      { t:"Wait for the breath", fn:()=>{ saveGame(); } }
+    ]);
+    return;
+  }
+  if (open) ev.caught=false;
+  if (!open && !ev.h && !(d.px===ev.x && d.py===ev.y)
+      && Math.abs(d.px-ev.x)+Math.abs(d.py-ev.y)<=1 && worldTick>=ev.witCd
+      && !game.ui.mode && !game.combat && !checkDice){
+    ev.witCd=worldTick+240;
+    check("wit",8,(ok)=>{
+      if (ok){ ev.h=true;
+        say(["You watch the doorway fail to be a doorway, and count the breath of it: open, open, shut. The house is punctual, at least."]); }
+      else say(["The gate stands shut and says nothing about when it intends to stop."]);
+      saveGame(); });
+  }
+}
+function masonFreeFromGate(f,ev,line){
+  const d=game.dungeon;
+  const opts=[];
+  for (const q of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=ev.x+q[0], ny=ev.y+q[1];
+    if (nx<0||ny<0||nx>=f.w||ny>=f.h) continue;
+    if (f.grid[ny][nx]==="#") continue;
+    if (f.events.some(e=>e.type==="bonegate"&&!e.done&&e.x===nx&&e.y===ny&&!gateOpen(f,e))) continue;
+    opts.push([nx,ny]);
+  }
+  ev.caught=false;
+  if (opts.length){ const t=opts[irnd(opts.length)]; d.px=t[0]; d.py=t[1]; markSeen(); }
+  say([line].concat(growLines()));
+}
+function masonDoorMenu(f){
+  showText(["The wall here is fitted, not built: the courses meet in joints too honest for accident, and there is a room's worth of quiet behind it."], ()=>{
+    showMenu("A FITTED WALL", [
+      { t:"Shoulder the slab (Strength)", fn:()=>{
+          check("str",10,(ok)=>{
+            if (ok){ f.masonDoor.open=true; f.grid[f.masonDoor.y][f.masonDoor.x]=".";
+              markSeen(); sfx("bell");
+              say(["The slab swings in on a hinge of spine, and the room behind it breathes out: dust, wax, and finished work.",
+                   "Every wall in here matches. Every joint is seated. It is the only finished room in the house."].concat(growLines())); }
+            else hurt(2,"The slab takes your shoulder and gives back a socket-deep ache. It is fitted, and it is not loose.");
+            saveGame(); }); } },
+      { t:"Leave the wall as it is", fn:()=>{ stepBack(); } }
+    ]);
+  });
+}
+function boneFurnEvent(ev){
+  if (ev.kind==="table"){
+    showText(["A dinner table of flat bones, set for eleven. The chairs are pulled out, as if the guests are only just in the kitchen, and the soup is still trying to decide what it used to be."], ()=>{
+      showMenu("THE GUEST TABLE", [
+        { t:"Sit with them (Will)", fn:()=>{
+            check("wll",9,(ok)=>{
+              if (ok){ ev.done=true;
+                say(["You sit, and keep your hands in your lap, and let the house practice its hospitality on you. Eleven empty chairs approve.",
+                     "When you stand, one place at the table holds something small: a guest's gift, kept for the next guest."].concat(growLines()),
+                  ()=>{ takeOne(Object.assign({},MASON_TOYS[irnd(MASON_TOYS.length)]), null); });
+              } else { ev.done=true; drainStam(20);
+                say(["You sit. The house seats you. The soup is closer to a decision than it was, and you are what it is deciding about.",
+                     "You leave the table the way people leave bad ideas: quickly, and not cleanly. (-20 stamina)"]);
+              }
+              saveGame(); }); } },
+        { t:"Leave the table set", fn:()=>{ stepBack(); } }
+      ]);
+    });
+  } else if (ev.kind==="wardrobe"){
+    showText(["A wardrobe of rib and radius, standing open. Inside: coats of skin, kept neatly, each with a name chalked into the collar. None of the names are yours. Yet."], ()=>{
+      showMenu("THE WARDROBE", [
+        { t:"Look in its mirror (Wits)", fn:()=>{
+            check("wit",9,(ok)=>{
+              if (ok){ ev.done=true;
+                const f2=curFloor();
+                if (f2.masonDoor) f2.masonDoor.hint=true;
+                say(["In the wardrobe's mirror the passage behind you is wrong by one wall: its courses do not match. Fitted. The mirror holds the thought a moment too long.",
+                     "(somewhere on this floor, a wall that only looks like the others has begun to show its seam)"]);
+              } else { ev.done=true;
+                say(["The mirror shows you a coat with your collar. You do not check the name. Some fittings you decline."]);
+              }
+              saveGame(); }); } },
+        { t:"Close the wardrobe", fn:()=>{ stepBack(); } }
+      ]);
+    });
+  } else {
+    showText(["A cradle of knuckle bone, rocking very slightly, in time with nothing. It is not empty. It has not been empty for a very long time."], ()=>{
+      showMenu("THE CRADLE", [
+        { t:"Rock it back (Will)", fn:()=>{
+            check("wll",10,(ok)=>{
+              if (ok){ ev.done=true;
+                say(["You put one hand on the cradle and rock it back, once, the way you would calm anything.",
+                     "The rocking stops. Something in the cradle settles - decided, finally, to be only bones - and its toy is yours to take."].concat(growLines()),
+                  ()=>{ takeOne(Object.assign({},MASON_TOYS[irnd(MASON_TOYS.length)]), null); });
+              } else { ev.done=true; drainStam(25);
+                say(["You look in. The cradle looks back with whatever it keeps in place of a face, and the looking costs you the rest of the day. (-25 stamina)"]);
+              }
+              saveGame(); }); } },
+        { t:"Let it rock", fn:()=>{ stepBack(); } }
+      ]);
+    });
+  }
+}
+function masonSkullEvent(ev){
+  const f=curFloor();
+  showText(["The room that fits: every wall matches, every joint is seated, and in the middle, on a pedestal of strung vertebrae, a skull the size of a fist - the only thing in the house nobody built.",
+    "It is warm. It watches you the way a foreman watches a job that is nearly up to standard."], ()=>{
+    showMenu("THE SKULL", [
+      { t:"Speak your name to it (Will)", fn:()=>{
+          check("wll",10,(ok)=>{
+            if (ok){ ev.guest=true; game.flags.masonGuest=true;
+              for (const g of f.events){ if (g.type==="bonegate") g.h=true; }
+              let dirLine="it lies somewhere in the house, and the house is not large";
+              if (f.masonDoor){
+                f.masonDoor.hint=true;
+                const ddx=f.masonDoor.x-ev.x, ddy=f.masonDoor.y-ev.y;
+                dirLine="the wall that fits lies "+(Math.abs(ddx)>Math.abs(ddy)? (ddx>0? "east":"west") : (ddy>0? "south":"north"))+" of here";
+              }
+              say(["You give it your name, whole and plainly, and the little skull warms another degree under your palm.",
+                   "\"Registered,\" something says from every joint in the room at once, pleased. \"The house knows its guests, and its doors will mind their manners. And guest - "+dirLine+". End the work. It is past time.\""]);
+            } else { drainStam(25);
+              say(["You open your mouth to give a name and the house takes the breath first, weighs it, and files it. Somewhere in the walls, something practices writing it. (-25 stamina)"]);
+            }
+            saveGame(); }); } },
+      { t:"Shatter it (Strength)", fn:()=>{
+          check("str",11,(ok)=>{
+            if (ok){ ev.done=true; shatterSkull(); }
+            else trapHurt(3,"The skull takes the blow the way an anvil takes a hammer. Your hand is the material that gives.");
+            saveGame(); }); } },
+      { t:"Leave the skull be", fn:()=>{ stepBack(); } }
+    ]);
+  });
+}
+function shatterSkull(){
+  const f=curFloor();
+  f.stagnant=true;
+  for (const e of f.events){
+    if (e.type==="bonegate"){ e.done=true; e.caught=false; }
+    if (e.type==="obstacle" && !e.done) e.done=true;   /* the traps lie where they fell */
+  }
+  if (f.bossEv) f.bossEv.done=true;
+  sfx("bell"); setTimeout(()=>sfx("bell"),500);
+  say(["The skull gives all at once - no fight in it, only a foreman's sigh at the end of a job - and the sound goes through the whole house like a nail through a course.",
+       "The gate you heard breathing stands open. The gate it was going to be stands open. Every trap lies where it fell, inert, furniture now.",
+       "The quarter is stagnant at last: finished, and nothing in it will ever be decided again."],
+    ()=>{ takeOne({ n:"The Mason's Trowel", v:90, kind:"loot", qty:1 }, null);
+          findLore("mason","the foreman, out of work"); });
+  saveGame();
+}
+
 /* the fleshsmith works to a rhythm: every strike of its hammer is answered
    by the anvil, which is people, laid end to end, and still able to answer */
 const FLESH_SCREAMS=[
@@ -5496,6 +5811,11 @@ const FLOOR_BOSSES=[
     intro:["The sixty-fifth quarter keeps its old pest-house, and the pest-house keeps its old warden. You will not see it arrive. You will see the light's edge bend around something that was not there.",
       "It does not hunt the living. It hunts the opened - and the floor of this quarter is generous with wounds.",
       "It has been at the rim of your light since you came in, exactly as far away as it was then. It is waiting for the smell."] },
+  { id:"mason", name:"The Bone Mason of the Seventieth", kind:"object", minTier:1, band:14, milestone:true, mason:true,
+    hp:[1,1,1], atk:[0,0,0], lore:"mason",   /* it is not fought: the house is the fight */
+    intro:["The seventieth quarter is set in courses of bone: femurs as beams, ribs as lath, skulls as keystones - and the courses are new. Nothing here has had time to dust.",
+      "The doorways do not all stay doorways. The house is still being decided, and you have walked into the deciding.",
+      "Somewhere in it is a room that fits. The work ends when the fit does."] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5585,7 +5905,9 @@ const LORE_FRAG=[
   { id:"doctor", church:"Doctrine says: the deep's physician was a healer above, who fell doing good.",
     truth:"It was never a healer above. It was a keeper - the kind the city gives its strays to, and the strays never came back out. It has changed quarters, not trades. The deep is not under the city; it is the city, walked inward, and the living streets are only its newest rooms. It has never once harmed anything, which is the problem: harm ends. Care does not. Nothing down here has ever been discharged." },
   { id:"warden", church:"Doctrine says the pest-house kept a warden at its door, to keep the sick in and the well out, and that it died at its post.",
-    truth:"The pest-house kept a warden to eat what the cures could not save - that was the mercy, and it was cheaper than graves. The cures ran out, the house ran out, the warden did not. It still works. It still eats only what bleeds first. It is the last honest employee the city ever kept." }
+    truth:"The pest-house kept a warden to eat what the cures could not save - that was the mercy, and it was cheaper than graves. The cures ran out, the house ran out, the warden did not. It still works. It still eats only what bleeds first. It is the last honest employee the city ever kept." },
+  { id:"mason", church:"Doctrine says the ossuary chapels of the deep built themselves, out of reverence, and that reverence is why the rooms keep changing.",
+    truth:"The deep's corridors are not carved, they are BUILT - one joint at a time, by a mason who has never once seen the finished city, because the mason is the finish. It lays the quarters you walk through the way a hand lays cutlery, and it is still deciding where everything goes. The skull on the pedestal is not a trophy and not a god: it is the mason's own first draft, kept warm the way a foreman keeps the plan. Shatter the plan and the work stops; the house is very tired of being a house." }
 ];
 /* the fiftieth crew: nine names, nine trades, one coat. each tale is a
    piece of lore about one of the other landlords, told in a voice that
@@ -6458,6 +6780,7 @@ const BESTIARY_DESC = {
   "The Hermit of the Fiftieth":"It rules this floor with its crew. There is always room at the fire, and the crew knows things about every landlord below. Watch the seams. Count the voices. It is not aggressive - it is worse: it is hospitable.",
   "The Tax Collector of the Fifty-Fifth":"It sits at a desk on the fifty-fifth floor, and everything on every floor is in arrears, including you, including the dark. It does not rob - it assesses. Every blow you land knocks its own body loose in coins, and it will bill you for the damage. Its scales weigh everything twice and settle nothing. Passage can be bought. It honors the receipt, because the receipt is the only thing that was ever paid in full.",
   "The Pest-Warden of the Sixty-Fifth":"It does not hunt the living - it hunts the opened. It will hold the rim of your light for hours and never once close the distance, because it is not hungry for you: it is hungry for the wound. The floor of this quarter is generous with wounds. Mind where you bleed.",
+  "The Bone Mason of the Seventieth":"There is no fight here. The house is the fight: a whole quarter set in courses of bone, furnished for company that never leaves, its doorways opening and shutting on a breath you can learn. Wits finds what fits, will endures the guest wing, strength opens what is fitted, agility slips what shuts. The work ends in the room that fits - find the wall that is not like its courses, and end the mason's deciding.",
   "The Good Doctor of the Sixtieth":"It considers you an animal, and it is not wrong - everything down here is. The care is real: it will fix what is wrong with you better than anyone above ever could. But no animals are allowed in the city, and it has never once harmed anything, which is worse. Watch the instrument cloth: the instruments are laid out in the order they will be used.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
@@ -8045,13 +8368,19 @@ function drawDungeon(){
       ctx.globalAlpha=dim;
       const inR=f.rooms.some(r=>wx>=r.x&&wx<r.x+r.w&&wy>=r.y&&wy<r.y+r.h);
       let col;
-      if (c==="#") col=(wx+wy)%2? BAND.wall:BAND.wallHi;
+      if (c==="#") col=f.bone? ((wx+wy)%2? "#453c3c":"#524646") : ((wx+wy)%2? BAND.wall:BAND.wallHi);
       else if (c==="<"||c===">") col=BAND.cA;
-      else if (inR) col=(wx+wy)%2? BAND.rA:BAND.rB;
-      else col=(wx+wy)%2? BAND.cA:BAND.cB;
+      else if (inR) col=f.bone? ((wx+wy)%2? "#3f3931":"#4a4338") : ((wx+wy)%2? BAND.rA:BAND.rB);
+      else col=f.bone? ((wx+wy)%2? "#2f2b26":"#363029") : ((wx+wy)%2? BAND.cA:BAND.cB);
       ctx.fillStyle=col;
       ctx.fillRect(x*T,y*T,T,T);
-      if (c==="#"){ ctx.fillStyle=BAND.wallHi; ctx.fillRect(x*T,y*T,T,2); }
+      if (c==="#"){ ctx.fillStyle=f.bone? "#6e6156" : BAND.wallHi; ctx.fillRect(x*T,y*T,T,2); }
+      if (c==="#" && f.masonDoor && f.masonDoor.x===wx && f.masonDoor.y===wy && !f.masonDoor.open){
+        if (f.masonDoor.found || (f.masonDoor.hint && worldTick%56<28)){
+          ctx.fillStyle=f.masonDoor.found? "#a08d6e" : "rgba(160,141,110,0.45)";
+          ctx.fillRect(x*T+3,y*T+1,1,T-2);
+        }
+      }
       if (c==="<") drawStairs(x*T,y*T,false);
       if (c===">"){
         const pul=(0.10+0.10*Math.sin(worldTick/7+wx*1.3)).toFixed(3);
@@ -8063,7 +8392,10 @@ function drawDungeon(){
       else if (c!=="#"){
         const hsc=((wx*73856093)^(wy*19349663)^f.seed)>>>0;
         if (!inR && hsc%5<2){ ctx.fillStyle="#0d0911"; ctx.fillRect(x*T+2,y*T+2,1,1); ctx.fillRect(x*T+5,y*T+4,1,1); }
-        bandTile(band,x*T,y*T,wx,wy,hsc,inR);
+        if (f.bone){
+          if ((hsc>>>3)%7<2){ ctx.fillStyle="#1d1915"; ctx.fillRect(x*T+2,y*T+2,2,1); }
+          if ((hsc>>>5)%11===0){ ctx.fillStyle="#7a6d5c"; ctx.fillRect(x*T+5,y*T+1,2,1); }
+        } else bandTile(band,x*T,y*T,wx,wy,hsc,inR);
       }
       else {
         const hsc=((wx*73856093)^(wy*19349663)^f.seed)>>>0;
@@ -8080,6 +8412,28 @@ function drawDungeon(){
           ctx.fillRect(x*T+3,y*T+1,1,6); ctx.fillRect(x*T+2,y*T+3,3,1);
         }
         else if (ev.type==="corpse"){ ctx.fillStyle=PAL.boneDim; ctx.fillRect(x*T+2,y*T+3,4,1); ctx.fillRect(x*T+3,y*T+4,3,1); }
+        else if (ev.type==="bonegate"){
+          if (ev.done || gateOpen(f,ev)){
+            ctx.fillStyle=PAL.boneDim; ctx.fillRect(x*T+1,y*T+1,1,T-2); ctx.fillRect(x*T+T-2,y*T+1,1,T-2);
+          } else {
+            ctx.fillStyle="#8d8172"; ctx.fillRect(x*T,y*T,T,T);
+            ctx.fillStyle="#5d5348";
+            for (let k=0;k<4;k++){ ctx.fillRect(x*T+k*2,y*T+k*2,1,1); ctx.fillRect(x*T+T-1-k*2,y*T+k*2,1,1); }
+            if (ev.h){ ctx.fillStyle=((Math.floor(worldTick/48)+ev.ph)%3)===1? "#c9a24a":"#b03434"; ctx.fillRect(x*T+3,y*T+3,1,1); }
+          }
+        }
+        else if (ev.type==="bonefurn"){
+          if (ev.kind==="table"){ ctx.fillStyle="#8d8172"; ctx.fillRect(x*T+1,y*T+2,5,3); ctx.fillStyle="#5d5348"; ctx.fillRect(x*T+1,y*T+4,5,1); }
+          else if (ev.kind==="wardrobe"){ ctx.fillStyle="#6e6156"; ctx.fillRect(x*T+2,y*T,3,T); ctx.fillStyle=ev.done? "#3a332e" : ((worldTick%40<20)? "#a08d6e":"#6e6156"); ctx.fillRect(x*T+3,y*T+2,1,2); }
+          else { const rk=Math.round(Math.sin(worldTick/23)); ctx.fillStyle="#8d8172"; ctx.fillRect(x*T+1,y*T+3+rk,5,2); ctx.fillStyle="#2a241f"; ctx.fillRect(x*T+3,y*T+4+rk,1,1); }
+        }
+        else if (ev.type==="masonSkull"){
+          ctx.fillStyle="#6e6156"; ctx.fillRect(x*T+2,y*T+4,3,3);
+          ctx.fillStyle="#c9bda9"; ctx.fillRect(x*T+2,y*T+2,3,2);
+          ctx.fillStyle="#151013"; ctx.fillRect(x*T+3,y*T+3,1,1);
+          const pul=(0.10+0.08*Math.sin(worldTick/11)).toFixed(3);
+          ctx.fillStyle="rgba(190,90,60,"+pul+")"; ctx.fillRect(x*T-1,y*T-1,T+2,T+2);
+        }
         else if (ev.type==="shrine"){ ctx.fillStyle=PAL.bone; ctx.fillRect(x*T+2,y*T+2,1,3); ctx.fillRect(x*T+4,y*T+2,1,3); ctx.fillStyle=PAL.gold; ctx.fillRect(x*T+3,y*T+3,1,1); }
         else if (ev.type==="puzzle"){ ctx.fillStyle="#6b5d7a"; ctx.fillRect(x*T+1,y*T+1,5,5); ctx.fillStyle="#0a0810"; ctx.fillRect(x*T+2,y*T+2,3,3); }
         if (ev.type==="loot"||ev.type==="bait"||ev.type==="shrine"||ev.type==="puzzle"){

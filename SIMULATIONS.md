@@ -3171,3 +3171,115 @@ the DIRECTION, not just the outcome). Battery green on rebuilt derived
 copies: combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2
 6, carpetrig 1 - 285 asserts total. Library tools: list_tools empty
 again this round.
+
+## 66 - Floor 70: the bone mason (the house is the fight)
+
+**Ruling (user's brief, verbatim):** "bone mason, the walls of the
+whole floor are bones with bone furniture, there is no actual fight
+the floor is full of traps and shifting doorways, there should be
+checks for all 4 stats, imagine something like a hotel of death but
+it's more bone themed, the mason is in a hidden room a skull on
+pedestal, if shattered the floor becomes stagnant." The fourteenth
+milestone joins the book - `BOSS_BY_ID.mason`, "The Bone Mason of the
+Seventieth", `kind:"object"`, band 14, band-locked to floor 70,
+struck from the wandering pool, and *unfightable by design*: hp
+[1,1,1], atk [0,0,0]. There is no foe to meet. The floor is the boss.
+
+- **The house:** `placeMason(evs, floor)` sets `floor.bone=true` and
+  dresses the quarter: four extra traps on top of the usual toll
+  (spikes, plate, gas, chasm, in generation order), three bone
+  furniture pieces (a table, a wardrobe, a cradle), and up to four
+  `bonegate` events placed only on wide tiles (three or more open
+  neighbours, well away from the entrance, spaced from each other),
+  each with a phase. The palette is bone: walls #453c3c/#524646 with
+  a #6e6156 seam strip, rooms #3f3931, corridors #2f2b26, and the
+  floors carry hash-seeded bone flecks instead of the usual band
+  tiling.
+- **The shifting doorways:** `gateOpen(f,e)` is worldTick-pure - a
+  gate stands open unless `((floor(worldTick/48)+e.ph)%3)===0`, i.e.
+  every gate is shut one beat in three on a 48-tick breath, and a
+  walk into a shut gate is refused with a throttled say ("The doorway
+  is crossed femurs right now. It was a doorway a moment ago.").
+  Stand BESIDE a shut gate you have not read and the house offers a
+  Wits 8 check; pass and you know that gate's rhythm forever
+  (`ev.h=true` - the block line changes). Stand IN one when it shuts
+  and the lattice keeps you: "CAUGHT IN THE LATTICE", a menu of
+  Strength 9 (tear free, out on an open neighbour), Agility 9 (slip
+  out), or Wait. No Math.random touches any of it - the mason's
+  gates are worldTick-pure by design, per the determinism law.
+- **All four stats have work:** Wits finds (the fitted wall, the
+  gates' rhythms); Will endures and speaks (the cradle's Rock is Will
+  10, the skull's Speak your name is Will 10, the table's Sit is a
+  gamble of Will 9 against a toy or 20 stamina); Strength opens
+  (Shoulder the slab, Will-of-wall 10; tear the lattice, 9; shatter
+  the skull, 11); Agility slips (the lattice, 9). The furniture pays
+  in `MASON_TOYS` - the teddy bear, the wooden horse, the doll with
+  the drawn-on face - real children's things, per the lore law.
+- **The hidden room:** `placeSkullChamber` scans for a fully solid
+  5x5 block of wall, carves a 3x3 chamber inside it, keeps the door
+  as `floor.masonDoor={x,y,found,hint,open,cd}` and the room as
+  `floor.skullRoom`, and puts a `masonSkull` event on the pedestal at
+  the center. The seam is invisible until found: `markSeen` skips
+  skullRoom tiles while the door is unopened, so the chamber simply
+  is not on your map. Beside the un-found seam (and not on cooldown),
+  the house offers a Wits 8 check - pass and the seam is found ("One
+  wall of this passage does not match them: fitted, not built.
+  Something behind it is finished."); fail and the house stops asking for
+  240 ticks. Walk into a found seam and `masonDoorMenu` offers
+  Shoulder the slab (Strength-of-wall 10: the grid opens, the door is
+  `open`, the room shows on the map; a fail hurts for 2). A found or
+  hinted seam is drawn always, a hinted one blinking
+  (`worldTick%56<28`) - the fitted-wall seam drawing.
+- **The skull:** speaking your name (Will 10) registers
+  `game.flags.masonGuest` - every gate on the floor learns its
+  manners (`h=true`), the seam is hinted, and the compass line tells
+  you which way the chamber lies. Shattering it (Strength 11) is the
+  ending: `shatterSkull` sets `f.stagnant=true`, marks every gate and
+  obstacle done, `bossEv.done=true`, and pays **The Mason's Trowel**
+  (value 90) and the truth fragment ("the foreman, out of work").
+  Stagnant means the house stops breathing: `gateOpen` returns true
+  for everything, forever. Three guests' lines ride one say - the
+  no-text-loss law holds.
+- **Books:** bestiary entry (the house is the fight), ITEM_DESC for
+  the trowel and the three toys, LORE_FRAG mason truth ("the
+  corridors are BUILT, not carved... the mason is the finish").
+
+**Rig:** bossrig 233/233 (30 new mason asserts: fourteenth milestone
+band-locked/object/flagged, no combat stats to scale, real floor-70
+generation carries `bone`, four extra traps in kind order, gates
+worldTick-pure open/closed across a 48-tick breath, the read-a-gate
+wits ask, CAUGHT IN THE LATTICE with all three menu options and both
+escapes (Strength frees you onto an open neighbour; the Agility slip
+likewise), the one-time three-line introduction, wits-finds-the-seam,
+shoulder-the-slab by name and its open state, the hidden-chamber law
+(no path reaches the skull while the wall holds; markSeen keeps the
+secret; open the seam and the room is on the map and the skull is
+reachable), the skull menu of exactly three works, the guest law
+(flag, gates learn, seam hinted), the shatter (stagnant, gates and
+obstacles done, bossEv done, trowel + truth), the warden's blood law
+does NOT reach floor 70 (a trap here is only a trap), bestiary,
+item book, lore book, all-four-stats-have-work sweep, and the
+shatter-is-scene-text source assert).
+
+**Rig lessons this round, honestly:** (1) the file mixes `==` and
+`===` - the drawDungeon event chain uses strict `===`
+(`ev.type==="corpse"`), which broke an edit anchor written for the
+older loose `==` sections; anchors must be taken from the exact
+region being edited. (2) a JSON-escaping mirage cost several debug
+rounds before ord-dumps written to a file settled what the bytes
+actually were - pixel/byte probes stay authoritative over eyeballing.
+(3) the bossrig concatenation leaks state between blocks: the
+wardenblock kill-test leaves `game.combat` set, and `masonGateTick`'s
+caught branch (rightly) refuses to fire in combat - the caught-lattice
+assert read `{caught:false}` with the Pest-Warden of the Sixty-Fifth
+still live in the ring. Fixed by making `genReal` reset combat, state,
+and ui before generating; the isolated repro passed only because it
+booted fresh. (4) the seam test had to mirror what `masonDoorMenu`
+actually leaves behind (grid open AND `masonDoor.open=true`) -
+markSeen's hide-law keys on the open flag, and a rig that half-mimics
+the game tests its own imitation, not the game.
+
+Battery green on rebuilt derived copies: combatrig 27, rulesrig 21,
+lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 315 asserts total.
+Library tools: list_tools empty again this round; the staged session
+doc rides at Addendum 38, upload still parked until asked for.

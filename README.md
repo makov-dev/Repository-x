@@ -659,6 +659,30 @@ everything, at the end of a very long shift — and it leaves **The
 Warden's Collar** behind: heavy, buckled, the old good-Warden's
 stamp still on the tag. Something in the deep is one employee short.
 
+Seventy floors in, the deep stops pretending to be wild. **The Bone
+Mason of the Seventieth** is a floor with no fight in it at all: the
+whole quarter is a house built of bone, walls and furniture and all,
+and the house itself is the boss — a skull on a pedestal in a hidden
+room, the foreman of a job that was never finished. The corridors are
+not carved, they are *built*, and they are still being built: the
+doorways are lattices of crossed femurs that breathe open and shut on
+a rhythm you can learn (a closed gate caught while you stand in it
+keeps what it catches — Strength tears you loose, Agility slips you
+out, or you Wait for the house to breathe). All four stats have work
+here: Wits finds the fitted wall that hides the skull chamber and
+reads each gate's rhythm standing beside it; Will rocks the cradle and
+endures the wardrobe's mirror and speaks your name to the skull;
+Strength shoulders the slab open and shatters what waits inside;
+Agility slips the lattice. The furniture is bone and the children's
+things in it — the teddy, the wooden horse, the doll — are real, and
+the traps come four to a floor on top of the usual toll. Speak your
+name at the skull and you are registered as a guest: every gate
+learns its manners for you and the seam shows on your map, blinking.
+Or **shatter the skull** — and the floor becomes stagnant: the gates
+stand open forever, the traps lie where they fell, the house stops
+breathing, and the Mason's Trowel is yours, along with the truth: the
+corridors are built, not carved, and the mason is the finish.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:
