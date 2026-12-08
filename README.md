@@ -784,6 +784,26 @@ because the formation converges on a thief, in step, from anywhere on
 the floor. You can also kneel, and be counted; nothing was ever going
 to answer, but the posture is correct.
 
+Floor ninety keeps **the Frozen Queen of the Ninetieth** - and she is
+not what she was: a golem in human flesh, limbs frozen shut to the
+body, seams of frost drawn where her joints used to bend, every part
+of her welded to every other part by a hundred years of cold. She is
+static - she stands directly in front of the way down, and the stair
+refuses to work while she stands there - and **no regular attack does
+anything to her**: steel lands, and rings, and leaves a bright scratch
+that is already closing; even twin sixes only star the shell, and the
+shell knits. **Only a special attack - the whole weight of the body
+put into the blow - cracks her**, and every landed special opens a
+seam the next one goes in deeper through (+1 damage per seam, and it
+rides a crit). Her cold is part of the fight too: every blow of hers
+that lands takes 2 stamina with it, and it stays in you. Kill her and
+she comes apart along the seams like a lake letting go of a winter,
+leaving **The Queen's Wedding Band** (gold, a vow, a hundred years of
+ice - the vow is the part that did not thaw) and the truth: she went
+down after the king, alone, and found what he looked at, and the deep
+kept her - facing the way down, the way a sentry faces out. Nothing
+has told her he is gone, and nothing will.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

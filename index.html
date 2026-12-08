@@ -320,6 +320,7 @@ const ITEM_DESC={
   "The First Swaddle":"A wrapping of rotten-soft cloth, sized for a child that was never born to be one. It is still warm. Whatever it was wrapped in first is still in it, in the way families keep things.",
   "The King's Last Orders":"A sealed warrant, still carried the way it was carried: on duty, a hundred years past the end of the duty. The seal is unbroken. Nobody left to break it for.",
   "The King's Signet":"Heavy gold, the sigil of a house that no longer exists. It came off a hand that held it a hundred years past the end of everything it ever signed. It is still warm, and it is not the room that warms it.",
+  "The Queen's Wedding Band":"Gold, a vow, and a hundred years of ice. It came off her finger still frozen to it - you did not take it so much as inherit the breaking of it. The vow is the part that did not thaw.",
   "A Child's Teddy":"Threadbare, loved past all repair. The house kept it neat for a guest who stopped coming. It is still loved. Now by you.",
   "A Wooden Horse":"Carved from a chair leg by someone small with time and a knife. It has carried more sieges than the city's garrison.",
   "A Doll With Ink Eyes":"Its eyes are written on, not sewn, in a hand that improved with practice. The last owner practiced elsewhere.",
@@ -2761,7 +2762,7 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : d.depth===75? BOSS_BY_ID.priest : d.depth===80? BOSS_BY_ID.mother : d.depth===85? BOSS_BY_ID.guards : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : d.depth===75? BOSS_BY_ID.priest : d.depth===80? BOSS_BY_ID.mother : d.depth===85? BOSS_BY_ID.guards : d.depth===90? BOSS_BY_ID.queen : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2782,6 +2783,10 @@ function genFloor(d){
         /* they do not wait in a room either: they patrol their king's
            floor in formation, and you are an intruder, and that is all */
         placeGuards(evs, floor);
+      } else if (B.id==="queen"){
+        /* she does not roam and she does not wait in a random room: the
+           way down is hers, and she stands directly in front of it */
+        placeQueen(evs, floor, bev);
       } else {
         evs.push(bev);
         if (B.id==="judge") placeJustice(evs, floor, btR);
@@ -4160,6 +4165,13 @@ function bossEvent(ev){
     say(B.intro, ()=>startCombat(bossFoe(B,ev)));
     return;
   }
+  if (B.id==="queen"){
+    /* she is not what she was, and the cold does the talking: no menu,
+       no parley - the way down is hers, and the fight is the toll */
+    bossLive(ev,curFloor());
+    say(B.intro, ()=>startCombat(queenFoe()));
+    return;
+  }
   const st=bossErrandState(B);
   if (B.kind==="sentient" && st==="ready"){ bossDeliver(ev,B); return; }
   if (flagsPacts()[B.id]){ bossFriendly(ev,B); return; }
@@ -4550,6 +4562,18 @@ function resolvePlayerAction(a,v1,v2){
       if (sp.stam){ p.stam=Math.max(0,p.stam-sp.stam); clog("The effort empties you. (-"+sp.stam+" stamina)"); }
       if (sp.armor){ c.shred=(c.shred||0)+sp.armor; clog("The grip tears at your armor's hold. (armor -"+sp.armor+" this fight)"); }
     }
+    if (e.frozen && a!=="special"){
+      /* the frozen queen of the ninetieth: an edge skates, a point
+         glances - only a special, the whole weight of the body behind
+         it, cracks ice that has had a hundred years to set */
+      if (!c.frostTold){
+        c.frostTold=true;
+        clog("The steel lands, and rings, and does nothing: she is frozen shut, parts to body, ice where her joints were. Only a special - the whole weight of you behind it - can crack it.");
+      } else clog("Steel skates off the frozen shell. It leaves a bright scratch, and the scratch is already closing.");
+      if (v1===6&&v2===6){ critPulse=8; sfx("crit"); clog("TWIN SIXES - the shell stars like a dropped pane... and knits. The ice remembers its shape."); }
+      combatEnemyTurn();
+      return;
+    }
     if (e.choir){
       /* the choir has no body to butcher, only voices: every cut takes one,
          and only big iron takes more than one. no wound can bleed in ten
@@ -4613,6 +4637,12 @@ function resolvePlayerAction(a,v1,v2){
     }
     let dmg=p.str+p.weapon.d+v2+(sp.dmg||0);
     if (e.doctor && (c.kept||0)>=3){ dmg=Math.max(1,dmg-2); if (!c.sedNote){ c.sedNote=true; clog("Your arms are heavy and slow - the sedation is in your blood now. (-2 damage)"); } }
+    if (e.frozen){
+      /* the seams: every landed special cracks the ice a little wider,
+         and the next one goes in deeper through the crack */
+      c.seams=(c.seams||0)+1; dmg+=c.seams;
+      clog((c.seams===1? "The shell cracks - a seam opens where the cold welded her shut." : "The seam widens - the ice is learning where it is weak.")+" (seams: "+c.seams+", +"+c.seams+" damage)");
+    }
     if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
     if (sixes===1){ const b=wProp("precise")?4:2; dmg+=b; clog(wProp("precise")? "The surgeon's edge reads the crowned die with unsettling skill. (+"+b+")" : "A crowned die blesses the edge. (+"+b+")"); }
     if (v1===6&&v2===6){
@@ -4811,6 +4841,11 @@ function combatEnemyTurn(){
     c.choirQ=Math.max(1, e.hp-(c.bellRung?1:0));
     c.bellRung=false;
     clog("The hymn stops. "+e.hp+" stitched figure"+(e.hp===1?"":"s")+" turn"+(e.hp===1?"s":"")+" toward you, and the silence comes on all at once.");
+  }
+  if (e.frozen){
+    /* she does not come for you. she is already part of the room, and
+       the room is very cold, and the cold does the swinging for her */
+    clog("She does not come for you. She is already part of the room she stands in, and the room is very cold, and the cold does the swinging for her. Catch the dice!");
   }
   if (e.tr==="grasp" && Math.random()<0.18){
     clog(e.n+" holds you. Long fingers, long patience.");
@@ -5375,6 +5410,33 @@ function huskStep(ev,f,d){
    king's house, and that is the whole of their thinking. the wounded
    give ground, the fresh step in, and the back rank heals: the rotation
    is the fight, and outlasting the rotation is the only way through ----- */
+/* ----- the ninetieth: the frozen queen. she is not what she was - a golem
+   in human flesh, limbs frozen shut to her body, seams of frost where her
+   joints bent - and she is STATIC: the way down is hers, and she stands
+   directly in front of it. steel does not open her; only a special, the
+   whole weight of the body behind it, cracks what the cold welded shut ----- */
+function queenHolds(f){
+  return !!f && f.depth===90 && !!f.bossEv && !f.bossEv.done && f.bossEv.boss==="queen";
+}
+function placeQueen(evs, floor, bev){
+  let sx=-1, sy=-1;
+  for (let y=0;y<floor.h && sx<0;y++) for (let x=0;x<floor.w;x++) if (floor.grid[y][x]===">"){ sx=x; sy=y; break; }
+  let px=sx, py=sy-1;
+  if (py<1 || !floor.grid[py] || floor.grid[py][px]==="#"){ px=sx; py=sy+1; }
+  if (py>=floor.h-1 || !floor.grid[py] || floor.grid[py][px]==="#"){ px=sx-1; py=sy; }
+  if (px<1 || !floor.grid[py] || floor.grid[py][px]==="#"){ px=sx+1; py=sy; }
+  /* the step before the stair is swept: whatever the floor left there is
+     the queen's now (replaced, never orphaned) */
+  for (const e2 of evs){ if (e2.x===px && e2.y===py) e2.done=true; }
+  bev.x=px; bev.y=py; bev.bx=px; bev.by=py;
+  evs.push(bev);
+}
+function queenFoe(){
+  const e=bossFoe(BOSS_BY_ID.queen, null);
+  e.agi=2;      /* frozen solid: speed was the first thing the ice took */
+  e.frozen=true;
+  return e;
+}
 function placeGuards(evs, floor){
   floor.guard=true;
   const start=floor.rooms[0];
@@ -5612,6 +5674,7 @@ function resolveDefense(raw,v1,v2,swarm){
         p.hp-=dmg;
         heartJolt();
         c.edge=0;
+        if (e.frozen){ p.stam=Math.max(0,p.stam-2); clog("The cold went through with the blow, and it stays in you. (-2 stamina)"); }
         addFloat("-"+dmg, PAL.bloodHi, W/2+(irnd(24)-12), 100);
         sfx("hurt"); setFlash("rgba(110,34,48,", Math.min(8, 4+dmg));
         if (dmg>=6) kicker();
@@ -5814,6 +5877,13 @@ function winCombat(){
     findLore("guards","the king's guard, relieved at last");
     const gf= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);
     if (gf){ const gi=(gf.events||[]).findIndex(e=>e.type==="guard"); if (gi>=0) gf.events.splice(gi,1); }
+  }
+  if (c.e.frozen){
+    /* the queen comes apart along the seams the cold drew in her */
+    clog("The last seam lets go, and the queen comes apart along the lines the cold drew in her - quietly, all at once, like a lake letting go of a winter.");
+    clog("On the hand that did not thaw: gold. A band, a vow, a hundred years of ice. It comes off still frozen to her finger, and the vow is the part that did not thaw.");
+    l.push({ n:"The Queen's Wedding Band", v:95, kind:"loot", qty:1 });
+    findLore("queen","the frozen queen, let go of the stair at last");
   }
   if (c.e.warden){
     /* the kept thing is let off its last shift */
@@ -6471,6 +6541,11 @@ const FLOOR_BOSSES=[
     intro:["Three of them, marching in step where no king has marched for a hundred years: what is left of the household guard, mutated past their own mothers' recognition, and still on duty.",
       "They do not challenge you. They do not speak at all. You are in the king's house, and you are not the king - that is the whole of their thinking, and all of it that survived.",
       "The wounded one will give ground, and the one behind will step into its place, and the one that steps back will heal, and they will rotate as long as there is a rotation. That is the discipline. The discipline is all that is left."] },
+  { id:"queen", name:"The Frozen Queen of the Ninetieth", kind:"beast", minTier:1, band:18, milestone:true, queen:true,
+    hp:[72,96,128], atk:[7,9,11], lore:"queen",
+    intro:["The way down stands in front of her, and she stands in front of the way down. That is the whole of the arrangement, and it has held for a hundred years.",
+      "She was a queen once. What stands here now is a golem in human flesh: limbs frozen shut to the body, joints gone to ice, seams of frost drawn where a joint used to bend - every part of her welded to every other part by the cold.",
+      "She does not speak. She does not move. Steel rings off her like a bell in an empty church, and she will stand there until whatever is under the ninetieth comes up, or until somebody puts their whole weight into breaking her."] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -6543,6 +6618,8 @@ const LORE_FRAG=[
     truth:"The Mother is the carcass's warmth. The warmth is a lure, the lure is a throat, and the story about fifty hands is the only part anyone has compared notes on." },
   { id:"guards", church:"Doctrine says: the king's household guard descended with their king, faithful to the last man, and the Lights keep them.",
     truth:"The guard outlasted the king by a hundred years because nothing told them he was gone. The discipline was the man. Rotate the wounded, hold the line, and never ask what you are holding it against." },
+  { id:"queen", church:"Doctrine says: the queen followed her king below to bring him home, and the Lights froze her in grace.",
+    truth:"She went down after him, alone, and she found what he looked at. It did not take her the way it took him - it just kept her, facing the way down, the way a sentry faces out. The deep does not want her to move. Nothing has told her he is gone, and nothing will." },
   { id:"notheaven", church:"Doctrine says: beyond the Gate waits a garden filled with every name you ever mourned.",
     truth:"Beyond the Gate there is no heaven. There is a hall, there is a door, and on the door there is a duty. That is the whole of the hereafter." },
   { id:"bellhymn", church:"Doctrine says: the Holy Gate's bell was cast from a conquered idol's crown, and its toll protects.",
@@ -7792,6 +7869,22 @@ const BOSS_SPR={
        ".hh......hh."],
     m:{ h:"#575064", g:"#b08c3a", p:"#c9bda9", E:"#120b12", r:"#3a2f3c", s:"#c9bda9" },
     acc:[ {x:6,y:3,c1:"#b03434",c2:"#3a1016",per:41,ph:0}] },
+  queen:{ s:1,   /* the frozen queen of the ninetieth: a golem in human
+                    flesh, every part frozen shut to every other part -
+                    seams of frost where her joints used to bend */
+    a:["....cccc....",
+       "...cqqqqc...",
+       "...pppppp...",
+       "...pEppEp...",
+       "..rrqqqqrr..",
+       ".srrqqqqrs..",
+       ".srrrrrrrs..",
+       ".grrrrrrrg..",
+       "gggggggggggg",
+       "gggggggggggg"],
+    m:{ c:"#b08c3a", q:"#aebfcc", p:"#c9bda9", E:"#120b12", r:"#3a2f3c", g:"#7e93a8", s:"#dfe9f2" },
+    acc:[ {x:4,y:3,c1:"#dfe9f2",c2:"#7e93a8",per:53,ph:0},
+          {x:7,y:3,c1:"#dfe9f2",c2:"#7e93a8",per:53,ph:2} ] },
   guards:{ s:1,   /* the king's guard, remaining: three of what the
                      household guard is now, in step, points level -
                      still on duty, past the end of the duty */
@@ -9901,6 +9994,12 @@ function useStair(){
     return true;
   }
   if (ch===">"){
+    if (queenHolds(f)){
+      /* the ninetieth: the way down is hers, and she is in front of it */
+      say(["The way down is behind her, and she is in front of it. She does not move, and she does not move aside.",
+           "Steel rang off her and did nothing; the cold stands in the doorway like a law. The way past her is through her - and only a special, the whole weight of you, cracks what a hundred years of winter welded shut."]);
+      return true;
+    }
     const fd=f.depth!=null? f.depth : d.floorIx+1;
     if (fd>=DEPTH100){
       /* the bottom of the hundred: the Gate itself */
