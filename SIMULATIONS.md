@@ -3283,3 +3283,103 @@ Battery green on rebuilt derived copies: combatrig 27, rulesrig 21,
 lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 315 asserts total.
 Library tools: list_tools empty again this round; the staged session
 doc rides at Addendum 38, upload still parked until asked for.
+
+## 67 - Floor 75: the confessor (the catechism is the fight), and the mind's wounds, holistically
+
+**Ruling (user's brief, verbatim):** "a crazy priest that has partly
+retained their mind but mutated to a spider with some urges. They ask
+player questions regarding the religion and let them go from their net
+if they are sufficiently enlightened. This should allow for player to
+obtain clearer picture on what the current church has wrong. The
+spider asks all questions and if at least one is answered wrong they
+attack the player, they stun player and it should be agility check or
+they say holy words affecting player's sanity. We should be looking at
+mental wounds as well holistically, this enemy creates them." The
+fifteenth milestone joins the book - `BOSS_BY_ID.priest`, "The
+Confessor of the Seventy-Fifth", `kind:"sentient"`, band 15,
+band-locked to floor 75, struck from the wandering pool, flagged
+`priest:true` through `bossFoe`, with its own sprite (eight legs, a
+kind face, mandibles mid-prayer) and a web drawn strand by strand
+behind it in the nave.
+
+- **THE MIND'S WOUNDS, HOLISTICALLY** (the round's second system, and
+  the reason this boss matters beyond one floor): `p.mad` joins
+  `p.wounds` and `p.ills` as a third carried ledger. `addMad(name)`
+  pushes a NAMED wound of the mind ("the ringing hymn", "a blessing
+  that will not finish", "the feeling of being read", "the
+  eight-legged prayer", "the word HOLY, going around"); the same name
+  arriving again does not stack - it cuts the same groove deeper
+  (-1 HP), and it stops at 1 HP, because the things that make these
+  wounds want you answering questions, not dead. The holistic law:
+  every check pays one point of weight per wound of the mind, exactly
+  as wounds and ills always have - `check()`'s effectiveness is now
+  `stat - wounds - ills - mad` (the sheet carries the mind beside the
+  body: wounds, unwell, mind). They do not heal by walking: the Church
+  of the Holy Gate buys them back - "Confess (10g a weight)" sets them
+  down, costs a week, and the sexton listens like it is arithmetic and
+  like it is the first time anyone has said it out loud. Saves migrate
+  (`if (!Array.isArray(Pl.mad)) Pl.mad=[]`).
+- **The catechism:** `PRIEST_Q` - three questions (the world's floor;
+  the gold the deep gives up; where the vanished went), each with
+  three answers, exactly one honest, and the honest answer is never
+  the Church's line. Answer honestly and the priest delights, hands
+  the matching fragment across the net (ribs, gild, changed - the
+  clearer picture of what the Church has wrong, mechanically granted),
+  and asks the next. Any wrong answer marks `ev.wrong` and the
+  questions continue - the priest still explains, so even a failed
+  catechism teaches - but at the end: "You are not ripe. The net will
+  keep you." and the fight begins. All three honest: "Ripe" - released
+  by the door, `ev.done`, **The Hymn, Corrected** (value 88) and the
+  priest's truth fragment. The menu is the net's: kneel and be asked,
+  or back out of the nave; the generic sentient speak-gate is
+  explicitly disabled for it.
+- **The fight:** hp [52,74,104] scaled by depth as milestones are;
+  per enemy round the priest rolls its urges - 38% the HOLY WORDS (a
+  wound of the mind, clogged, the round spent speaking), 32% the SILK
+  (spins web over your sword-arm and skips its blow), 30% an honest
+  wrong-jointed blow. The silk law: while `c.webbed`, your action
+  first requires an Agility check (in combat, resolved unseen per the
+  law: `agi - wounds - ills - mad + 1 + d6` vs 9) - pass and you tear
+  the silk off in ribbons and act; fail and the round is the web's.
+  Wounds of the mind therefore feed back into the silk: the more the
+  words land, the harder the tearing gets.
+- **The kill:** the cassock empties mid-question - the last thing to
+  stop moving is one leg, still folding itself into a praying
+  position - and **A Sallow Symbol** (value 88) falls out of the net
+  with the truth (the priest was going to give it to you itself, when
+  you were ripe). Books: bestiary entry, ITEM_DESC for symbol and
+  hymn, LORE_FRAG priest (a priest who read the old hymn the right way
+  once, and the hymn answered; what is left of its mind is the part
+  that stopped singing).
+
+**Rig:** bossrig 259/259 (26 new priest asserts: fifteenth milestone
+band-locked/sentient/flagged, achievable stats, the catechism's
+shape (three questions, three answers, exactly one honest, honest
+answers carry ribs/gild/changed, the Church's line is never the honest
+one), real floor-75 generation maps the static boss event, the menu is
+the net's and the speak-gate is off, the happy path (first honest
+answer grants ribs; all three release the net, pay the hymn and the
+truth), the wrong path (one Church answer marks ev.wrong, the fight
+begins against the Confessor), the holy words clog a wound of the mind
+in combat, the silk law both ways (a stat-1 Agility cannot act through
+it and the round is the web's - the enemy takes no counter-damage; a
+grown Agility tears the silk and lands its blow), the mind's weight on
+every check (two mads = -2 on the die's effectiveness), the
+same-wound-deeper law (-1 HP, single entry, held at 1), the kill
+(cassock empties, symbol + truth), the Church's confession and the
+sheet's mind line in source, bestiary/item/lore books, sprite and the
+netted nave in source). Battery green on rebuilt derived copies:
+combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6,
+carpetrig 1 - 341 asserts total.
+
+**Rig lessons this round, honestly:** (1) a say's callback only runs
+when its text is pressed through - asserting a lore grant or a
+combat-start on the far side of a say() needs a press-through first
+(the same lesson the say/die law has taught before, from the other
+side). (2) `clog` keeps only the last four lines in the combat log -
+a log assertion made several rounds later is asserting the window, not
+the event; spy on `c.log.push` instead, as the warden kill test always
+did. (3) block code runs in module scope, not the game's scope - game
+functions must ride the `D` export tail (`D.check`, not `check`).
+(4) re-cat the concatenation after ANY block edit - caught twice this
+round running stale rigs.

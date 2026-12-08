@@ -683,6 +683,29 @@ stand open forever, the traps lie where they fell, the house stops
 breathing, and the Mason's Trowel is yours, along with the truth: the
 corridors are built, not carved, and the mason is the finish.
 
+Seventy-five floors in, the deep keeps a priest. **The Confessor of
+the Seventy-Fifth** hangs upside down in its own net across a chapel
+the house stopped using — eight legs where the cassock splits, a face
+that still remembers how to be kind, and mandibles it keeps trying to
+fold into a praying position. It is part mad, part entirely right,
+and it has questions: kneel into the net and answer its catechism
+about the religion — honestly, in your own words, not the Church's
+copy — and the net lets you out by the door, richer by one true thing
+per answer. Answer wrong — even once — and the net is for keeping: the
+fight begins, and in it the priest is still partly a priest. Some
+rounds it spins silk over your sword-arm (tear free with Agility or
+lose the round), and some rounds it says the holy words at you — and
+the holy words take payment in meaning. The deep has always wounded
+the body; now it wounds the mind: **wounds of the mind** are real
+wounds, they weigh on every check exactly like a wound of flesh or a
+fever, they are named on your sheet beside the rest, and they do not
+heal by walking — but the Church of the Holy Gate will hear them out,
+for gold, the way it buries the dead: you stand up lighter, the words
+still true, and just yours again. Kill it and the cassock empties
+mid-question, leaving **A Sallow Symbol**; answer everything right
+and it gives you **The Hymn, Corrected** — sung right, it quiets them;
+sung right, it also answers. Do not sing it at the Gate.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

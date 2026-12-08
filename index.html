@@ -320,6 +320,8 @@ const ITEM_DESC={
   "A Wooden Horse":"Carved from a chair leg by someone small with time and a knife. It has carried more sieges than the city's garrison.",
   "A Doll With Ink Eyes":"Its eyes are written on, not sewn, in a hand that improved with practice. The last owner practiced elsewhere.",
   "The Discharge Papers":"Signed by the only physician the deep has ever had. Nothing down here is ever discharged, and no animal is allowed in the city. Yours are the first papers it ever signed - it signed them dying, out of habit, and they are valid.",
+  "A Sallow Symbol":"The confessor's holy symbol, gone the color of old silk. It was a key once, or a door-knocker, or a spoon for something's Communion - the shape depends on how long you look.",
+  "The Hymn, Corrected":"The old hymn, written out the right way at last, in a spider's hand. Sung right, it quiets them. Sung right, it also answers. The confessor kept only the margin notes: DO NOT SING THIS AT THE GATE.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
   "Widow's Mail":"The widow sold it gladly. Warmer inside than physics explains - and it goes UNDER whatever else you already wear.",
@@ -968,7 +970,7 @@ function newGame(){
       armor:{n:"Padded Rags", a:1},
       mail:null,
       inv:[ {n:"Ration", v:8, qty:3, kind:"food"}, {n:"Bandage", v:10, qty:1, kind:"heal"} ],
-      wounds:[], ills:[],
+      wounds:[], ills:[], mad:[],
       house:null, upgrades:[], rooms:[],
       spouse:null, partner:null, tryChild:0, child:null,
       kills:0, delves:0, deep:0,
@@ -1224,6 +1226,7 @@ function loadGame(){
       if (typeof Pl.packs!=="number") Pl.packs=0;
       if (!Array.isArray(Pl.chest)) Pl.chest=[];
       if (!Array.isArray(Pl.ills)) Pl.ills=[];
+      if (!Array.isArray(Pl.mad)) Pl.mad=[];
       if (!Array.isArray(Pl.rooms)) Pl.rooms=[];
       if (Pl.upgrades.indexOf("cellar")>=0 && Pl.rooms.indexOf("cellar")<0){ Pl.rooms=["cellar"].concat(Pl.rooms); Pl.upgrades.splice(Pl.upgrades.indexOf("cellar"),1); }
       if (typeof Pl.pantryUsed!=="boolean") Pl.pantryUsed=false;
@@ -1697,7 +1700,16 @@ function openChurch(){
           p.gold-=3; p.hp=clamp(p.hp+2,0,p.maxhp);
           game.flags.candles=(game.flags.candles||0)+1;
           if (game.flags.candles===13) findLore("bellhymn","the thirteenth candle, lit for no one in particular");
-          say(["You light it among the others. Every one of them is someone not forgotten.","Somebody once lit one for you, probably. It didn't take."], ()=>openChurch()); saveGame(); } }
+          say(["You light it among the others. Every one of them is someone not forgotten.","Somebody once lit one for you, probably. It didn't take."], ()=>openChurch()); saveGame(); } },
+      ...(p.mad && p.mad.length? [{ t:"Confess ("+(p.mad.length*10)+"g) - set down what the mind carries",
+        d:"You carry: "+p.mad.join(", "),
+        fn:()=>{
+          const cost=p.mad.length*10;
+          if (p.gold<cost){ sharkTrigger(); say(["\"The Church's rates are the Church's rates,\" the sexton says, not unkindly. \"Sins are heard at ten a weight.\""], ()=>openChurch()); return; }
+          const names=p.mad.join(", ");
+          p.gold-=cost; p.mad=[]; advanceWeeks(1);
+          say(["You say it all into the grave-dirt bowl, and the sexton listens the way the sexton listens: like it is arithmetic, and like it is the first time anyone has said it out loud.",
+               "You stand up lighter. The words are still true; they are just yours again. ("+names+" - set down)"], ()=>openChurch()); saveGame(); } }] : [])
     ];
     if (list.length){
       opts.push({ t:"Pay for "+list.length+" funeral"+(list.length>1?"s":"")+" (30g)",
@@ -2745,7 +2757,7 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : d.depth===75? BOSS_BY_ID.priest : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -3507,12 +3519,24 @@ function bossOptions(ev,B){
             ()=>showMenu(B.name.toUpperCase(), bossOptions(ev,B))); } });
     }
   }
+  if (B.priest){
+    /* the confessor is a catechism with a net around it: answer its
+       questions about the religion - honestly, in your own words - and it
+       lets you out of the net by the door. one wrong answer and the net is
+       for keeping: it wants your mind ripe, not your body dead, and the
+       holy words take payment in meaning, and the mind keeps the books */
+    opts.push({ t: ev.catechised? "Kneel into the net again":"Kneel into the net and be asked",
+      d:"It has questions. It has had a long time to get them right.",
+      fn:()=>{ ev.talked=true; ev.catechised=true; ev.wrong=false; priestCatechism(ev,B,0); } });
+    opts.push({ t:"Back out of the nave slowly", fn:()=>{ ev.done=false; stepBack(); } });
+    return opts;
+  }
   if (B.kind==="beast"){
     opts.push({ t:"Attack it", d:"It would rather not be spoken to.", fn:()=>{ startCombat(bossFoe(B,ev)); } });
     opts.push({ t:"Back out of its room slowly", fn:()=>{ ev.done=false; stepBack(); } });
     return opts;
   }
-  if (B.kind==="sentient" && !repOf(B) && !B.hermit && !B.taxman && !B.doctor){
+  if (B.kind==="sentient" && !repOf(B) && !B.hermit && !B.taxman && !B.doctor && !B.priest){
     const reqOk0=bossReqOk(B);
     opts.push({ t: reqOk0? "Speak with it":"Speak with it ("+B.reqText+")",
       d: reqOk0? "Its attention is a weather. You step under it." : "It has not decided you are real yet. Push it and learn.",
@@ -3904,6 +3928,7 @@ function bossFoe(B,ev){
   if (B.hermit) e.hermit=true;
   if (B.taxman){ e.taxman=true; e.gilded=true; }   /* coin is its body: every cut sheds, every kill pays out */
   if (B.doctor) e.doctor=true;   /* it does not harm its animal: it fixes it, and it keeps it */
+  if (B.priest) e.priest=true;    /* it keeps its questions even in steel: silk, and the holy words */
   if (B.warden) e.warden=true;    /* it does not hunt the living: it hunts the opened */
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
@@ -4140,8 +4165,8 @@ function growLines(){
 /* ----- checks: stat + d6, and the die is yours to stop -----
    A check is your stat against the deep's tariff, and ONE visible die that
    tumbles until YOU catch it - the face showing when you stop it is the
-   roll, so the dice you throw are the dice you earn. Wounds and ills weigh
-   the stat down before the die ever spins. The tariff graduates by band of
+   roll, so the dice you throw are the dice you earn. Wounds, ills and the
+   mind's wounds weigh the stat down before the die ever spins. The tariff graduates by band of
    five floors: fair at stat 1 in the first band, hard to make with stat 1
    by the second, mathematically impossible at stat 1 from the third (the
    best a stat-1 hand can throw is 7). Town keeps its own flat tariff. */
@@ -4152,10 +4177,30 @@ function checkNeed(dc){
   const grad= b<=2? 2*b : 4+(b-2); /* 0,2,4 then +1 a band: the deep asks for a grown body */
   return 4+grad+cls;
 }
+/* ----- the mind's wounds: what the deep says into you that stays. the
+   body carries wounds and ills; the mind carries these the same way -
+   every check pays one point of weight per wound of the mind, and the
+   Church can be paid to hear them out ----- */
+function addMad(name){
+  const p=game.player;
+  if (!p.mad) p.mad=[];
+  if (p.mad.indexOf(name)<0){
+    p.mad.push(name);
+    const line="It takes payment in meaning: "+name+" moves in. (a new wound of the mind)";
+    if (game.combat) clog(line); else say([line]);
+    return true;
+  }
+  /* the same wound, gone deeper: it cannot quite finish you - it wants
+     you answering questions, not dead */
+  p.hp=Math.max(1,p.hp-1);
+  const line2=name+" finds the same groove in you, and cuts it deeper. (-1 HP)";
+  if (game.combat) clog(line2); else say([line2]);
+  return false;
+}
 function check(stat, dc, onDone){
   const p=game.player;
   useStat(stat);
-  const eff= p[stat]-p.wounds.length-(p.ills? p.ills.length : 0);
+  const eff= p[stat]-p.wounds.length-(p.ills? p.ills.length : 0)-(p.mad? p.mad.length : 0);
   const need=checkNeed(dc);
   if (game.combat){ /* no check lives in combat today; if one ever does, it resolves unseen */
     const ok= eff+1+irnd(6)>=need;
@@ -4358,6 +4403,22 @@ function combatPlayerAction(a){
   const c=game.combat, e=c.e;
   if (c.intro) c.intro=0;
   if (c.turn!=="player"||game.state!=="combat"||c.dice) return;
+  if (c.webbed){
+    /* the silk holds the sword-arm: an Agility check to act through it
+       (a check resolves unseen in combat, per the law - the dice here are
+       the body's, not the screen's) */
+    const pw=game.player;
+    const eff=pw.agi - pw.wounds.length - (pw.ills? pw.ills.length:0) - (pw.mad? pw.mad.length:0);
+    if (eff+1+irnd(6)>=9){
+      c.webbed=false;
+      clog("You tear the silk off your sword-arm in ribbons. The arm is yours. Barely.");
+    } else {
+      game.player.lastAction=a;
+      clog("The silk holds. Your arm answers the web, not you - the round is its.");
+      combatEnemyTurn();
+      return;
+    }
+  }
   if (a==="repeat"){ if (!game.player.lastAction) return; a=game.player.lastAction; }
   /* Guard and Cut Deep are gone from the law; a stale repeat of either from
      an old save falls back to an honest strike */
@@ -4620,6 +4681,24 @@ function combatEnemyTurn(){
       clog("You are whole again, and a whole animal is not food. It loses interest in front of your eyes, and is gone before the light can find it.");
       endCombat(); return;
     }
+  }
+  if (e.priest){
+    /* it is still a priest, partly: some rounds it does not swing at all.
+       the silk takes your next turn; the holy words take payment in meaning,
+       and the mind keeps the books (the mind's wounds, holistically) */
+    const r=irnd(100);
+    if (r<38){
+      clog(pick(PRIEST_WORDS));
+      addMad(pick(PRIEST_MADS));
+      afterEnemyTurn(); return;
+    }
+    if (r<70){
+      if (c.webbed) clog("It spins more silk over the silk. There will be a layer for every answer you got wrong.");
+      else clog("It rears, and the spinnerets go off like a sneeze it has been holding for forty years - silk takes your sword-arm. (act through it: Agility)");
+      c.webbed=true;
+      afterEnemyTurn(); return;
+    }
+    clog("The Confessor comes on quick and wrong-jointed, cassock swinging like a curtain of skin - catch the dice!");
   }
   if (e.taxman){
     /* the levy: it does not only swing, it assesses - the duty comes off the
@@ -5038,6 +5117,83 @@ function shatterSkull(){
   saveGame();
 }
 
+/* ----- the seventy-fifth: the confessor (the catechism is the fight) ----- */
+const PRIEST_MADS=[
+  "the ringing hymn",
+  "a blessing that will not finish",
+  "the feeling of being read",
+  "the eight-legged prayer",
+  "the word HOLY, going around"
+];
+const PRIEST_WORDS=[
+  "\"HOLY, HOLY, HOLY,\" it sings, and the word lands on the back of your neck like a hand.",
+  "It speaks the blessing over you - wrong, from the wrong end - and the blessing crawls in through your ears and nests.",
+  "\"The Gate is a mercy. The Gate is a mercy. The Gate is a-\" it says, and cannot finish it, and for a while, neither can you."
+];
+const PRIEST_Q=[
+  { q:"\"First question. The world's floor - the one you were born on, the one you are kneeling on - what is it?\"",
+    a:[
+      { t:"\"The bones of the first sinners, cursed to bear us.\"", ok:false,
+        say:["\"That is what the Church sings,\" it says, and its face does the kind thing while its mandibles do the other thing.",
+             "\"The Church has never been down here. Doctrine is written by the people who held the door open for the ones who went. Answer the next one in your own words.\""] },
+      { t:"\"I have stood on the floor of the deep. It was not bones. It was something, and it had a pulse.\"", ok:true, lore:"ribs",
+        say:["\"YES,\" it says, all eight legs at once, delighted. \"A pulse. I felt it first through my knees, in the old days, and I told them, and they wrote a HYMN about it.\"",
+             "\"The floor is not bones, friend. The floor is a body. Everything the Church built, it built on a body it has agreed not to name. Hold that. Second question.\""] },
+      { t:"\"Nothing. There is no floor, only deeper floors.\"", ok:false,
+        say:["\"Poetry,\" it says, gently, the way you would correct a child. \"The deep is exact. It is the one thing down here that has never once been vague about itself.\"",
+             "\"Second question - and mean this one.\""] }
+    ] },
+  { q:"\"Second question. The gold the deep gives up. What is it?\"",
+    a:[
+      { t:"\"Tithe. The Seven Lights return it to whoever dares.\"", ok:false,
+        say:["\"The Lights do not return anything,\" it says, sorrowfully. \"I have been down here long enough to count. Nothing comes down that was not carried.\"",
+             "\"Think while I ask the third.\""] },
+      { t:"\"I cut it out of things that were still moving. It was in them the way blood is.\"", ok:true, lore:"gild",
+        say:["\"It is SAP,\" it says, with the joy of a man hearing his own heresy in somebody else's mouth. \"It leaks out of the carcass, and everything below is rooted in it, and everything ABOVE it is tasted.\"",
+             "\"The Church calls it tithe because tithe is gold you are allowed to keep. I nearly founded an order on that word. Third question.\""] },
+      { t:"\"Wages. The deep pays its diggers.\"", ok:false,
+        say:["\"The deep does not pay,\" it says. \"The deep KEEPS. Ask your wage what it was spent on, next time you meet it.\"",
+             "\"Third question. This one matters.\""] }
+    ] },
+  { q:"\"Last question. The vanished - the ones the city buried empty coffins for. Where did they go?\"",
+    a:[
+      { t:"\"Up. Bodily, to the Choir of the Seven Lights, and the lights are good.\"", ok:false,
+        say:["\"Up,\" it repeats, and something in the net above you creaks. \"I sang that funeral myself, more than once. I believed it with my whole mouth.\"",
+             "\"It is the last answer I will let you get wrong.\""] },
+      { t:"\"They were examined, and kept, and let to change. Whatever did it is still there, behind the Gate.\"", ok:true, lore:"changed",
+        say:["\"Examined, and kept,\" it says, very quietly, folding all eight legs down flat. \"Yes. I read the old copy. I said it out loud at Synod. They retired me for it - kindly. They are always kind.\"",
+             "\"That is the whole of it. That is everything I went looking for.\""] },
+      { t:"\"Down, walking still, one floor at a time.\"", ok:false,
+        say:["\"Some,\" it allows. \"The deep keeps what it likes close, warm, and inside. But the ones the city sang for went the other way.\"",
+             "\"And you know the other way, now. Whether you will say it is the whole question.\""] }
+    ] }
+];
+function priestCatechism(ev,B,ix){
+  if (ix>=PRIEST_Q.length){
+    if (ev.wrong){
+      say(["It lets the last answer lie on the floor between you for a moment, the way you let a dropped thing lie when you already know it will not get up.",
+           "\"You are not ripe,\" it says, gently, gathering itself up over you on eight legs. \"The net will keep you. The questions will keep until you are ripe. I have time, and the net has more of it.\""],
+        ()=>{ startCombat(bossFoe(B,ev)); });
+      return;
+    }
+    ev.done=true;
+    say(["\"Ripe,\" it says, and it says it like an absolution. \"Ripe, and walking, and the only one the net has ever let out by the door.\"",
+         "\"Go up, then. Tell them what the lights actually were. Tell them the floor has a pulse. They will call you mad -\" the mandibles click, once, happily - \"and you will know the hymn, and they will not.\""],
+      ()=>{ takeOne({ n:"The Hymn, Corrected", v:88, kind:"loot", qty:1 }, null);
+            findLore("priest","the catechism, answered honestly");
+            if (game.flags.bossRep) game.flags.bossRep[B.id]=1;
+            saveGame(); });
+    return;
+  }
+  const Q=PRIEST_Q[ix];
+  showText([Q.q], ()=>{
+    showMenu("THE CATECHISM", Q.a.map(o=>({ t:o.t, fn:()=>{
+      if (o.ok){ say(o.say, ()=>{ if (o.lore) findLore(o.lore, "the confessor's catechism"); priestCatechism(ev,B,ix+1); }); }
+      else { ev.wrong=true; say(o.say, ()=>priestCatechism(ev,B,ix+1)); }
+    } })));
+  });
+}
+
 /* the fleshsmith works to a rhythm: every strike of its hammer is answered
    by the anvil, which is people, laid end to end, and still able to answer */
 const FLESH_SCREAMS=[
@@ -5287,6 +5443,13 @@ function winCombat(){
     clog("No animal has ever left this floor on its own feet. Yours are the first: you are discharged.");
     l.push({ n:"The Discharge Papers", v:90, kind:"loot", qty:1 });
     findLore("doctor","the first discharge in the history of the deep");
+  }
+  if (c.e.priest){
+    /* the cassock empties: eight legs and a stole, and the questions stop */
+    clog("The Confessor comes apart mid-question. The cassock empties out over the net, and the last thing to stop moving is one leg, still folding itself into a praying position.");
+    clog("Among the silk: its symbol - sallow, old, warm. It was going to give it to you itself, when you were ripe.");
+    l.push({ n:"A Sallow Symbol", v:88, kind:"loot", qty:1 });
+    findLore("priest","the confessor, unstrung");
   }
   if (c.e.warden){
     /* the kept thing is let off its last shift */
@@ -5816,6 +5979,11 @@ const FLOOR_BOSSES=[
     intro:["The seventieth quarter is set in courses of bone: femurs as beams, ribs as lath, skulls as keystones - and the courses are new. Nothing here has had time to dust.",
       "The doorways do not all stay doorways. The house is still being decided, and you have walked into the deciding.",
       "Somewhere in it is a room that fits. The work ends when the fit does."] },
+  { id:"priest", name:"The Confessor of the Seventy-Fifth", kind:"sentient", minTier:1, band:15, milestone:true, priest:true,
+    hp:[52,74,104], atk:[5,7,9], lore:"priest",
+    intro:["The seventy-fifth quarter keeps a chapel that the house stopped using: pews of stacked bone, an altar of one long ilium, and strung from wall to wall across the whole nave, a net.",
+      "In the net, upside down, hangs a priest - what is left of one. Eight legs where the cassock splits, a face that still remembers how to be kind, and mandibles it keeps trying to fold into a praying position.",
+      "\"Oh, good,\" it says, righting itself on four legs and tucking the other six like a man taking a seat. \"A living one. Kneel - the net will hold you, it holds me. I have questions. I have had time to get them RIGHT.\""] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5907,7 +6075,9 @@ const LORE_FRAG=[
   { id:"warden", church:"Doctrine says the pest-house kept a warden at its door, to keep the sick in and the well out, and that it died at its post.",
     truth:"The pest-house kept a warden to eat what the cures could not save - that was the mercy, and it was cheaper than graves. The cures ran out, the house ran out, the warden did not. It still works. It still eats only what bleeds first. It is the last honest employee the city ever kept." },
   { id:"mason", church:"Doctrine says the ossuary chapels of the deep built themselves, out of reverence, and that reverence is why the rooms keep changing.",
-    truth:"The deep's corridors are not carved, they are BUILT - one joint at a time, by a mason who has never once seen the finished city, because the mason is the finish. It lays the quarters you walk through the way a hand lays cutlery, and it is still deciding where everything goes. The skull on the pedestal is not a trophy and not a god: it is the mason's own first draft, kept warm the way a foreman keeps the plan. Shatter the plan and the work stops; the house is very tired of being a house." }
+    truth:"The deep's corridors are not carved, they are BUILT - one joint at a time, by a mason who has never once seen the finished city, because the mason is the finish. It lays the quarters you walk through the way a hand lays cutlery, and it is still deciding where everything goes. The skull on the pedestal is not a trophy and not a god: it is the mason's own first draft, kept warm the way a foreman keeps the plan. Shatter the plan and the work stops; the house is very tired of being a house." },
+  { id:"priest", church:"Doctrine says: the deep is a testing, and those who die in it faithful are gathered to the Seven Lights.",
+    truth:"The Confessor of the seventy-fifth was a priest who read the old hymn the right way once - and the hymn answered. What is left of its mind is the part that stopped singing. The catechism it keeps is the one the Church edited: answer it honestly, in your own words, and it lets you out of the net by the door - an honest answer is the only relic it has ever been shown." }
 ];
 /* the fiftieth crew: nine names, nine trades, one coat. each tale is a
    piece of lore about one of the other landlords, told in a voice that
@@ -7080,6 +7250,19 @@ const BOSS_SPR={
   /* the milestones: samsa (arms-and-legs bug with wings), bruder (robe of
      arms, moth face, toothless human mouth), judge (segmented court with
      hammer and scales), justice (the blind route-walker, no eyes at all) */
+  priest:{ s:1,   /* the confessor: a cassock that split, and kept splitting -
+                     eight legs, a kind face, mandibles mid-prayer */
+    a:["....kkkkkkkk....",
+       "...khhhhhhhhk...",
+       "..khhEhhhhEhhk..",
+       ".kkhhhhmmhhhhkk.",
+       ".k.khhhhhhhhk.k.",
+       "kk..kkkkkkkk..kk",
+       ".k...k....k...k.",
+       "k...kk....kk...k",
+       "k...k......k...k",
+       ".kk.k......k.kk."],
+    m:{ k:"#1a1016", h:"#2c2434", E:"#c9b04a", m:"#6e5a4a" } },
   samsa:{ s:1,
     a:["..w......w...",
        ".wWw....wWw..",
@@ -7403,6 +7586,14 @@ function drawBosses(f,camX,camY){
     if (!isJ && game.flags.pacts && game.flags.pacts[ev.boss]) glow(x+4,y+3,16,[150,190,230],0.10);
     if (isJ && ev.settled) glow(x+4,y+3,14,[150,190,230],0.08);
     sprO(spr.a,spr.m,ox,oy,s,face==="lf");
+    if (!isJ && ev.boss==="priest"){
+      /* the nave is netted: strands behind the priest, wall to wall */
+      ctx.fillStyle="rgba(214,206,228,0.15)";
+      for (let wi=0; wi<5; wi++){
+        const ang=0.32+wi*0.52, ln=8+((wi*13)%9);
+        ctx.fillRect(Math.round(ox+w*s/2), Math.round(oy+h*s-2), Math.round(Math.cos(ang)*ln*s), Math.round(Math.sin(ang)*ln*s));
+      }
+    }
     for (const ac of (spr.acc||[])){
       const dx= ev.bface==="lf"? w-1-ac.x : ac.x;
       const ph=(Math.floor(worldTick/ac.per)+ac.ph)%2;
@@ -8042,6 +8233,7 @@ function drawBase(){
   txt("HP "+p.hp+"/"+p.maxhp+" STAM "+Math.round(p.stam)+(p.stam<0?" DEBT":""),3,14, p.stam<0? PAL.bloodHi : PAL.bone);
   if (p.wounds.length) txt("wounds: "+p.wounds.join(","),3,25,PAL.bloodHi);
   if (p.ills && p.ills.length) txt("unwell: "+p.ills.join(","),3,36,"#8faf7a");
+  if (p.mad && p.mad.length) txt("mind: "+p.mad.join(","),3,47,"#a08cc0");
   else if (p.titles.length) txt("\""+p.titles[p.titles.length-1]+"\"",3,25,"#a89762");
   if (game.flags.loan) txt("the Fellows are owed "+game.flags.loan.owe+"g",3,47,"#c97a4a");
   cornerChips();
@@ -8536,6 +8728,7 @@ function drawDungeon(){
   if (st && stn<30) txt("\u25bc "+(st[0]>d.px? (st[0]-d.px)+"E":(d.px-st[0])+"W")+" "+(st[1]>d.py? (st[1]-d.py)+"S":(d.py-st[1])+"N"), 204,3, PAL.gold);
   if (p.wounds.length) txt("wounds: "+p.wounds.join(","),3,25,PAL.bloodHi);
   if (p.ills && p.ills.length) txt("unwell: "+p.ills.join(","),3,36,"#8faf7a");
+  if (p.mad && p.mad.length) txt("mind: "+p.mad.join(","),3,47,"#a08cc0");
   else if (p.stam<=-25) txt("DEATH ROLLS EVERY STEP",3,25,PAL.bloodHi);
   const onUp = f.grid[d.py][d.px]==="<", onDown = f.grid[d.py][d.px]===">";
   if (!game.combat){
