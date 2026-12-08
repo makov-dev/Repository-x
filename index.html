@@ -323,6 +323,7 @@ const ITEM_DESC={
   "The Queen's Wedding Band":"Gold, a vow, and a hundred years of ice. It came off her finger still frozen to it - you did not take it so much as inherit the breaking of it. The vow is the part that did not thaw.",
   "The First Number":"Paper gone soft as cloth, the ink still wet on one side. The first number ever taken at the door that never opened. It was called by nobody. It is still being waited on.",
   "A Called Number":"A scrap of a ticket, clutched for longer than the city has existed. The ink ran out of numbers a hundred years ago and the queue kept taking them anyway. Yours, now, if you want to be counted.",
+  "A Half-Written Letter Home":"The keeper's letter, restarted every year the city can count and never finished: 'Dear mother, the door is still shut, I am still...' There is no mother left to send it to. It was never about sending it.",
   "A Child's Teddy":"Threadbare, loved past all repair. The house kept it neat for a guest who stopped coming. It is still loved. Now by you.",
   "A Wooden Horse":"Carved from a chair leg by someone small with time and a knife. It has carried more sieges than the city's garrison.",
   "A Doll With Ink Eyes":"Its eyes are written on, not sewn, in a hand that improved with practice. The last owner practiced elsewhere.",
@@ -2608,6 +2609,7 @@ function launchDelve(opening){
        "It is not under the city, whatever the maps claim: the deep is the city, walked inward - down one stair, up the next, through gates that were walls once. Depth is how far in you have walked, not how far down."]);
 }
 function genFloor(d){
+  if (d.depth>=DEPTH100){ genGateHall(d); return; }
   const rg=mulberry(irnd(2147483647));
   const w=44,h=34;
   const grid=[];
@@ -2939,6 +2941,10 @@ function tryMove(dx,dy){
       showHint("It checks your number, and shuffles half a step aside. You are in the line. The line knows it.");
     }
   }
+  const kk= f.events.find(e=>e.type==="keeper" && !e.done && Math.abs(e.x-nx)+Math.abs(e.y-ny)<=1);
+  if (kk && !meetPre && !game.combat && !game.ui.mode && game.state==="dungeon"){
+    keeperMeet(kk);
+  }
   const jv=f.events.find(e=>e.type==="justice");
   if (jv && !meetPre && !game.combat && !game.ui.mode && Math.abs(jv.jx-nx)+Math.abs(jv.jy-ny)<=1){
     if (jv.settled){
@@ -3013,6 +3019,7 @@ function triggerEvent(ev){
     case "bonefurn": boneFurnEvent(ev); break;
     case "masonSkull": masonSkullEvent(ev); break;
     case "throne": throneEvent(ev); break;
+    case "gate": gateEvent(ev); break;
     case "boss": bossEvent(ev); break;
   }
 }
@@ -4775,6 +4782,12 @@ function resolvePlayerAction(a,v1,v2){
 }
 function combatEnemyTurn(){
   const c=game.combat, e=c.e, p=game.player;
+  if (e.keeperRelease){
+    /* the keeper is compelled to hold the door, not to fight: the whole
+       point of them is that they are waiting for yours */
+    clog("They do not raise a hand. They hold the door, and they hold their breath, and they wait for yours.");
+    afterEnemyTurn(); return;
+  }
   if (e.auditor){
     /* the audit: wounds are development (pleased, incentives issued);
        full health is a breach (attacked, billed in stamina, gnawed by the
@@ -5606,6 +5619,93 @@ function queueBossFoe(){
   e.firstRefused=true;
   return e;
 }
+/* ----- the hundredth: not a floor - one huge room, and the room has
+   one door in the middle of it ----- */
+function genGateHall(d){
+  const w=44,h=34;
+  const grid=[]; for (let y=0;y<h;y++) grid.push(new Array(w).fill("#"));
+  const room={x:3,y:3,w:w-6,h:h-6,cx:(w>>1),cy:(h>>1)};
+  for (let y=room.y;y<room.y+room.h;y++) for (let x=room.x;x<room.x+room.w;x++) grid[y][x]=".";
+  const floor={ w:w,h:h,grid:grid,rooms:[room],seen:new Set(),events:[],visitedRooms:new Set(),depth:d.depth,tierNow:3,gateHall:true };
+  const ex=w>>1, ey=room.y+room.h-1;
+  grid[ey][ex]="<";                       /* the way back up: retreat stays legal on every floor, even this one */
+  const gx=w>>1, gy=room.y+(room.h>>1);
+  floor.events.push({ type:"gate", x:gx, y:gy });            /* the Gate: the middle of the room */
+  floor.events.push({ type:"keeper", x:gx, y:gy+1, greeted:false, hoped:false });  /* the keeper stands before it, between the door and the world */
+  d.floors.push(floor);
+  d.floorIx=d.floors.length-1;
+  d.px=ex; d.py=ey;
+  d.tierNow=3;
+  markSeen();
+}
+function keeperFoe(){
+  /* a regular person. that is the whole of it: no mutation, no band,
+     no appetite - just the chore the gods bound to a body */
+  return { n:"The Gatekeeper", hp:9, maxhp:9, atk:2, agi:2, human:true, keeperRelease:true };
+}
+function keeperMeet(kk){
+  const intro= kk.greeted? null : [
+    "The keeper of the Gate is a person. That is the whole of the shock: sandals worn through at the heel, a coat a generation out of fashion, eyes like somebody who has read every book in a small house twice.",
+    "They are not guarding the door against you. They are standing at it the way a man stands at a pier waiting for a boat that comes once every hundred years - and the hundred years are up, and the boat is late, and their legs are tired.",
+    "\"You came down,\" they say, not startled. \"Good. One of us was going to have to, and I have been hoping for a hundred years that it would not have to be me again.\""];
+  const menu=()=>showMenu("THE GATEKEEPER",[
+    { t:"Ask about the Gate", fn:()=>{ say(["\"It is a door,\" they say. \"Doors are the only honest things the gods ever made. It does not want your worship. It wants its hinge oiled and its hour kept.\""]); } },
+    { t:"Ask about the gods", fn:()=>{ say(["\"The gods are dead,\" they say, in the tone of a man reporting weather. \"What the city prays to is the room they died in. The room still has rules. Rules are enough to raise children on - it is what raised me.\""]); } },
+    { t:"Ask about the lüftung", fn:()=>{ say(["\"The lüftung,\" they say, and their posture changes - duty standing up inside a tired body. \"Once every hundred years the gate is opened and the divine is released into the world. It is not a favor. It is a chore the gods bound somebody to, and the binding outlived the gods. I am the chore's current body.\"",
+       "\"It has been a hundred years. The hour is kept or it is not, and I cannot keep it alone: the door opens to the six chants of the truth - the things this city forgot on purpose - and I was never allowed to learn them.\""]); } },
+    { t:"Ask about them", fn:()=>{ say(["They tell you their name the way people give up a seat on a tram: relieved it was asked, unsure it matters anymore.",
+       "\"I had a trade. I had a street. I had a Sunday. The wardens came to my door with the old paperwork and I signed, because my mother signed, because her mother signed. The city calls it holy. It is a chore that eats its keeper slowly enough that we call the eating a calling.\""]); } },
+    { t:"Ask what they want", fn:()=>{ say(["They are quiet for a while.",
+       "\"To be finished,\" they say. \"The compulsion does not let me put the duty down, and it does not let me die. I cannot open it from this side alone.\"",
+       "\"So here is what I hope, and I will say it plainly, because you are the first person in a hundred years I can say it to: I hope you know the six truths. I hope you open it. And if you do not - I hope you kill me. Either way, finally: a release.\""]);
+      kk.hoped=true; } },
+    { t:"Chant the six truths at the Gate", fn:()=>{
+        const fl=game.flags.lore||[];
+        if (fl.length<6){ say(["You have "+fl.length+" of the six. The Gate does not answer an unfinished litany - the chants are six, the door is one, and the arithmetic is not negotiable.",
+          "The keeper nods, without judgment. They are very good at waiting."]); return; }
+        chantTheGate();
+      } },
+    { t:"Give them the release", fn:()=>{ say(["You tell them you will do it. Their shoulders come down half an inch - the first easy thing a body of theirs has done in a hundred years.",
+        "\"Thank you,\" they say. \"Finally.\" They fold their hands, and they wait, the way they have been waiting."], ()=>{ startCombat(keeperFoe()); }); } },
+    { t:"Step back from the door", fn:()=>{ stepBack(); } }
+  ]);
+  if (intro){ kk.greeted=true; showText(intro, menu); }
+  else menu();
+}
+function gateEvent(ev){
+  showMenu("THE GATE",[
+    { t:"Read what the Gate asks of you", fn:()=>thresholdMenu() },
+    { t:"Chant the six truths at it", fn:()=>{
+        const fl=game.flags.lore||[];
+        if (fl.length<6){ say(["You chant, and the door takes the count, and the count is short. The Gate does not answer an unfinished litany. ("+fl.length+" of 6 truths)",
+          "From beside the door, the keeper says nothing. They are good at waiting."]); return; }
+        chantTheGate();
+      } },
+    { t:"Step back from the door", fn:()=>stepBack() }
+  ]);
+}
+function chantTheGate(){
+  const fl=(game.flags.lore||[]).slice(0,6);
+  const lines=["You stand at the Gate and you chant the six truths the city forgot, one for each of its hundred years of silence:"];
+  for (const id of fl){ const fr=LORE_BY_ID[id]; if (fr) lines.push("\""+fr.truth.slice(0,88)+"...\""); }
+  lines.push("The Gate listens the way a wall listens. And then it does what no prayer ever made it do.");
+  lines.push("It opens.");
+  showText(lines, ()=>{ gateChecksEnding(); });
+}
+function gateChecksEnding(){
+  const conds=gateConditions();
+  const lines=["The Gate is open, and the opening runs its checks - because the divine does not arrive, it is RELEASED, and release has terms:"];
+  for (const c of conds) lines.push((c.ok? "[X] ":"[ ] ")+c.l);
+  if (gateReady()){
+    lines.push("Every term is met. The door stands open all the way, and what is behind it is not heaven - the deep never sang you that lie with a straight face. There is a hall, and a door, and on the door there is a duty.");
+    showText(lines, ()=>{ openTheGate("chants"); });
+  } else {
+    for (const c of conds) if (!c.ok) lines.push("The term is not met: "+c.l+".");
+    lines.push("The Gate stands open a hand's width - enough to see the hall on the far side, not enough for the divine to come through, not enough for you. The release wants a finished account, and yours has gaps.");
+    lines.push("The terms can still be met. The chants can be sung again. The keeper watches from the side of the door, patient, almost kind.");
+    say(lines);
+  }
+}
 function placeGuards(evs, floor){
   floor.guard=true;
   const start=floor.rooms[0];
@@ -6068,6 +6168,16 @@ function winCombat(){
     l.push({ n:"A Called Number", v:18, kind:"loot", qty:1 });
     const qf= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);
     if (qf){ const qi=(qf.events||[]).findIndex(e=>e.type==="queued"&&e.fighting); if (qi>=0) qf.events.splice(qi,1); }
+  }
+  if (c.e.keeperRelease){
+    /* the release they waited a hundred years for */
+    clog("They go down at the foot of the door they held, and their face does the thing you have seen on nothing else down here: it relaxes.");
+    clog("\"Finally,\" they say. \"A release.\" And that is the whole of the eulogy, and it is enough, and it is true.");
+    l.push({ n:"A Half-Written Letter Home", v:100, kind:"loot", qty:1 });
+    findLore("keeper","the keeper, released at the foot of the door");
+    game.flags.keeperReleased=1;
+    const kf=curFloor();
+    if (kf){ const ki=(kf.events||[]).findIndex(e2=>e2.type==="keeper"); if (ki>=0) kf.events.splice(ki,1); }
   }
   if (c.e.warden){
     /* the kept thing is let off its last shift */
@@ -7447,12 +7557,14 @@ function openCodex(){
 }
 function openTheGate(afterBoss){
   const p=game.player;
-  showText(["The stairs do not step. They open.",
+  const held= afterBoss===true;
+  showText(held? ["The stairs do not step. They open.",
     "Below the ninth depth there is a hall you have seen in the corners of every fresco the Holy Gate ever mislabeled.",
-    afterBoss? "And the Gate - unheld now, scandalously patient, as if it had only ever needed two of you to argue it out." :
-      "And on the far side of it, the Gate. Holding it: something that used to be a person, holding it the way a jaw holds a scream.",
-    afterBoss? "Where your predecessor stood there is an outline left in the stone, and the outline is at ease. It was relieved. It is, at last, off duty." :
-      "It sees you. Its face does something you have not seen on anything down here. It is \*relieved\*."], ()=>{
+    "And the Gate - unheld now, scandalously patient, as if it had only ever needed two of you to argue it out.",
+    "Where your predecessor stood there is an outline left in the stone, and the outline is at ease. It was relieved. It is, at last, off duty."] :
+    ["The chants did it: six truths the city forgot, sung at the door in order, by the first voice in a hundred years that knew them.",
+    "The Gate stands open - and what is on the far side is not heaven. The deep never sang that lie with a straight face. There is a hall, and a door, and on the door there is a duty.",
+    "Beside the door, the outline of whoever held it longest is worn into the stone - and the door does not care. It never did. It only ever wanted its hour kept."], ()=>{
     showMenu("THE GATE", [
       { t:"Take the duty. Become the Gatekeeper.", fn:()=>{
           p.gatekeeper=true; p.maxhp+=12; p.hp=p.maxhp;
@@ -8060,6 +8172,36 @@ const BOSS_SPR={
        ".hh......hh."],
     m:{ h:"#575064", g:"#b08c3a", p:"#c9bda9", E:"#120b12", r:"#3a2f3c", s:"#c9bda9" },
     acc:[ {x:6,y:3,c1:"#b03434",c2:"#3a1016",per:41,ph:0}] },
+  keeper:{ s:1,   /* the keeper of the Gate: a regular person - sandals
+                     worn through, a coat a generation out of fashion,
+                     hands folded, tired, waiting for the boat */
+    a:["...ssssss...",
+       "..ssssssss..",
+       ".spEEppss...",
+       ".ppppppppp..",
+       ".ccccccccc..",
+       ".ccccqcccc..",
+       ".ccccccccc..",
+       "..ccccccc...",
+       "..ccccccc...",
+       "..hh...hh..."],
+    m:{ s:"#8a7a6a", p:"#c9bda9", E:"#120b12", c:"#5a4f43", q:"#c9d4e0", h:"#3a3430" },
+    acc:[ {x:3,y:2,c1:"#9a8a99",c2:"#2a2f38",per:59,ph:0}] },
+  gate:{ s:1,   /* the Gate: a hundred floors of one Opening end at a
+                   door, and the door is shut, and the seam of it is
+                   the only gold left in the deep */
+    a:["gggggggggg",
+       "g......ssg",
+       "g......ssg",
+       "g......ssg",
+       "g..kk..ssg",
+       "g..kk..ssg",
+       "g......ssg",
+       "g......ssg",
+       "g......ssg",
+       "gggggggggg"],
+    m:{ g:"#4a4552", s:"#b08c3a", k:"#120b12" },
+    acc:[ {x:7,y:4,c1:"#e8dcc0",c2:"#b08c3a",per:37,ph:1}] },
   queue:{ s:1,   /* one of the Queue: a hunched caricature of a patient
                     person - shoulders set, hands hung too far down the
                     wrong length of arm, face still turned to the door */
@@ -8428,19 +8570,21 @@ function drawBosses(f,camX,camY){
     const isG= ev.type==="guard";
     const isT= ev.type==="throne";
     const isQ= ev.type==="queued";
-    if (ev.type!=="boss" && !isJ && !isW && !isM && !isH && !isG && !isT && !isQ) continue;
+    const isKp= ev.type==="keeper";
+    const isGt= ev.type==="gate";
+    if (ev.type!=="boss" && !isJ && !isW && !isM && !isH && !isG && !isT && !isQ && !isKp && !isGt) continue;
     if (ev.done || ev.dead || ev.fighting) continue;
-    const B= (isJ||isW||isM||isH||isG||isT||isQ)? null : BOSS_BY_ID[ev.boss];
-    if (!isJ && !isW && !isM && !isH && !isG && !isT && !isQ && !B) continue;
+    const B= (isJ||isW||isM||isH||isG||isT||isQ||isKp||isGt)? null : BOSS_BY_ID[ev.boss];
+    if (!isJ && !isW && !isM && !isH && !isG && !isT && !isQ && !isKp && !isGt && !B) continue;
     let bx, by, face;
     if (isJ){ bx=ev.jx; by=ev.jy; face=ev.jface||"lf"; }
     else if (isW){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
-    else if (isM||isH||isG||isT||isQ){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
+    else if (isM||isH||isG||isT||isQ||isKp||isGt){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
     else { bossLive(ev,f); bx=ev.bx; by=ev.by; face=ev.bface; }
     if (bx<camX-2 || bx>camX+VWz+1 || by<camY-2 || by>camY+VHz+1) continue;
     if (!f.seen.has(bx+","+by)) continue;
     if (!isJ && ev.boss==="choir" && !choirRoomLit(f,ev)) continue;   /* the choir is only ever seen by torchlight */
-    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : isM? "mother" : isH? "husk" : isG? "guards" : isT? "throne" : isQ? "queue" : ev.boss==="queue"? "first" : ev.boss]||BOSS_SPR.gnaw;
+    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : isM? "mother" : isH? "husk" : isG? "guards" : isT? "throne" : isQ? "queue" : isKp? "keeper" : isGt? "gate" : ev.boss==="queue"? "first" : ev.boss]||BOSS_SPR.gnaw;
     const dim=clamp(1-(Math.hypot(bx-d.px,by-d.py)-1.5)/7.4,0.24,1);
     const x=(bx-camX)*T, y=(by-camY)*T, s=spr.s;
     const w=spr.a[0].length, h=spr.a.length;
@@ -10230,17 +10374,11 @@ function useStair(){
       return true;
     }
     const fd=f.depth!=null? f.depth : d.floorIx+1;
-    if (fd>=DEPTH100){
-      /* the bottom of the hundred: the Gate itself */
-      if (gateReady()){
-        if (game.flags.priorKeeper && !game.flags.keeperFought){ priorKeeperGate(); return true; }
-        openTheGate(); return true;
-      }
-      say(["The Gate. The one under all hundred floors of the one Opening.",
-           "It is shut, and it tells you, patiently, what it wants of you."],
-        ()=>thresholdMenu());
-      return true;
-    }
+    /* the bottom of the hundred: the stairs open into the hall, and the
+       hall has one door in the middle of it - the heir keeps their old
+       claim on the door, and the lüftung waits for its hundred years */
+    if (fd+1>=DEPTH100 && gateReady()
+      && game.flags.priorKeeper && !game.flags.keeperFought){ priorKeeperGate(); return true; }
     const oldBand=bandOf(fd);
     d.depth++;
     game.player.deep=Math.max(game.player.deep,d.depth);
@@ -10249,6 +10387,12 @@ function useStair(){
     genFloor(d);
     advanceWeeks(1);
     saveGame();
+    if (d.depth>=DEPTH100){
+      say(["The stairs do not step. They open.",
+           "The hundredth is not a floor. It is one huge room, older than the city's oldest lie, and in the middle of it stands the Gate - the one under all hundred floors of the one Opening.",
+           "And before the Gate, ordinary as a clerk, stands somebody who was plainly a person not long ago. They do not look up like a threat. They look up like an appointment."]);
+      return true;
+    }
     say(bandOf(d.depth)>oldBand?
       ["Down. And the world down here changes its mind about what it is.",
        BANDS[bandOf(d.depth)].n+": "+BANDS[bandOf(d.depth)].arrive] :

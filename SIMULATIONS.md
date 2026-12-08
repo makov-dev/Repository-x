@@ -3938,3 +3938,115 @@ aim, and the body is tanked (maxhp 9999) because the First swings
 for ~20 a round at 95. Battery green on rebuilt derived copies:
 combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6,
 carpetrig 1 - 487 asserts total.
+
+## 74 - Floor 100: the Gate Hall (one huge room, one door, one tired person)
+
+Built straight from the user's brief ("floor 100 is not like a floor
+it's just one huge room with gate in the middle of it, there is a gate
+keeper. They are regular person that tells you a lot of things player
+may ask about, their function is they are compelled by the gods to do
+luftung, opening the gate once 100 years to release the divine to the
+world. they do not oppose the player they are actually waiting hoping
+for player to kill them and then they say finally a release. Player
+can open the gates with the 6 chants of the truth and when the gate
+opens the checks happen for their ending").
+
+THE HALL - genFloor hands depth 100 to genGateHall(d) and builds no
+ordinary floor: one huge room (the whole interior of the 44x34 grid,
+walls around), the `<` at the south middle (retreat stays legal on
+every floor, even this one), the GATE (type-"gate" event) in the
+middle of the room, and the KEEPER (type-"keeper" event) one step
+south of it, between the door and the world. No landlord, no loot, no
+traps, no monsters - the hundredth is bare, and the bareness is the
+point. The stair's `>` branch no longer fires a gate scene at all:
+taking the stair from the ninety-ninth opens into the hall with its
+own arrival text ("The stairs do not step. They open."). The old
+stair-top scene (the Gate "telling you, patiently, what it wants")
+is superseded - replaced, never orphaned: its thresholdMenu lives on
+in the Gate's own menu.
+
+THE KEEPER - met by adjacency (the queue's pattern). A person: hp 9,
+atk 2, agi 2, human:true, keeperRelease:true (keeperFoe). The first
+meeting is a 3-line intro (sandals worn through at the heel; a man
+at a pier waiting for a boat that comes once every hundred years);
+afterwards straight to the menu THE GATEKEEPER - eight options: Ask
+about the Gate, the gods, the lüftung, them, what they want, Chant
+the six truths at the Gate, Give them the release, Step back. The
+answers are lore, told in their voice: the gods are dead and the
+city prays to the room they died in; the lüftung is a chore the
+gods bound somebody to and the binding outlived the gods ("I am the
+chore's current body"); they had a trade, a street, a Sunday; and
+what they want is said plainly - the chants if you know them, and
+if not, they hope you kill you-know-who: "either way, finally: a
+release" (kev.hoped).
+
+THE RELEASE - they do not oppose you: combatEnemyTurn's
+e.keeperRelease branch swings nothing ("They do not raise a hand.
+They hold the door, and they hold their breath, and they wait for
+yours."). Killing them: they go down at the foot of the door they
+held and their face relaxes - "Finally. A release." - paying A
+Half-Written Letter Home (v100, guaranteed; restarted every year,
+never finished, "it was never about sending it") and the keeper's
+truth (findLore "keeper"), flags.keeperReleased=1, the ev spliced
+off the hall. The door stands unheld.
+
+THE CHANTS - the Gate (walked onto, throne's pattern; triggerEvent
+case "gate" -> gateEvent) offers its terms (thresholdMenu - the five
+old gateConditions), the chants, and the step back. The chants are
+SIX: fewer, and the door counts ("the count is short... The Gate
+does not answer an unfinished litany"). Six known: chantTheGate()
+sings the six truths the city forgot (one line per fragment, from
+LORE_BY_ID), and then - the user's law - WHEN THE GATE OPENS THE
+CHECKS HAPPEN FOR THEIR ENDING (gateChecksEnding): the five terms
+recited [X]/[ ], and:
+  - all met (gateReady): the door stands open all the way - "what is
+    behind it is not heaven - the deep never sang you that lie with
+    a straight face. There is a hall, and a door, and on the door
+    there is a duty." -> openTheGate("chants"): the duty menu
+    (Take the duty. Become the Gatekeeper. / Turn away.) - the old
+    endgame, intact, now reached through the chants.
+  - gaps: the door stands open a hand's width - enough to see the
+    hall on the far side, not enough for the divine, not enough for
+    you - each unmet term named, and the chants can be sung again.
+openTheGate(afterBoss) grew a second intro: the heir's fight still
+gets its old "unheld now, scandalously patient" text; the chants get
+"The chants did it: six truths the city forgot, sung at the door in
+order, by the first voice in a hundred years that knew them."
+
+THE HEIR'S CLAIM - preserved, and moved where it can still fire: the
+hall has no ">", so the old fd>=DEPTH100 stair check was dead code;
+the claim now fires on the descent (fd+1>=DEPTH100, gateReady(),
+flags.priorKeeper && !keeperFought -> priorKeeperGate, depth
+unchanged). The heir's fight still wins into openTheGate(true) from
+endCombat, untouched.
+
+THE PICTURE - BOSS_SPR.keeper (10x12: plain coat, worn sandals,
+folded hands, one tired flicker on the eyes) and BOSS_SPR.gate
+(10x12: a shut door with one gold seam, the only gold left in the
+deep, the seam flickering); drawBosses grew isKp and isGt through
+all four guard lines, the position branch, and the lookup.
+
+RIG - gateblock.js (28 asserts, gk*-namespaced): the four wirings
+(genFloor hands off, old scene gone with thresholdMenu preserved,
+heir claim on the descent, gate event in the trigger table + keeper
+by adjacency + checks fn), a real hundredth (one room, no bossEv,
+exactly two events, the Gate in the middle, the `<` behind you, the
+keeper one step south), the Gate's 3-option menu and the five-term
+threshold, the short-litany refusal, six chants with gaps (the
+checks recited, the hand's width), the keeper's meeting (8 options,
+the lüftung told true, what they want + hoped), the release (no
+swing, the person's death, the letter v100 + the keeper's truth +
+the splice), the finished account (all five terms -> the duty menu
+-> the duty taken: gatekeeper, base state, gatekept), retreat legal
+from the hundredth, the heir stopped at the stair from the
+ninety-ninth with depth unchanged, and the books/picture/wires.
+bossrig 405 -> 433. Rig lessons on record: (1) the chant's
+dismissal fires the checks' say - capture the checks page the
+moment it appears, not after pressing through (the press loop
+consumes BOTH texts); (2) D.LORE_FRAG is not exported in the boss
+tail - assert flags.gatekept instead of counting fragments; (3) a
+special-case floor with no ">" KILLS every stair-branch check
+keyed on standing at depth 100 - the heir's claim had to move to
+the descent (fd+1). Battery green on rebuilt derived copies:
+combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6,
+carpetrig 1 - 515 asserts total.

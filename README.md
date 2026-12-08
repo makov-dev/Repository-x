@@ -830,6 +830,28 @@ by nobody, still being waited on) and the truth: nobody was ever
 refused - refusing is a door's answer, and the door has never answered;
 waiting is not the toll. Waiting is the meal.
 
+The hundredth is not a floor. It is **one huge room, and in the middle
+of it stands the Gate** - and before the Gate, ordinary as a clerk,
+stands **the Gatekeeper**: a regular person, sandals worn through,
+compelled by the gods to do the *lüftung* - once every hundred years
+the gate is opened and the divine is released into the world - a chore
+the binding outlived the gods, and the binding's current body cannot
+put it down and cannot die. They do not oppose you. They answer what
+you ask - the Gate, the gods, the lüftung, themselves - and what they
+want is said plainly: the six chants of the truth if you know them,
+and if not, they hope you kill them - "either way, finally: a
+release." Killing them is a mercy the game pays out in full (their
+face relaxes; **A Half-Written Letter Home**, value 100, and the
+keeper's truth come out of the coat). **The Gate opens to the six
+chants of the truth** - the six lore fragments - and when it opens,
+the checks happen for your ending: the three great deaths, the ninth
+depth, the five paid graves, the child who outlives you. Every term
+met, the door stands open all the way and the duty is offered; gaps,
+and it stands open a hand's width - enough to see the hall on the far
+side, not enough for the divine, not enough for you. The chants can be
+sung again. (And if your own heir holds the door when you arrive ready
+- the old claim still stops you at the stair.)
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:
