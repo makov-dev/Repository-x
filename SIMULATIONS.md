@@ -3020,3 +3020,26 @@ landed branch never runs and the doctor's special paths are never
 reached). Battery re-run green on rebuilt derived copies: combatrig
 27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6, carpetrig 1 -
 266 asserts total.
+
+**Second follow-up (same round, user's ruling):** "when it defeats you
+it sends you 5 levels back." Adopted - and it closes the exploit the
+release opened (being kept on purpose as a free full-heal with wound
+removal): the sixth-stitch ending now CARRIES YOU OUT. After the
+stitch, wounds cleared and hp made full (the release is still a
+treatment), endCombat(), then the fallThrough pattern mirrored upward:
+`d.depth = max(1, d.depth-5)`, maybeDepthLore, droneHush, genFloor (a
+fresh floor at 55, entrance placement), advanceWeeks(1) - a week gone
+under the sedation - and the three say-lines riding ONE call (the
+no-text-loss law): you wake whole, the last thing you remember is the
+stairs going up seen upside down over its shoulder; "Run along home,"
+it says, putting you down in the dark five floors above its clinic,
+"Naughty animal."; "It carried you up while you slept. No animals are
+allowed upstairs - five floors is as close as it will take you." The
+theme lands exactly: it will not let you upstairs, and it will not
+keep you either - it turns you out like a stray, five floors from its
+clinic, and the free heal now costs five floors of progress. Rig:
+bossrig 184/184 (the sixth-stitch assert extended to depth===55; the
+release lines asserted in the SOURCE - they are say() text now, not
+log lines, which the push-spy cannot see - the say/die law strikes
+again). Battery green on rebuilt derived copies: 27/21/15/12/6/1 -
+266 asserts. Smoke green on the spliced file.

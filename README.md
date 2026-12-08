@@ -618,9 +618,11 @@ wound clean out of you, and each operation lays in a different kind of
 stitch: **you are being KEPT.** At the third stitch the sedation takes
 hold (your strikes land −2), and at the sixth there is nothing left to
 negotiate: *There. Kept.* — but it does not kill what it keeps. You
-wake on the table whole, every wound closed, not a scar out of place,
-and the door stands open: *"Run along home," it says, kindly, already
-turning back to its instruments. "Naughty animal."* It heals itself
+wake on the table whole, every wound closed, not a scar out of place —
+and it carries you, asleep, five floors up, because no animals are
+allowed upstairs and five floors is as close as it will take you, and
+puts you out into the dark: *"Run along home," it says, already
+turning back for its instruments. "Naughty animal."* It heals itself
 easily too — between rounds it pulls a stitch through its own side
 without looking, because its body is just another patient. But hurt
 it badly — below a third of it — and it looks down at what you have

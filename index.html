@@ -4695,14 +4695,23 @@ function resolveDefense(raw,v1,v2,swarm){
           if (c.kept===3) clog("The sedation takes hold. Your arms are heavy. (-2 damage on your strikes)");
           if (c.kept>=6){
             clog("There. Kept.");
-            /* it does not kill what it keeps: the last stitch goes in, and
-               the animal is fixed, whole, and shown the door */
+            /* it does not kill what it keeps: the last stitch goes in, the
+               animal is fixed whole - and it is carried out, because no
+               animal is allowed upstairs, and no animal is kept either */
             p.wounds.splice(0,p.wounds.length);
             p.hp=p.maxhp;
             game.flags.docTreated=true; game.flags.docNaughty=true;
-            clog("You wake on the table, whole - every wound closed, not a scar out of place - and the door stands open.");
-            clog("\"Run along home,\" it says, kindly, already turning back to its instruments. \"Naughty animal.\"");
             endCombat();
+            const dd=game.dungeon;
+            dd.depth=Math.max(1, dd.depth-5);
+            maybeDepthLore(dd.depth);
+            droneHush();
+            genFloor(dd);
+            advanceWeeks(1);
+            say(["You wake on the table, whole - every wound closed, not a scar out of place. The last thing you remember is the stairs, going up, seen upside down over its shoulder.",
+                 "\"Run along home,\" it says, putting you down in the dark five floors above its clinic, and already turning back for its instruments. \"Naughty animal.\"",
+                 "It carried you up while you slept. No animals are allowed upstairs - five floors is as close as it will take you."]);
+            saveGame();
             return;
           }
           afterEnemyTurn();
