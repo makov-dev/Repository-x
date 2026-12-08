@@ -728,6 +728,29 @@ world does this. It is all deterministic — the deep does not need
 Math.random to haunt you — and none of it can hurt you. That is not
 the same as harmless.
 
+Floor eighty keeps **the Long Mother of the Eightieth** — a woman grown
+wrong, rows of teats, and at each one a husk of a child, feeding on what
+her body makes for it instead of milk — and she is the rarest thing in
+the deep: a landlord who does not want anything from you. The quarter is
+warm, which is the first wrong thing, and the whole family ignores you —
+wanders, feeds, hums its one wrong lullaby if you stand beside it — and
+you can walk the whole floor, in and out, without ever drawing steel.
+The floor has exactly one law, and you already know it, because it is
+the oldest one: **kill anything on that floor — creature or person, one
+thing — and everything behind the walls stops at once.** The husks drop
+from her all at once, like fruit let go; "NONE SHALL HURT MY CHILDREN,"
+she says, in a voice that comes out of the walls as much as out of her;
+and the whole warm quarter turns toward you — she hunts now, slow and
+enormous, and three husks hunt with her, and the husks are worse than
+she is, because half the time a husk is not trying to hurt you at all.
+It is trying to be picked up. It does not know anything else to ask
+for. She presses a husk to her wounds mid-fight and steadies; swung at,
+she is a wall leaning. Kill her and the last thing she does is reach
+for the nearest husk, and the husk climbs onto her, and feeds — it does
+not know any other way to be close to her — and none of the husks hunt
+you after, and **The First Swaddle** is yours: still warm, and whatever
+it was wrapped in first is still in it, in the way families keep things.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

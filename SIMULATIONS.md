@@ -3478,3 +3478,85 @@ and +11 is out at two eyes - asserted at the boundary, not near it.
 (3) `drawJuice` runs before the game exists (title boot): the overlay
 guard had to be `!game || !game.player` - the smoke rig caught it as a
 hard crash on load, which is exactly what a smoke rig is for.
+
+## 69 - Floor 80: the Long Mother (the pacifist floor with one law)
+
+The sixteenth milestone, band-locked to the eightieth floor
+(`band:16`, `milestone:true`, `mother:true`, kind "beast" so no
+speak-gate, `lore:"mother"`), mapped in the MSB chain as
+`d.depth===80? BOSS_BY_ID.mother`. Built from the brief: "she leaves
+the player alone unless they kill any creature on the floor then they
+hunt them saying none shall hurt my children."
+
+- **The family, not a room boss.** `placeMother()` sets
+  `floor.mother`, keeps the `bossEv` for bookkeeping, and pushes a
+  roaming `{type:"mother"}` ev at the farthest room center from the
+  entrance - the warden's placement, the opposite temperament. She
+  wanders her quarter docile (40% of her steps, never onto your tile,
+  every 50 ticks), and a husk `{type:"husk"}` walks every 40.
+- **The intro is the trap.** One say, on your first step
+  (`floor.motherIntroDone`, `d.steps>0`): the quarter is warm, and
+  that is the first wrong thing. Nothing here has decided you are
+  anything yet.
+- **The kill-watch** rides `winCombat()` right after the justice
+  verdict: any kill on the eightieth - creature or person, husk or
+  duelist - while she lives sets `floor.motherWrath` and says so
+  ("everything stops at once"). One law, one trigger, said in the same
+  breath as the kill.
+- **The hunt.** The next `motherTick` says the three hunt lines and
+  drops three husks near you at once, like fruit let go (spawned on
+  open tiles within 3, `floor.huntSaid` counted once). Then the
+  stepping changes: she closes every 30 ticks (motherHuntEvery), and
+  at Manhattan distance 1 she starts the fight herself
+  (`motherFoe()`: hp 56/80/110, atk 6/8/10, depth-scaled, agi 3 -
+  speed was the one thing she never needed). Husks close every 40 and
+  start their own small fight (`huskFoe()`: "A Husk of a Child", hp
+  ~16 at depth 80, atk 3, tr "grasp", husk:true, human:false).
+- **In combat she feeds.** 35% of her rounds she presses the nearest
+  husk to a wound instead of swinging (+3..7, capped by her own hurt)
+  - the feeding is the mechanic and the lore in one. A husk spends 25%
+  of its rounds not trying to hurt you at all - it is trying to be
+  picked up, which is worse.
+- **The leavings.** Kill her: the last thing she does is reach for the
+  nearest husk, and the husk climbs onto her, and feeds; every husk
+  comes off the floor with her, the wrath ends, **The First Swaddle**
+  (value 90, guaranteed) and the mother truth drop
+  (`findLore("mother")`). Kill a husk: it is said and spliced; fled
+  from one (`endCombat`), the `fighting` flag clears and it goes back
+  to hunting.
+- **The pictures.** `BOSS_SPR.mother` - a woman grown wrong, rows of
+  teats, husks hanging at them (16x12, two flicker accessories on the
+  husks); `BOSS_SPR.husk` - 5 rows, small, hunched, feeding-shaped.
+  Both drawn in `drawBosses` as new roaming types (`isM`/`isH`).
+- **The descent is never gated.** Walking onto ">" leaves the floor -
+  the pacifist path is fully legal, which is the point of her: the
+  deep's rarest thing is a landlord who does not want anything from
+  you, and the only way to lose that is to take something.
+- **Books:** ITEM_DESC "The First Swaddle" (still warm, and whatever
+  it was wrapped in first is still in it, in the way families keep
+  things); bestiary intro three lines; LORE_FRAG "mother" (pre-existing)
+  rides the kill via findLore.
+
+**Rig:** bossrig 282 -> 311 (29 new mother asserts: the milestone and
+band law, the real-floor generation with the roaming ev and the
+bookkeeping-only bossEv, the intro gating and once-ness, the docile
+never-fight never-tile law and the living quarter, the hum once, the
+kill-watch firing on any blood and said in the same breath, the hunt
+said once with exactly three husks and never again, her closing to
+contact and starting it herself, the feeding rounds capped at mhp, the
+husk's own small rounds cling-and-swing, contact combat and the splice
+on kill, the swaddle + truth + the whole family off the floor at once,
+the wrath ending, her going-down said, the book line, both sprites,
+and the tick/draw wiring). Rig lessons on record: (1) the concatenated
+module is one scope - a block-local `const P` shadowed the harness's
+global P getter and put every earlier use of P in the TDZ; block
+locals got names no other block will ever pick. (2) the battery rigs
+run combat with `game.dungeon === null` (town state), and the new
+`curFloor()` calls in winCombat/endCombat crashed them - the four new
+call sites guard locally (`game.dungeon ? floors[floorIx] : null`)
+instead of touching the global, which everything else assumes a
+dungeon for. (3) the rig's own accessor mistake (reading `game.c`
+where the `c` getter lives on the debug tail) cost one false FAIL -
+the detection, not the game, was wrong. Battery green on rebuilt
+derived copies: combatrig 27, rulesrig 21, lootrig 15, humanrig 12,
+growrig2 6, carpetrig 1 - 393 asserts total.

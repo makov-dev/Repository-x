@@ -317,6 +317,7 @@ const ITEM_DESC={
   "The Assessor's Stamp":"Brass, warm, heavier than it should be. It marks one thing PAID IN FULL, once, and the mark does not fade - the only clean page in the deep's whole ledger.",
   "The Warden's Collar":"Pest-house iron, sized for a neck no animal has. It kept the warden, and the warden kept its post past the end of the house, the cures, and the mercy. It never came off. It is yours now - which means something in the deep is one employee short.",
   "The Mason's Trowel":"Bone-handled, still warm. It laid every wall you have ever walked through in the deep, and it is not out of work. Nothing else you carry has a trade; this has a career.",
+  "The First Swaddle":"A wrapping of rotten-soft cloth, sized for a child that was never born to be one. It is still warm. Whatever it was wrapped in first is still in it, in the way families keep things.",
   "A Child's Teddy":"Threadbare, loved past all repair. The house kept it neat for a guest who stopped coming. It is still loved. Now by you.",
   "A Wooden Horse":"Carved from a chair leg by someone small with time and a knife. It has carried more sieges than the city's garrison.",
   "A Doll With Ink Eyes":"Its eyes are written on, not sewn, in a hand that improved with practice. The last owner practiced elsewhere.",
@@ -2758,7 +2759,7 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : d.depth===75? BOSS_BY_ID.priest : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : d.depth===75? BOSS_BY_ID.priest : d.depth===80? BOSS_BY_ID.mother : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2771,6 +2772,10 @@ function genFloor(d){
         /* there is no fight on this floor: the house is the fight - traps,
            shifting doorways, and one room that fits. the checks are the boss */
         placeMason(evs, floor);
+      } else if (B.id==="mother"){
+        /* she does not wait for you and she does not want you: the whole
+           family ignores you - right up until you give them a reason */
+        placeMother(evs, floor);
       } else {
         evs.push(bev);
         if (B.id==="judge") placeJustice(evs, floor, btR);
@@ -3940,6 +3945,7 @@ function bossFoe(B,ev){
   if (B.doctor) e.doctor=true;   /* it does not harm its animal: it fixes it, and it keeps it */
   if (B.priest) e.priest=true;    /* it keeps its questions even in steel: silk, and the holy words */
   if (B.warden) e.warden=true;    /* it does not hunt the living: it hunts the opened */
+  if (B.mother) e.mother=true;    /* she feeds what she keeps: the nearest husk is a field dressing */
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -3978,6 +3984,7 @@ function justiceSettledHere(){
 function bossStepEvery(B){ return B.kind==="beast"? 52 : 38; }
 function updateBosses(f,d){
   if (f.bone) masonTick(f,d);
+  if (f.mother) motherTick(f,d);
   for (const ev of f.events){
     if (ev.type==="bonegate"){ masonGateTick(ev,f,d); continue; }
     if (ev.type==="justice"){
@@ -3992,6 +3999,19 @@ function updateBosses(f,d){
       if ((worldTick+ev.x*13+ev.y*7)%wardenStepEvery()!==0) continue;
       if (game.ui.mode || game.combat) continue;
       wardenStep(ev,f,d);
+      continue;
+    }
+    if (ev.type==="mother"){
+      const every= f.motherWrath? motherHuntEvery() : motherStepEvery();
+      if ((worldTick+ev.x*13+ev.y*7)%every!==0) continue;
+      if (game.ui.mode || game.combat) continue;
+      motherStep(ev,f,d);
+      continue;
+    }
+    if (ev.type==="husk"){
+      if ((worldTick+ev.x*13+ev.y*7)%huskStepEvery()!==0) continue;
+      if (game.ui.mode || game.combat) continue;
+      huskStep(ev,f,d);
       continue;
     }
     if (ev.type!=="boss" || ev.done) continue;
@@ -4714,6 +4734,22 @@ function combatEnemyTurn(){
     }
     clog("The Confessor comes on quick and wrong-jointed, cassock swinging like a curtain of skin - catch the dice!");
   }
+  if (e.mother){
+    /* some rounds she does not swing at all: she presses the nearest husk
+       to a wound and lets it feed, and the feeding steadies her */
+    if (irnd(100)<35){
+      const sh=Math.min(e.maxhp-e.hp, 3+irnd(5));
+      if (sh>0) e.hp+=sh;
+      clog("She presses the nearest husk to a wound and lets it feed. It does not know any other way to be close to her."+(sh>0? " (+"+sh+" HP)" : ""));
+      afterEnemyTurn(); return;
+    }
+    clog("She comes on like a wall leaning - slow, enormous, and all of it aimed at you. Catch the dice!");
+  }
+  if (e.husk && irnd(100)<25){
+    /* it was a child, and it is still asking the only thing it knows */
+    clog("The husk is not trying to hurt you. It is trying to be picked up. It does not know anything else to ask for.");
+    afterEnemyTurn(); return;
+  }
   if (e.taxman){
     /* the levy: it does not only swing, it assesses - the duty comes off the
        top every round, gold you knock off its body shortens the account, and
@@ -5208,6 +5244,96 @@ function priestCatechism(ev,B,ix){
   });
 }
 
+/* ----- the eightieth: the Long Mother. the quarter is warm, and warm is
+   the first wrong thing. she leaves you alone - the whole family leaves you
+   alone - right up until you hurt one of them. then none shall hurt her
+   children again, and the quarter says so out of the walls ----- */
+function placeMother(evs, floor){
+  floor.mother=true;
+  const start=floor.rooms[0];
+  let best=null, bd=-1;
+  for (const r of floor.rooms){
+    const cx=r.cx||Math.floor(r.x+r.w/2), cy=r.cy||Math.floor(r.y+r.h/2);
+    const dist=Math.abs(cx-(start.cx||start.x))+Math.abs(cy-(start.cy||start.y));
+    if (dist>bd){ bd=dist; best=[cx,cy]; }
+  }
+  evs.push({ type:"mother", x:best[0], y:best[1], face:"lf", hummed:false });
+}
+function motherFoe(){
+  const e=bossFoe(BOSS_BY_ID.mother, null);
+  e.agi=3;   /* she is enormous: speed was the one thing she never needed */
+  return e;
+}
+function huskFoe(){
+  const f=curFloor();
+  const dep=(f&&f.depth)||game.dungeon.depth||80;
+  const hp=Math.max(4, Math.round(6*(1+0.022*(dep-1))));
+  return { n:"A Husk of a Child", mhp:hp, hp:hp, atk:2+Math.floor((dep-1)/40), agi:5,
+    tr:"grasp", artSeed:irnd(2147483647), human:false, husk:true };
+}
+function motherStepEvery(){ return 50; }
+function motherHuntEvery(){ return 30; }
+function huskStepEvery(){ return 40; }
+function motherTick(f,d){
+  /* the family's one law, learned on your first step and paid on the first
+     blood: nothing here bothers you - until you give it a reason */
+  if (!f.motherIntroDone && d.steps>0){
+    f.motherIntroDone=true;
+    say(["The eightieth quarter is warm. That is the first wrong thing: nothing down here is warm, and this is warm the way a mouth is warm.",
+         "She moves along the far wall of the great room, slow, enormous: a woman grown wrong, rows of teats, and at each one a husk of a child, feeding on what her body makes for it instead of milk.",
+         "She does not look at you. The husks do not look at you. Nothing here has decided you are anything yet. Whatever you do on this floor, do it quietly."]);
+    return;
+  }
+  if (f.motherWrath && !f.huntSaid){
+    f.huntSaid=true;
+    /* the family hunts now: three husks let go of her and take the floor */
+    const spots=[];
+    for (let t=0;t<60 && spots.length<3;t++){
+      const x=d.px+irnd(7)-3, y=d.py+irnd(7)-3;
+      if (x<1||y<1||x>=f.w-1||y>=f.h-1) continue;
+      if (f.grid[y][x]==="#") continue;
+      if (x===d.px&&y===d.py) continue;
+      if (f.events.some(e=>e.x===x&&e.y===y)) continue;
+      spots.push([x,y]);
+    }
+    for (const s of spots) f.events.push({ type:"husk", x:s[0], y:s[1], face:"lf", fighting:false });
+    say(["The husks drop from her, all of them at once, like fruit let go.",
+         "\"NONE SHALL HURT MY CHILDREN,\" she says, in a voice that comes out of the walls as much as out of her, and the whole warm quarter turns toward you.",
+         "They hunt now. All of them. You made it a matter of family."]);
+  }
+}
+function motherStep(ev,f,d){
+  const dist=Math.abs(ev.x-d.px)+Math.abs(ev.y-d.py);
+  if (!f.motherWrath){
+    /* docile: she wanders her quarter, slow, and never for you. once, if
+       you come close anyway, the family hums and goes back to feeding */
+    if (dist<=1 && !ev.hummed){ ev.hummed=true;
+      say(["The nearest husk turns its head all the way around to look at you, and loses interest. From her, a hum - low, warm, and wrong the way a lullaby is wrong when the mouth singing it has too many teeth."]); }
+    if (irnd(100)<40){
+      const dd=[[1,0],[-1,0],[0,1],[0,-1]][irnd(4)];
+      const nx=ev.x+dd[0], ny=ev.y+dd[1];
+      if (nx>0&&ny>0&&nx<f.w-1&&ny<f.h-1&&f.grid[ny]&&f.grid[ny][nx]!=="#" && !(nx===d.px&&ny===d.py)){
+        if (dd[0]!==0) ev.face= dd[0]>0? "rt":"lf";
+        ev.x=nx; ev.y=ny;
+      }
+    }
+    return;
+  }
+  /* the hunt: she comes for you the way weather comes */
+  if (dist===1){ startCombat(motherFoe()); return; }
+  wardenMove(ev,f,d,1);
+}
+function huskStep(ev,f,d){
+  if (!f.motherWrath) return;   /* unoffended, the children only feed */
+  const dist=Math.abs(ev.x-d.px)+Math.abs(ev.y-d.py);
+  if (dist===1){
+    ev.fighting=true;
+    startCombat(huskFoe());
+    return;
+  }
+  wardenMove(ev,f,d,1);
+}
+
 /* the fleshsmith works to a rhythm: every strike of its hammer is answered
    by the anvil, which is people, laid end to end, and still able to answer */
 const FLESH_SCREAMS=[
@@ -5394,6 +5520,15 @@ function winCombat(){
     delete flagsPacts().judge;
     clog("The scales in the far room come down like a gavel. You have killed justice, and the Judge does not lose.");
   }
+  { const mf= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);
+    /* the eightieth's one law: the family leaves you alone until you hurt
+       one of them - creature or person, any blood on the floor is theirs */
+    if (mf && mf.mother && !mf.motherWrath && !c.e.mother
+        && (mf.events||[]).some(e=>e.type==="mother")){
+      mf.motherWrath=true;
+      clog("Somewhere behind the walls of this quarter, everything stops at once.");
+    }
+  }
   p.kills++;
   { const gl=statGainLine(); if (gl) clog(gl); }
   const bk=p.bestiary[c.e.n]; if (bk) bk.killed=true;
@@ -5465,6 +5600,25 @@ function winCombat(){
     l.push({ n:"A Sallow Symbol", v:88, kind:"loot", qty:1 });
     findLore("priest","the confessor, unstrung");
   }
+  if (c.e.mother){
+    /* she goes down still reaching, and the last child does the only thing
+       it knows: it climbs on, and feeds, and stays close */
+    clog("The Long Mother goes down reaching for the nearest husk, and the husk climbs onto her, and feeds. It does not know any other way to be close to her.");
+    clog("None of the husks hunt you after. The family is smaller, and the quarter is cold again.");
+    l.push({ n:"The First Swaddle", v:90, kind:"loot", qty:1 });
+    findLore("mother","the mother, out of children to hold");
+    const mf2= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);
+    if (mf2){
+      for (let i=mf2.events.length-1;i>=0;i--) if (mf2.events[i].type==="husk"||mf2.events[i].type==="mother") mf2.events.splice(i,1);
+      mf2.motherWrath=false;
+    }
+  }
+  if (c.e.husk){
+    /* it had nothing to ask for but up */
+    clog("The husk goes down and does not get up, and does not understand, even now. It was not fighting you. It was reaching for you.");
+    const hf= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);
+    if (hf){ const hi=(hf.events||[]).findIndex(e=>e.type==="husk"&&e.fighting); if (hi>=0) hf.events.splice(hi,1); }
+  }
   if (c.e.warden){
     /* the kept thing is let off its last shift */
     clog("The Pest-Warden goes down the way it did everything - quietly, without a cry, as if it were only lying down at the end of a very long shift.");
@@ -5526,6 +5680,9 @@ function endCombat(){
   const gateFall= game.combat && game.combat.e && game.combat.e.afterGate && game.combat.won;
   const bossWon= !!(game.combat && game.combat.won && game.combat.e && game.combat.e.bossRef);
   game.combat=null;
+  { const fl= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);   /* a husk you ran from goes back to hunting */
+    if (fl && fl.events) for (const he of fl.events) if (he.type==="husk") he.fighting=false;
+  }
   game.state= og==="base"? "base":"dungeon";
   if (bossWon && game.dungeon && curFloor() && curFloor().bossEv) curFloor().bossEv.done=true;
   if (gateFall){ game.flags.keeperFought=1; openTheGate(true); }
@@ -6108,6 +6265,11 @@ const FLOOR_BOSSES=[
     intro:["The seventy-fifth quarter keeps a chapel that the house stopped using: pews of stacked bone, an altar of one long ilium, and strung from wall to wall across the whole nave, a net.",
       "In the net, upside down, hangs a priest - what is left of one. Eight legs where the cassock splits, a face that still remembers how to be kind, and mandibles it keeps trying to fold into a praying position.",
       "\"Oh, good,\" it says, righting itself on four legs and tucking the other six like a man taking a seat. \"A living one. Kneel - the net will hold you, it holds me. I have questions. I have had time to get them RIGHT.\""] },
+  { id:"mother", name:"The Long Mother of the Eightieth", kind:"beast", minTier:1, band:16, milestone:true, mother:true,
+    hp:[56,80,110], atk:[6,8,10], lore:"mother",
+    intro:["The eightieth quarter is warm. That is the first wrong thing: nothing down here is warm, and this is warm the way a mouth is warm.",
+      "She moves along the far wall of the great room, slow, enormous: a woman grown wrong, rows of teats, and at each one a husk of a child, feeding on what her body makes for it instead of milk.",
+      "She does not look at you. The husks do not look at you. Nothing here has decided you are anything yet. Whatever you do on this floor, do it quietly."] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -7387,6 +7549,31 @@ const BOSS_SPR={
        "k...k......k...k",
        ".kk.k......k.kk."],
     m:{ k:"#1a1016", h:"#2c2434", E:"#c9b04a", m:"#6e5a4a" } },
+  mother:{ s:1,   /* the long mother: a woman grown wrong - rows of teats,
+                     and at each one a husk of a child, feeding */
+    a:["....dddddddd....",
+       "..dddddddddddd..",
+       ".ddssssssssssdd.",
+       ".dsssEEssEEsssd.",
+       ".dssssssssssssd.",
+       ".ssSttSsSttSsSs.",
+       ".ssTtTSsTtTSsSs.",
+       ".sSthhSsShhSsSs.",
+       ".ss.h..ss..h.ss.",
+       ".ss.h..ss..h.ss.",
+       "..s......s...s..",
+       ".ss.....ss...ss."],
+    m:{ d:"#3a2f2c", s:"#8a7466", S:"#7a6558", t:"#6e584a", T:"#5d4a3e",
+        h:"#4a4038", E:"#cbb89a" },
+    acc:[ {x:3,y:7,c1:"#4a4038",c2:"#3a3129",per:31,ph:0},
+          {x:11,y:8,c1:"#4a4038",c2:"#3a3129",per:31,ph:1}] },
+  husk:{ s:1,   /* a husk of a child: small, hunched, shaped by feeding */
+    a:["..hh..",
+       ".hhhh.",
+       ".hEhE.",
+       ".hhhh.",
+       "..h.h."],
+    m:{ h:"#4a4038", E:"#cbb89a" } },
   samsa:{ s:1,
     a:["..w......w...",
        ".wWw....wWw..",
@@ -7689,18 +7876,21 @@ function drawBosses(f,camX,camY){
   for (const ev of f.events){
     const isJ= ev.type==="justice";
     const isW= ev.type==="warden";
-    if (ev.type!=="boss" && !isJ && !isW) continue;
-    if (ev.done || ev.dead) continue;
-    const B= (isJ||isW)? null : BOSS_BY_ID[ev.boss];
-    if (!isJ && !isW && !B) continue;
+    const isM= ev.type==="mother";
+    const isH= ev.type==="husk";
+    if (ev.type!=="boss" && !isJ && !isW && !isM && !isH) continue;
+    if (ev.done || ev.dead || ev.fighting) continue;
+    const B= (isJ||isW||isM||isH)? null : BOSS_BY_ID[ev.boss];
+    if (!isJ && !isW && !isM && !isH && !B) continue;
     let bx, by, face;
     if (isJ){ bx=ev.jx; by=ev.jy; face=ev.jface||"lf"; }
     else if (isW){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
+    else if (isM||isH){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
     else { bossLive(ev,f); bx=ev.bx; by=ev.by; face=ev.bface; }
     if (bx<camX-2 || bx>camX+VWz+1 || by<camY-2 || by>camY+VHz+1) continue;
     if (!f.seen.has(bx+","+by)) continue;
     if (!isJ && ev.boss==="choir" && !choirRoomLit(f,ev)) continue;   /* the choir is only ever seen by torchlight */
-    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : ev.boss]||BOSS_SPR.gnaw;
+    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : isM? "mother" : isH? "husk" : ev.boss]||BOSS_SPR.gnaw;
     const dim=clamp(1-(Math.hypot(bx-d.px,by-d.py)-1.5)/7.4,0.24,1);
     const x=(bx-camX)*T, y=(by-camY)*T, s=spr.s;
     const w=spr.a[0].length, h=spr.a.length;
