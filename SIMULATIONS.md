@@ -3822,3 +3822,119 @@ after the win, because `bossEv.done` is retired there, not in
 winCombat). Battery green on rebuilt derived copies: combatrig 27,
 rulesrig 21, lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 458
 asserts total.
+
+## 73 - Floor 95: the Endless Queue (the stair is the FRONT of a queue)
+
+Built straight from the user's brief ("the endless que, grotesque
+caricatures of people stay in que for doors to open and let them in
+they wait patiently beg to be let in and do not look kindly at anyone
+trying to skip the que").
+
+THE POSTING - placeQueue(evs, floor, bev): the front of the queue IS
+the way down. The First Refused (boss id "queue", the nineteenth
+milestone, band 19, kind sentient, lore "queue", hp 78/104/138, atk
+8/10/12, 3-line intro - the only one who remembers the door OPENING)
+stands on the open tile directly before the ">" with the queen's
+north/south/west/east fallback chain, and the step is swept (whatever
+the floor left there is marked done - replaced, never orphaned). Then
+THE LINE: seven type-"queued" members placed on open "." tiles of the
+stair's own room, farthest-from-the-front first, and no two members
+adjacent - shoulders apart, a queue and not a crowd - every tile
+swept, floor.queue=true. queueFoe(): "One of the Queue", hp
+round(12*(1+0.03*(depth-1))) (=46 at 95), atk 6+floor((depth-1)/12)
+(=13 at 95), agi 4, queued:true; queueBossFoe() = bossFoe + firstRefused.
+
+THE LINE MOVES - updateBosses' "queued" branch (90-tick cadence, 12%
+per tick): a member takes one greedy step toward queueFront(f) - the
+tile must be open, not the ">", not the player, not another live
+member, not the First. The line creeps. AMBIENCE - at the head of
+updateBosses (f.queue, no ui, no combat, steps>0): the floor intro is
+said ONCE (queueSaid) - "The ninety-fifth quarter is a line..." - and
+afterwards the pleas are throttled to 900 ticks (queuePleaAt), one
+voice at a time out of QUEUE_PLEAS ("It is nearly my turn, and I have
+been so patient", "We were here before the stairs were", "The door
+opens for those who wait. The door opens. It said so.", "Do not push.
+There was never any pushing here.", "I gave up my name to hold this
+place").
+
+THE SKIP LAW - tryMove, a queued member within 1 of the new tile and
+the player CLOSER TO THE FRONT than that member (being ahead of
+someone in the queue IS skipping): uncounted, the first cut is warned
+once ("There IS a queue... It does not look kindly at you."), and the
+SECOND cut brings the member out of the line at you (startCombat
+(queueFoe()), member marked fighting so the finder skips it);
+a NUMBERED traveler (game.flags.queueCounted) is left alone - it
+checks your number and shuffles half a step aside (showHint, once per
+member, murmured).
+
+THE MEETING - bossEvent's custom queue branch: the 3-line intro, then
+the menu THE FIRST REFUSED with four ways past the front: (1) Tell
+them a truth the city forgot - spends one lore fragment (flags.lore
+.pop()); with none: "The litany is all we have..."; with one: the
+fragment is GONE (a real economy: the Gate itself wants six truths,
+so every truth spent here is one the Gate cannot ask for later), and
+for the first time in a hundred years the front of the queue moves -
+ev.done, bossEv.done, queuePassed, the way down is yours; (2) Cut
+past them - startCombat(queueBossFoe()); (3) Take a number, and wait
+- queueCounted=1, queueNo=8347, advanceWeeks(1), -4 stamina ("You
+wait. The line moves one step. It is not your turn."); (4) Back away
+from the front (stepBack).
+
+THE QUEUE'S LAW IN COMBAT - combatEnemyTurn's e.firstRefused branch:
+uncounted, the line stands behind them and the waiting holds them up
+(+3 every round, the once-way line first); counted, no healing, and
+the fairness is said once: your number is checked down the line, and
+the First stands alone, and they know it.
+
+THE GATE - queueHolds(f) (depth 95, living bossEv, boss "queue") is
+read by useStair right after the queen's gate: "The stair is the
+front of a queue, and the queue is a hundred years long..." - and
+depth does not change. The way past the front is a truth, or the
+First's death.
+
+THE LEAVINGS - the First dies at the front of a line that never moved
+and pays The First Number (v95, guaranteed; paper gone soft as cloth,
+called by nobody, still being waited on) and the lore fragment
+"queue" (church: the patient poor wait at the Gate of the Holy Gate
+and the Lights count them; truth: nobody was ever refused - refusing
+is a door's answer and the door has never answered; waiting is not
+the toll, waiting is the meal). A member "falls out of line, and the
+line closes over the space", pays A Called Number (v18), and is
+spliced off the floor; endCombat clears fighting for queued evs
+alongside husks and guards.
+
+THE PICTURE - BOSS_SPR.queue (10x12: hunched, shoulders set, hands
+hung too far down the wrong length of arm, patient flicker on the
+eyes) for the members, and BOSS_SPR.first (10x12: taller, facing the
+door still, a called number held at the chest, two acc - the eyes
+and the paper) for the First - drawBosses grew isQ: members draw
+"queue", and the First's boss ev (ev.boss==="queue") draws "first",
+NOT the member sprite. ITEM_DESCs for both numbers in the books.
+
+RIG - queueblock.js (29 asserts, qk*-namespaced): the milestone and
+band law, a real floor 95 from the game's own hand (bossEv pushed as
+the room boss, the First one step from the >, >=5 members in the
+stair's room, no two adjacent, tiles swept), 600 ticks of line
+movement (the First never leaves the front; the line only ever steps
+TOWARD the door; nobody in a wall/on the stair/on you/in another's
+place), the intro once and the pleas throttled, the skip law (warn
+once, second cut = combat with One of the Queue at hp 46/agi 4/atk
+13, the counted murmur with no fight), the stair refusal with depth
+unchanged, the four-way menu, the cut, the uncounted +3 with
+lineHeldSaid, the counted no-heal with lineFairSaid, taking a number
+(8,347th, a week, -4 stamina), the litany refusal with no truth to
+spend, the truth-spend (fragment gone, queuePassed, holds false, the
+stair opens at depth 96), the First's kill (The First Number v95 +
+the truth), a member's kill (A Called Number v18 + the splice), the
+book lines, the truth line, both sprites (equal widths), the sprite
+lookup wiring, and the four source wirings. bossrig 376 -> 405.
+Rig lessons on record: (1) queuePleaAt starts at 0, so the FIRST
+call after the intro legitimately begs - the throttle is only test-
+able AFTER a plea has fired; (2) capture dialog lines BEFORE pressing
+through them (the press loop clears the dialog); (3) the rig's
+tier-1 body cannot beat the First's to-hit line (eHit) - the kill
+loops set eHit=1 and agi 9 so the fight tests the PAYMENT, not the
+aim, and the body is tanked (maxhp 9999) because the First swings
+for ~20 a round at 95. Battery green on rebuilt derived copies:
+combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6,
+carpetrig 1 - 487 asserts total.

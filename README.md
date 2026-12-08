@@ -804,6 +804,32 @@ down after the king, alone, and found what he looked at, and the deep
 kept her - facing the way down, the way a sentry faces out. Nothing
 has told her he is gone, and nothing will.
 
+Floor ninety-five keeps **the Endless Queue** - and the way down is not
+guarded so much as it is OCCUPIED: the stair is the front of a queue a
+hundred years long, grotesque patient caricatures of people waiting for
+the doors to open and let them in, begging politely, all of them at
+once, the way rain begs. The line winds back through the rooms of the
+quarter (shoulders apart - a queue, not a crowd), it creeps forward one
+greedy step at a time, and it does not look kindly at anybody who tries
+to skip it: being AHEAD of someone in the line is skipping, and the
+first cut is warned ("There IS a queue"), and the second cut brings one
+of the Queue out of the line at you. At the front stands **the First
+Refused** - the only one of them who remembers the door OPENING - and
+they will not let you pass for gold or blood alone: **tell them a truth
+the city forgot** (spend one of your lore fragments) and for the first
+time in a hundred years the front of the queue moves; **cut past them**
+and fight the First (who is held up by the line behind them - +3 every
+round - unless you have taken a number, because a number-holder who
+cuts anyway stands ALONE, and the line knows it); or **take a number,
+and wait** (number 8,347; it costs a week and 4 stamina, but a counted
+traveler may walk the line unmolested - it checks your number and
+shuffles half a step aside). The stair refuses to work while the front
+of the line stands. The First's death pays **The First Number** (value
+95 - the first number ever taken at the door that never opened, called
+by nobody, still being waited on) and the truth: nobody was ever
+refused - refusing is a door's answer, and the door has never answered;
+waiting is not the toll. Waiting is the meal.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

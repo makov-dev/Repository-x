@@ -321,6 +321,8 @@ const ITEM_DESC={
   "The King's Last Orders":"A sealed warrant, still carried the way it was carried: on duty, a hundred years past the end of the duty. The seal is unbroken. Nobody left to break it for.",
   "The King's Signet":"Heavy gold, the sigil of a house that no longer exists. It came off a hand that held it a hundred years past the end of everything it ever signed. It is still warm, and it is not the room that warms it.",
   "The Queen's Wedding Band":"Gold, a vow, and a hundred years of ice. It came off her finger still frozen to it - you did not take it so much as inherit the breaking of it. The vow is the part that did not thaw.",
+  "The First Number":"Paper gone soft as cloth, the ink still wet on one side. The first number ever taken at the door that never opened. It was called by nobody. It is still being waited on.",
+  "A Called Number":"A scrap of a ticket, clutched for longer than the city has existed. The ink ran out of numbers a hundred years ago and the queue kept taking them anyway. Yours, now, if you want to be counted.",
   "A Child's Teddy":"Threadbare, loved past all repair. The house kept it neat for a guest who stopped coming. It is still loved. Now by you.",
   "A Wooden Horse":"Carved from a chair leg by someone small with time and a knife. It has carried more sieges than the city's garrison.",
   "A Doll With Ink Eyes":"Its eyes are written on, not sewn, in a hand that improved with practice. The last owner practiced elsewhere.",
@@ -2762,7 +2764,7 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : d.depth===75? BOSS_BY_ID.priest : d.depth===80? BOSS_BY_ID.mother : d.depth===85? BOSS_BY_ID.guards : d.depth===90? BOSS_BY_ID.queen : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : d.depth===70? BOSS_BY_ID.mason : d.depth===75? BOSS_BY_ID.priest : d.depth===80? BOSS_BY_ID.mother : d.depth===85? BOSS_BY_ID.guards : d.depth===90? BOSS_BY_ID.queen : d.depth===95? BOSS_BY_ID.queue : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
@@ -2787,6 +2789,11 @@ function genFloor(d){
         /* she does not roam and she does not wait in a random room: the
            way down is hers, and she stands directly in front of it */
         placeQueen(evs, floor, bev);
+      } else if (B.id==="queue"){
+        /* the way down is the FRONT of a queue, and the queue is a
+           hundred years long - the First stands before the stair, and
+           the line winds back through the room behind them */
+        placeQueue(evs, floor, bev);
       } else {
         evs.push(bev);
         if (B.id==="judge") placeJustice(evs, floor, btR);
@@ -2911,6 +2918,26 @@ function tryMove(dx,dy){
   if (bev && !meetPre){
     const bp=bossLive(bev,f);
     if (Math.abs(bp.bx-nx)+Math.abs(bp.by-ny)<=1) bossEvent(bev);
+  }
+  const qv= f.events.find(e=>e.type==="queued" && !e.done && !e.fighting && Math.abs(e.x-nx)+Math.abs(e.y-ny)<=1);
+  if (qv && !meetPre && !game.combat && !game.ui.mode && game.state==="dungeon"){
+    /* the queue does not look kindly at anyone trying to skip it: being
+       AHEAD of a member of the line IS skipping - they warn once, and
+       then the patience ends. a numbered traveler is left alone. */
+    const front=queueFront(f);
+    const cut= (Math.abs(nx-front.x)+Math.abs(ny-front.y)) < (Math.abs(qv.x-front.x)+Math.abs(qv.y-front.y));
+    if (cut && !game.flags.queueCounted){
+      if (!qv.warned){
+        qv.warned=true;
+        say(["The thing in the line turns its head too far around to watch you pass. \"There is a queue,\" it says. \"There IS a queue.\" It does not look kindly at you."]);
+      } else {
+        qv.fighting=true;
+        startCombat(queueFoe());
+      }
+    } else if (game.flags.queueCounted && !qv.murmured){
+      qv.murmured=true;
+      showHint("It checks your number, and shuffles half a step aside. You are in the line. The line knows it.");
+    }
   }
   const jv=f.events.find(e=>e.type==="justice");
   if (jv && !meetPre && !game.combat && !game.ui.mode && Math.abs(jv.jx-nx)+Math.abs(jv.jy-ny)<=1){
@@ -3998,6 +4025,20 @@ function bossStepEvery(B){ return B.kind==="beast"? 52 : 38; }
 function updateBosses(f,d){
   if (f.bone) masonTick(f,d);
   if (f.mother) motherTick(f,d);
+  if (f.queue && !game.ui.mode && !game.combat && d.steps>0){
+    if (!f.queueSaid){
+      f.queueSaid=true;
+      say(["The ninety-fifth quarter is a line. It starts at the stair - the way down - and it winds back through the rooms: grotesque, patient caricatures of people, waiting for the doors to open and let them in.",
+           "They wait politely. They beg to be let in, quietly, all of them at once, the way rain begs.",
+           "And they do not look kindly at anybody who tries to skip the queue."]);
+    } else if (worldTick-(f.queuePleaAt||0)>900){
+      const qms=f.events.filter(e=>e.type==="queued"&&!e.done);
+      if (qms.length){
+        f.queuePleaAt=worldTick;
+        say([pick(QUEUE_PLEAS)]);
+      }
+    }
+  }
   for (const ev of f.events){
     if (ev.type==="bonegate"){ masonGateTick(ev,f,d); continue; }
     if (ev.type==="justice"){
@@ -4031,6 +4072,23 @@ function updateBosses(f,d){
       if ((worldTick+ev.x*13+ev.y*7)%(ev.rush? guardsRushEvery() : guardsStepEvery())!==0) continue;
       if (game.ui.mode || game.combat) continue;
       guardsStep(ev,f,d);
+      continue;
+    }
+    if (ev.type==="queued"){
+      /* the line moves: one patient step toward the front, rarely */
+      if ((worldTick+ev.x*13+ev.y*7)%90!==0) continue;
+      if (game.ui.mode || game.combat) continue;
+      if (irnd(100)<12){
+        const front=queueFront(f);
+        const sx2=Math.sign(front.x-ev.x), sy2=Math.sign(front.y-ev.y);
+        const st= sx2&&sy2? (irnd(2)? [sx2,0]:[0,sy2]) : sx2? [sx2,0] : [0,sy2];
+        const nx=ev.x+st[0], ny=ev.y+st[1];
+        if (nx>0&&ny>0&&nx<f.w-1&&ny<f.h-1&&f.grid[ny]&&f.grid[ny][nx]!=="#"&&f.grid[ny][nx]!==">"
+          && !(nx===d.px&&ny===d.py)
+          && !f.events.some(o=>!o.done&&o!==ev&&((o.type==="queued"&&o.x===nx&&o.y===ny)||(o.type==="boss"&&o.boss==="queue"&&o.bx===nx&&o.by===ny)))){
+          ev.x=nx; ev.y=ny;
+        }
+      }
       continue;
     }
     if (ev.type!=="boss" || ev.done) continue;
@@ -4170,6 +4228,40 @@ function bossEvent(ev){
        no parley - the way down is hers, and the fight is the toll */
     bossLive(ev,curFloor());
     say(B.intro, ()=>startCombat(queenFoe()));
+    return;
+  }
+  if (B.id==="queue"){
+    /* the front of the line: they remember the door OPENING, and the
+       menu is the whole negotiation - a truth, a number, or a fight */
+    bossLive(ev,curFloor());
+    showText(B.intro, ()=>{
+      ev.met=true;
+      showMenu("THE FIRST REFUSED",[
+        { t:"Tell them a truth the city forgot", d:"You have read things the litany never sang.", fn:()=>{
+            const fl=game.flags.lore||[];
+            if (!fl.length){ say(["\"The litany is all we have,\" they say. \"Bring me something TRUE - something the city forgot - or go to the back of the line.\""]); return; }
+            const spent=fl.pop();
+            game.flags.lore=fl;
+            ev.done=true; if (curFloor() && curFloor().bossEv) curFloor().bossEv.done=true;
+            game.flags.queuePassed=1;
+            saveGame();
+            const fr=LORE_BY_ID[spent];
+            say(["You tell the First Refused a truth the city forgot"+(fr? ": \""+fr.truth.slice(0,58)+"...\"" : "."),
+                 "They are quiet for a long time. \"That is not in the litany,\" they say at last, almost glad, almost angry. \"That is not in ANY litany.\"",
+                 "And for the first time in a hundred years, the front of the queue moves. They step aside - still facing the door, still sure - and the way down is yours. You are poorer one truth, and through."]);
+        } },
+        { t:"Cut past them", d:"There is a queue. You have been warned.", fn:()=>{ startCombat(queueBossFoe()); } },
+        { t:"Take a number, and wait", fn:()=>{
+            if (!game.flags.queueCounted){ game.flags.queueCounted=1; game.flags.queueNo=8347; }
+            advanceWeeks(1);
+            game.player.stam=Math.max(0,game.player.stam-4);
+            saveGame();
+            say(["You are given the "+fmt(game.flags.queueNo)+"th place, which is a kind of paper, or a kind of scar.",
+                 "You wait. The line moves one step. It is not your turn. It is not going to be your turn - but you are IN the line now, and the line knows it."]);
+        } },
+        { t:"Back away from the front", fn:()=>{ stepBack(); } }
+      ]);
+    });
     return;
   }
   const st=bossErrandState(B);
@@ -4797,6 +4889,20 @@ function combatEnemyTurn(){
       }
       if (!c.rotOver){ c.rotOver=true;
         clog("There is no fresh one left to rotate in. The formation stands, and holds, and pays for it."); }
+    }
+  }
+  if (e.firstRefused){
+    /* the queue's law: the waiting holds them up - unless you are IN the
+       line, and the line knows it, and the line does not hold them up
+       for a number-holder who cuts anyway */
+    if (!game.flags.queueCounted){
+      const sh=Math.min(e.maxhp-e.hp, 3);
+      e.hp+=sh;
+      if (!c.lineHeldSaid){ c.lineHeldSaid=true; clog("The line stands behind them, patient as stone, and the waiting holds them up. (+3)"); }
+      else clog("The queue holds them up. (+3)");
+    } else if (!c.lineFairSaid){
+      c.lineFairSaid=true;
+      clog("Your number is checked down the line, hand to hand, to the front: you are IN the queue. The line does not hold them up. They stand alone, and they know it.");
     }
   }
   if (e.mother){
@@ -5437,6 +5543,69 @@ function queenFoe(){
   e.frozen=true;
   return e;
 }
+/* ----- the ninety-fifth: the Endless Queue. grotesque, patient
+   caricatures of people wait for the doors to open and let them in;
+   they beg to be let in, quietly, all of them at once, the way rain
+   begs - and they do not look kindly at anyone trying to skip. the
+   First Refused stands at the front, before the stair, and remembers
+   the door OPENING ----- */
+const QUEUE_PLEAS=[
+  "\"It is nearly my turn,\" it says, to nobody. \"It is nearly my turn, and I have been so patient.\"",
+  "\"We were here before you,\" it says kindly. \"We were here before the stairs were.\"",
+  "\"The door opens for those who wait. The door opens. It said so.\"",
+  "\"Do not push. There is no pushing. There was never any pushing here.\"",
+  "\"I gave up my name to hold this place,\" it says. \"I would give the rest of me not to lose it.\""
+];
+function queueFront(f){
+  for (let y=0;y<f.h;y++) for (let x=0;x<f.w;x++) if (f.grid[y][x]===">") return { x:x, y:y };
+  const bev=f.bossEv||{bx:1,by:1};
+  return { x:bev.bx, y:bev.by };
+}
+function queueHolds(f){
+  return !!f && f.depth===95 && !!f.bossEv && !f.bossEv.done && f.bossEv.boss==="queue";
+}
+function placeQueue(evs, floor, bev){
+  let sx=-1, sy=-1;
+  for (let y=0;y<floor.h && sx<0;y++) for (let x=0;x<floor.w;x++) if (floor.grid[y][x]===">"){ sx=x; sy=y; break; }
+  let px=sx, py=sy-1;
+  if (py<1 || !floor.grid[py] || floor.grid[py][px]==="#"){ px=sx; py=sy+1; }
+  if (py>=floor.h-1 || !floor.grid[py] || floor.grid[py][px]==="#"){ px=sx-1; py=sy; }
+  if (px<1 || !floor.grid[py] || floor.grid[py][px]==="#"){ px=sx+1; py=sy; }
+  for (const e2 of evs){ if (e2.x===px && e2.y===py) e2.done=true; }
+  bev.x=px; bev.y=py; bev.bx=px; bev.by=py;
+  evs.push(bev);
+  /* the line: open tiles of the stair's room, farthest from the front
+     first, and no two shoulders touching - a queue, not a crowd */
+  const room=floor.rooms.find(r=>sx>=r.x&&sx<r.x+r.w&&sy>=r.y&&sy<r.y+r.h) || floor.rooms[floor.rooms.length-1];
+  const cands=[];
+  for (let y=room.y;y<room.y+room.h;y++) for (let x=room.x;x<room.x+room.w;x++){
+    if (floor.grid[y][x]!==".") continue;
+    if (x===px&&y===py) continue;
+    cands.push([x,y]);
+  }
+  cands.sort((a,b)=>(Math.abs(b[0]-sx)+Math.abs(b[1]-sy))-(Math.abs(a[0]-sx)+Math.abs(a[1]-sy)));
+  let placed=0;
+  for (const c of cands){
+    if (placed>=7) break;
+    if (evs.some(e=>!e.done && e.type==="queued" && Math.abs(e.x-c[0])+Math.abs(e.y-c[1])<=1)) continue;
+    if (Math.abs(c[0]-px)+Math.abs(c[1]-py)<=1) continue;
+    for (const e2 of evs){ if (e2.x===c[0]&&e2.y===c[1]) e2.done=true; }
+    evs.push({ type:"queued", x:c[0], y:c[1], warned:false, murmured:false, fighting:false });
+    placed++;
+  }
+  floor.queue=true;
+}
+function queueFoe(){
+  const dep=(game.dungeon && game.dungeon.depth)||95;
+  const sc=1+0.03*(dep-1);
+  const hp=Math.round(12*sc);
+  return { n:"One of the Queue", hp:hp, maxhp:hp, atk:6+Math.floor((dep-1)/12), agi:4, queued:true };
+}
+function queueBossFoe(){
+  const e=bossFoe(BOSS_BY_ID.queue, null);
+  e.firstRefused=true;
+  return e;
+}
 function placeGuards(evs, floor){
   floor.guard=true;
   const start=floor.rooms[0];
@@ -5885,6 +6054,21 @@ function winCombat(){
     l.push({ n:"The Queen's Wedding Band", v:95, kind:"loot", qty:1 });
     findLore("queen","the frozen queen, let go of the stair at last");
   }
+  if (c.e.firstRefused){
+    /* the front of the line, at last, moves */
+    clog("The First Refused goes down at the front of a line that never moved - and the front of the line moves over them, the way it has always moved, one step every hundred years.");
+    clog("In their hand, soft as cloth: a paper number. The first one ever taken. It was called by nobody. It is still being waited on.");
+    l.push({ n:"The First Number", v:95, kind:"loot", qty:1 });
+    findLore("queue","the First Refused, called at last");
+  }
+  if (c.e.queued){
+    /* it falls out of line, and the line closes over the space */
+    clog("It falls out of line, and the line closes over the space - the one behind shuffles forward into the gap, patient, and the queue does not grieve, because the queue knows how to wait.");
+    clog("In its hand: a number, called long ago and clutched ever since.");
+    l.push({ n:"A Called Number", v:18, kind:"loot", qty:1 });
+    const qf= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);
+    if (qf){ const qi=(qf.events||[]).findIndex(e=>e.type==="queued"&&e.fighting); if (qi>=0) qf.events.splice(qi,1); }
+  }
   if (c.e.warden){
     /* the kept thing is let off its last shift */
     clog("The Pest-Warden goes down the way it did everything - quietly, without a cry, as if it were only lying down at the end of a very long shift.");
@@ -5947,7 +6131,7 @@ function endCombat(){
   const bossWon= !!(game.combat && game.combat.won && game.combat.e && game.combat.e.bossRef);
   game.combat=null;
   { const fl= (game.dungeon? game.dungeon.floors[game.dungeon.floorIx] : null);   /* a husk you ran from goes back to hunting; a patrol you ran from regroups */
-    if (fl && fl.events) for (const he of fl.events) if (he.type==="husk"||he.type==="guard") he.fighting=false;
+    if (fl && fl.events) for (const he of fl.events) if (he.type==="husk"||he.type==="guard"||he.type==="queued") he.fighting=false;
   }
   game.state= og==="base"? "base":"dungeon";
   if (bossWon && game.dungeon && curFloor() && curFloor().bossEv) curFloor().bossEv.done=true;
@@ -6546,6 +6730,11 @@ const FLOOR_BOSSES=[
     intro:["The way down stands in front of her, and she stands in front of the way down. That is the whole of the arrangement, and it has held for a hundred years.",
       "She was a queen once. What stands here now is a golem in human flesh: limbs frozen shut to the body, joints gone to ice, seams of frost drawn where a joint used to bend - every part of her welded to every other part by the cold.",
       "She does not speak. She does not move. Steel rings off her like a bell in an empty church, and she will stand there until whatever is under the ninetieth comes up, or until somebody puts their whole weight into breaking her."] },
+  { id:"queue", name:"The First Refused", kind:"sentient", minTier:1, band:19, milestone:true, queue:true,
+    hp:[78,104,138], atk:[8,10,12], lore:"queue",
+    intro:["The front of the queue. The line winds back through every room of the ninety-fifth, and at the front of it, closest of anyone to a door that has not opened in a hundred years, stands the First Refused.",
+      "They were somebody once, and the shape of somebody is still in them the way a hand is in a glove: the only one in the line who remembers the door OPENING. They were there. They were refused. They have stood at the front ever since, because the front is a kind of hope, and they are not going to give it to you.",
+      "\"The door opens for those who wait,\" they say, in the voice of somebody quoting the only sentence they have left. \"It opened once. I saw it. I was next.\" Then: \"There is a queue. You will respect the queue, or you will respect ME.\""] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -6620,6 +6809,8 @@ const LORE_FRAG=[
     truth:"The guard outlasted the king by a hundred years because nothing told them he was gone. The discipline was the man. Rotate the wounded, hold the line, and never ask what you are holding it against." },
   { id:"queen", church:"Doctrine says: the queen followed her king below to bring him home, and the Lights froze her in grace.",
     truth:"She went down after him, alone, and she found what he looked at. It did not take her the way it took him - it just kept her, facing the way down, the way a sentry faces out. The deep does not want her to move. Nothing has told her he is gone, and nothing will." },
+  { id:"queue", church:"Doctrine says: the patient poor wait at the Gate of the Holy Gate for the doors of mercy, and the Lights count them.",
+    truth:"Nobody was ever refused. Refusing is a door's answer, and the door has never answered. The queue is how the deep keeps what it likes: patient, facing it, still sure the door will open. Waiting is not the toll. Waiting is the meal." },
   { id:"notheaven", church:"Doctrine says: beyond the Gate waits a garden filled with every name you ever mourned.",
     truth:"Beyond the Gate there is no heaven. There is a hall, there is a door, and on the door there is a duty. That is the whole of the hereafter." },
   { id:"bellhymn", church:"Doctrine says: the Holy Gate's bell was cast from a conquered idol's crown, and its toll protects.",
@@ -7869,6 +8060,37 @@ const BOSS_SPR={
        ".hh......hh."],
     m:{ h:"#575064", g:"#b08c3a", p:"#c9bda9", E:"#120b12", r:"#3a2f3c", s:"#c9bda9" },
     acc:[ {x:6,y:3,c1:"#b03434",c2:"#3a1016",per:41,ph:0}] },
+  queue:{ s:1,   /* one of the Queue: a hunched caricature of a patient
+                    person - shoulders set, hands hung too far down the
+                    wrong length of arm, face still turned to the door */
+    a:["...hhhhhh...",
+       "..hhhhhhhh..",
+       "..hpEEpphh..",
+       "..pppppppp..",
+       ".cccccccccc.",
+       "pccccccccccp",
+       "pccccccccccp",
+       "p.cccccccc.p",
+       "...cccccc...",
+       "...EE..EE..."],
+    m:{ p:"#c9bda9", E:"#120b12", c:"#8a7a5a", h:"#4a4552" },
+    acc:[ {x:4,y:2,c1:"#7a8a99",c2:"#2a2f38",per:53,ph:0}] },
+  first:{ s:1,   /* the First Refused: the one at the very front, the
+                    only one who remembers the door OPENING - taller,
+                    facing it still, a called number held at the chest */
+    a:["...hhhhh....",
+       "..hhhhhhh...",
+       "..hpEEphh...",
+       "..pppppph...",
+       ".cccccccccc.",
+       ".cccccssccc.",
+       ".ccccsssccc.",
+       ".cccccssccc.",
+       "..cccccccc..",
+       "..EE....EE.."],
+    m:{ p:"#c9bda9", E:"#120b12", c:"#6f6552", h:"#3a3440", s:"#c9d4e0" },
+    acc:[ {x:4,y:2,c1:"#9a8a99",c2:"#2a2f38",per:47,ph:0},
+          {x:5,y:6,c1:"#e8dcc0",c2:"#8a7a5a",per:31,ph:2}] },
   queen:{ s:1,   /* the frozen queen of the ninetieth: a golem in human
                     flesh, every part frozen shut to every other part -
                     seams of frost where her joints used to bend */
@@ -8205,19 +8427,20 @@ function drawBosses(f,camX,camY){
     const isH= ev.type==="husk";
     const isG= ev.type==="guard";
     const isT= ev.type==="throne";
-    if (ev.type!=="boss" && !isJ && !isW && !isM && !isH && !isG && !isT) continue;
+    const isQ= ev.type==="queued";
+    if (ev.type!=="boss" && !isJ && !isW && !isM && !isH && !isG && !isT && !isQ) continue;
     if (ev.done || ev.dead || ev.fighting) continue;
-    const B= (isJ||isW||isM||isH||isG||isT)? null : BOSS_BY_ID[ev.boss];
-    if (!isJ && !isW && !isM && !isH && !isG && !isT && !B) continue;
+    const B= (isJ||isW||isM||isH||isG||isT||isQ)? null : BOSS_BY_ID[ev.boss];
+    if (!isJ && !isW && !isM && !isH && !isG && !isT && !isQ && !B) continue;
     let bx, by, face;
     if (isJ){ bx=ev.jx; by=ev.jy; face=ev.jface||"lf"; }
     else if (isW){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
-    else if (isM||isH||isG||isT){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
+    else if (isM||isH||isG||isT||isQ){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
     else { bossLive(ev,f); bx=ev.bx; by=ev.by; face=ev.bface; }
     if (bx<camX-2 || bx>camX+VWz+1 || by<camY-2 || by>camY+VHz+1) continue;
     if (!f.seen.has(bx+","+by)) continue;
     if (!isJ && ev.boss==="choir" && !choirRoomLit(f,ev)) continue;   /* the choir is only ever seen by torchlight */
-    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : isM? "mother" : isH? "husk" : isG? "guards" : isT? "throne" : ev.boss]||BOSS_SPR.gnaw;
+    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : isM? "mother" : isH? "husk" : isG? "guards" : isT? "throne" : isQ? "queue" : ev.boss==="queue"? "first" : ev.boss]||BOSS_SPR.gnaw;
     const dim=clamp(1-(Math.hypot(bx-d.px,by-d.py)-1.5)/7.4,0.24,1);
     const x=(bx-camX)*T, y=(by-camY)*T, s=spr.s;
     const w=spr.a[0].length, h=spr.a.length;
@@ -9998,6 +10221,12 @@ function useStair(){
       /* the ninetieth: the way down is hers, and she is in front of it */
       say(["The way down is behind her, and she is in front of it. She does not move, and she does not move aside.",
            "Steel rang off her and did nothing; the cold stands in the doorway like a law. The way past her is through her - and only a special, the whole weight of you, cracks what a hundred years of winter welded shut."]);
+      return true;
+    }
+    if (queueHolds(f)){
+      /* the ninety-fifth: the stair is the front of a queue */
+      say(["The stair is the front of a queue, and the queue is a hundred years long. \"There IS a queue,\" says the front of it, kindly, the way a wall is kind.",
+           "Take a number. Tell the front something true. Or cut, and learn what a hundred years of patience does to the hands."]);
       return true;
     }
     const fd=f.depth!=null? f.depth : d.floorIx+1;
