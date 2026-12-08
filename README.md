@@ -637,6 +637,28 @@ the only physician the deep has ever had, signed dying, out of habit,
 and they are valid. The first animal ever to leave this floor on its
 own feet.
 
+Sixty-five floors in, something keeps the pest-house door. **The
+Pest-Warden of the Sixty-Fifth** is not a landlord that talks — it is
+a low, gaunt beast that has outlasted the mercy it was hired for, and
+it does not hunt the living: **it hunts the opened.** Walk clean and
+it will not touch you — you will only ever see it at the edge of your
+light, a shape that breaks the dark and holds there, and every time
+you press toward it, it gives ground; every time you drift, it closes
+a step. It keeps itself just past what you can see, on the verge, the
+way its kind has always watched a wound. But bleed — on a trap, on
+anything — and the fight you never chose begins: it comes in low and
+quiet, it was never going to fight you, only to feed, and a wounded
+man smells of dinner (+2 on its blows, and it tells you so, once).
+Heal to full mid-fight and you risk talking it out of you entirely —
+a whole animal is not food, and four rounds in ten it simply loses
+interest and is gone. So the fight is the choice it always was: keep
+fighting wounded and take the kill, or heal and lose it. Corner it and
+it does not fight — it is simply elsewhere, gone from the edge of the
+light, waiting for the next smell. Kill it — quietly, the way it did
+everything, at the end of a very long shift — and it leaves **The
+Warden's Collar** behind: heavy, buckled, the old good-Warden's
+stamp still on the tag. Something in the deep is one employee short.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:

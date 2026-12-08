@@ -314,6 +314,7 @@ const ITEM_DESC={
   "Your Own Voice, Returned":"A fruit cut down whole and unspoiled, cord and all. Hold it to your ear and it says your words back to you, kindly, the way you did not say them. RIPOSTE: your parry answers with whichever is heavier - your edge, or its own blow.",
   "The Room It Kept":"A small warm thing it made out of what it had, the way it wished somebody had once made a room for it. It is yours now. It says so.",
   "The Assessor's Stamp":"Brass, warm, heavier than it should be. It marks one thing PAID IN FULL, once, and the mark does not fade - the only clean page in the deep's whole ledger.",
+  "The Warden's Collar":"Pest-house iron, sized for a neck no animal has. It kept the warden, and the warden kept its post past the end of the house, the cures, and the mercy. It never came off. It is yours now - which means something in the deep is one employee short.",
   "The Discharge Papers":"Signed by the only physician the deep has ever had. Nothing down here is ever discharged, and no animal is allowed in the city. Yours are the first papers it ever signed - it signed them dying, out of habit, and they are valid.",
   "Bride's Bodkin":"Something old, something promised. THE VOW: +3 to hit; the grip shreds your armor's hold for the fight. Found only in the deep.",
   "Tanner's Gouge":"A skinning knife with opinions. GOUGE: +2 to hit, paid in blood (-2 HP).",
@@ -2740,13 +2741,19 @@ function genFloor(d){
       const MSB= d.depth===5? BOSS_BY_ID.samsa : d.depth===10? BOSS_BY_ID.bruder : d.depth===15? BOSS_BY_ID.judge
                : d.depth===20? BOSS_BY_ID.auditor : d.depth===25? BOSS_BY_ID.choir : d.depth===30? BOSS_BY_ID.hive
                : d.depth===35? BOSS_BY_ID.flesh : d.depth===40? BOSS_BY_ID.tree : d.depth===45? BOSS_BY_ID.rot
-               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : null;
+               : d.depth===50? BOSS_BY_ID.hermit : d.depth===55? BOSS_BY_ID.taxman : d.depth===60? BOSS_BY_ID.doctor : d.depth===65? BOSS_BY_ID.warden : null;
       const B= MSB? MSB : ((sents.length && (bw<55 || !beasts.length))? pick(sents) : (beasts.length? pick(beasts) : pick(bpool)));
       const bev={ x:bt[0], y:bt[1], type:"boss", boss:B.id, kind:B.kind,
         bx:bt[0], by:bt[1], bface:"lf", rx:btR.x, ry:btR.y, rw:btR.w, rh:btR.h };
-      evs.push(bev);
       floor.bossEv=bev;
-      if (B.id==="judge") placeJustice(evs, floor, btR);
+      if (B.id==="warden"){
+        /* it does not wait in a room for you: it walks the quarter, at the
+           rim of your light, and only blood the floor itself drew calls it */
+        placeWarden(evs, floor);
+      } else {
+        evs.push(bev);
+        if (B.id==="judge") placeJustice(evs, floor, btR);
+      }
     }
   }
   floor.torches=floor.rooms.map(r=>torchSpot(floor,r)).filter(Boolean);
@@ -2995,12 +3002,12 @@ function obstacleEvent(ev){
         { t:"Force it (Strength)", fn:()=>{
             check("str",9,(ok)=>{
               if (ok){ ev.done=true; say(["You brace, heave, and lose a layer of skin. The way opens."].concat(growLines())); }
-              else hurt(2,"A slab answers with interest. You bleed. The rubble keeps its shape.");
+              else trapHurt(2,"A slab answers with interest. You bleed. The rubble keeps its shape.");
               saveGame(); }); } },
         { t:"Wiggle through (Agility)", fn:()=>{
             check("agi",9,(ok)=>{
               if (ok){ ev.done=true; say(["You fold yourself through a gap a cat would refuse."].concat(growLines())); }
-              else hurt(2,"You squeeze through, minus some meat. The gap does not widen.");
+              else trapHurt(2,"You squeeze through, minus some meat. The gap does not widen.");
               saveGame(); }); } },
         { t:"Leave it be", fn:()=>{ stepBack(); } }
       ]);
@@ -3011,7 +3018,7 @@ function obstacleEvent(ev){
         { t:"Cross carefully (Agility)", fn:()=>{
             check("agi",10,(ok)=>{
               if (ok){ ev.done=true; say(["You pick a line between the teeth. Across."].concat(growLines())); }
-              else hurt(4,"A spike finds the meat of your calf. The teeth stay hungry.");
+              else trapHurt(4,"A spike finds the meat of your calf. The teeth stay hungry.");
               saveGame(); }); } },
         { t:"Hunt for a release lever (Wits)", fn:()=>{
             check("wit",9,(ok)=>{
@@ -3033,7 +3040,7 @@ function obstacleEvent(ev){
         { t:"Hold your breath and press on (Will)", fn:()=>{
             check("wll",10,(ok)=>{
               if (ok){ ev.done=true; say(["You refuse the air's opinion. Through."].concat(growLines())); }
-              else { hurt(3,"Your lungs will remember this for days. The pocket does not empty for you."); drainStam(20); }
+              else { trapHurt(3,"Your lungs will remember this for days. The pocket does not empty for you."); drainStam(20); }
               saveGame(); }); } },
         ...(countItem("Antitoxin")? [{ t:"Drink Antitoxin", fn:()=>{ ev.done=true;
             useFromInv("Antitoxin",1);
@@ -3048,14 +3055,14 @@ function obstacleEvent(ev){
         { t:"Read the floor (Wits)", fn:()=>{
             check("wit",9,(ok)=>{
               if (ok){ ev.done=true; say(["A weighed slab under a hair-trigger. You find the two honest stones and cross without leaving a rumor."].concat(growLines())); }
-              else hurt(3,"The plate sighs under your heel. Above the arch, something old lets go of a spring. The floor is no quieter for it.");
+              else trapHurt(3,"The plate sighs under your heel. Above the arch, something old lets go of a spring. The floor is no quieter for it.");
               saveGame(); }); } },
         { t:"Hunt the lever and pry it over (Strength)", fn:()=>{
             check("str",9,(ok)=>{
               if (ok){ ev.done=true;
                 say(["Under a shelf of settled dust: the maintenance lever, and the wrench marks of the hand that left it underground.",
                      "You lean your weight into it. Somewhere, a spring gives up its ambition. The plate is furniture now."].concat(growLines())); }
-              else { hurt(1,"The lever locks; the mechanism notices the interest. A dart, old but willing, finds your forearm."); }
+              else { trapHurt(1,"The lever locks; the mechanism notices the interest. A dart, old but willing, finds your forearm."); }
               saveGame(); }); } },
         ...(countItem("Rope & Hook")? [{ t:"Use Rope & Hook", fn:()=>{ ev.done=true;
             useFromInv("Rope & Hook",1);
@@ -3074,7 +3081,7 @@ function obstacleEvent(ev){
         { t:"Jump (Agility)", fn:()=>{ ev.done=true;
             check("agi",11,(ok)=>{
               if (ok){ say(["You fly like a frightened, beautiful idiot. Across."].concat(growLines())); }
-              else hurt(8,"You hit the far lip badly. The wind laughs in a mammal way.");
+              else trapHurt(8,"You hit the far lip badly. The wind laughs in a mammal way.");
               saveGame(); }); } },
         ...(countItem("Rope & Hook")? [{ t:"Climb down into it (Rope & Hook)", fn:()=>{ ev.done=true;
             useFromInv("Rope & Hook",1);
@@ -3082,7 +3089,7 @@ function obstacleEvent(ev){
         { t:"Lower yourself down and take the drop (Strength)", fn:()=>{ ev.done=true;
             check("str",10,(ok)=>{
               if (ok){ chasmGo(["You lower yourself, drop, and land in a crouch you will brag about later."].concat(growLines())); }
-              else { hurt(5,"The drop is honest about its height. You pay in blood and arrive below.");
+              else { trapHurt(5,"The drop is honest about its height. You pay in blood and arrive below.");
                      chasmGo(["Bruised, one floor down, and still walking."]); }
               saveGame(); }); } },
         { t:"Back off", fn:()=>{ stepBack(); } }
@@ -3868,6 +3875,7 @@ function bossFoe(B,ev){
   if (B.hermit) e.hermit=true;
   if (B.taxman){ e.taxman=true; e.gilded=true; }   /* coin is its body: every cut sheds, every kill pays out */
   if (B.doctor) e.doctor=true;   /* it does not harm its animal: it fixes it, and it keeps it */
+  if (B.warden) e.warden=true;    /* it does not hunt the living: it hunts the opened */
   if (B.choir){ /* ten of them, one body between them: the hud counts voices */
     e.choir=true; e.members=10; e.hp=e.mhp=10; e.atk=1; }
   if (B.hive){ /* it remembers every meal: each heir it takes makes it larger -
@@ -3912,6 +3920,12 @@ function updateBosses(f,d){
       if (irnd(100)<10) continue;            /* it stops to listen to nothing */
       if (game.ui.mode || game.combat) continue;
       justiceStep(ev,f,d);
+      continue;
+    }
+    if (ev.type==="warden"){
+      if ((worldTick+ev.x*13+ev.y*7)%wardenStepEvery()!==0) continue;
+      if (game.ui.mode || game.combat) continue;
+      wardenStep(ev,f,d);
       continue;
     }
     if (ev.type!=="boss" || ev.done) continue;
@@ -4568,6 +4582,14 @@ function combatEnemyTurn(){
       clog("It looks down at what you have done to its body, and sighs: \"You may need to be put down.\"");
     }
   }
+  if (e.warden){
+    clog("The Pest-Warden comes in low and quiet - it was never going to fight you, only to feed.");
+    if (p.hp>=p.maxhp && irnd(100)<40){
+      /* you are whole: there is nothing open on you to read */
+      clog("You are whole again, and a whole animal is not food. It loses interest in front of your eyes, and is gone before the light can find it.");
+      endCombat(); return;
+    }
+  }
   if (e.taxman){
     /* the levy: it does not only swing, it assesses - the duty comes off the
        top every round, gold you knock off its body shortens the account, and
@@ -4627,8 +4649,80 @@ function combatEnemyTurn(){
     clog(e.choir? "One of them is already reaching - catch the dice!"
         : e.n+(e.human? " cuts at you." : " breaks against you and through.")+" - catch the dice!");
   }
+  if (e.warden && p.wounds.length){
+    c.eDmg+=2;
+    if (!c.scentTold){ c.scentTold=true; clog("It puts its work into the wounds it can smell. (+2)"); }
+  }
   c.dice.onDone=(v1,v2)=>resolveDefense(null,v1,v2,false);
 }
+/* ----- the sixty-fifth: the pest-house's warden ----- */
+function placeWarden(evs, floor){
+  const start=floor.rooms[0];
+  let best=null, bd=-1;
+  for (const r of floor.rooms){
+    const cx=r.cx||Math.floor(r.x+r.w/2), cy=r.cy||Math.floor(r.y+r.h/2);
+    const dist=Math.abs(cx-(start.cx||start.x))+Math.abs(cy-(start.cy||start.y));
+    if (dist>bd){ bd=dist; best=[cx,cy]; }
+  }
+  evs.push({ type:"warden", x:best[0], y:best[1], spotted:false, greeted:false, face:"lf" });
+}
+function wardenFoe(){
+  const e=bossFoe(BOSS_BY_ID.warden, null);
+  e.agi=7;   /* it has run down faster animals than you */
+  return e;
+}
+function wardenStepEvery(){ return 50; }
+function wardenStep(ev,f,d){
+  const dist=Math.abs(ev.x-d.px)+Math.abs(ev.y-d.py);
+  if (!ev.spotted){
+    if (dist<=5){
+      ev.spotted=true;
+      if (!ev.greeted){ ev.greeted=true;
+        say(["Something breaks the light's edge and holds there, just past seeing - it does not come closer, and it does not leave. It is waiting for the smell of an open wound."]); }
+    }
+    return;
+  }
+  /* the verge law: your light runs four. it holds itself between seen and
+     unseen - closer when you drift, gone when you press */
+  if (dist<4){ if (!wardenMove(ev,f,d,-1)) wardenSlip(ev,f,d); return; }
+  if (dist>5){ wardenMove(ev,f,d,1); return; }
+}
+function wardenMove(ev,f,d,dir){
+  /* dir 1: one honest step toward you; dir -1: one honest step away */
+  const sx=Math.sign(d.px-ev.x)*dir, sy=Math.sign(d.py-ev.y)*dir;
+  const tries= sx&&sy? (irnd(2)? [[sx,0],[0,sy]] : [[0,sy],[sx,0]]) : sx? [[sx,0]] : sy? [[0,sy]] : [];
+  for (const st of tries){
+    const nx=ev.x+st[0], ny=ev.y+st[1];
+    if (nx<1||ny<1||nx>=f.w-1||ny>=f.h-1) continue;
+    if (f.grid[ny][nx]==="#") continue;
+    if (nx===d.px&&ny===d.py) continue;
+    if (st[0]!==0) ev.face= st[0]>0? "rt":"lf";
+    ev.x=nx; ev.y=ny; return true;
+  }
+  return false;
+}
+function wardenSlip(ev,f,d){
+  /* cornered, it does not fight: it knows the quarter's holes */
+  for (let t=0;t<40;t++){
+    const x=1+irnd(f.w-2), y=1+irnd(f.h-2);
+    if (f.grid[y][x]!=="." ) continue;
+    const dist=Math.abs(x-d.px)+Math.abs(y-d.py);
+    if (dist<5||dist>7) continue;
+    ev.x=x; ev.y=y; ev.spotted=false;
+    say(["It is gone from the edge of the light - and then it is at another, farther one."]);
+    return;
+  }
+}
+/* the warden's law: the only blood that calls it is blood the floor itself
+   drew - every trap and obstacle pays its hurt through here first */
+function trapHurt(n,msg){
+  hurt(n,msg);
+  if (game.state!=="dungeon" || game.combat || game.player.hp<=0) return;
+  const f=curFloor();
+  const w=f && f.events && f.events.find(e=>e.type==="warden");
+  if (w && f.bossEv && !f.bossEv.done) startCombat(wardenFoe());
+}
+
 /* the fleshsmith works to a rhythm: every strike of its hammer is answered
    by the anvil, which is people, laid end to end, and still able to answer */
 const FLESH_SCREAMS=[
@@ -4878,6 +4972,19 @@ function winCombat(){
     clog("No animal has ever left this floor on its own feet. Yours are the first: you are discharged.");
     l.push({ n:"The Discharge Papers", v:90, kind:"loot", qty:1 });
     findLore("doctor","the first discharge in the history of the deep");
+  }
+  if (c.e.warden){
+    /* the kept thing is let off its last shift */
+    clog("The Pest-Warden goes down the way it did everything - quietly, without a cry, as if it were only lying down at the end of a very long shift.");
+    clog("The collar it has worn since the pest-house is still on. It never once came off, not even for the house that made it. It is yours now.");
+    l.push({ n:"The Warden's Collar", v:85, kind:"loot", qty:1 });
+    findLore("warden","the pest-house's warden, outlasting its mercy");
+    const wf=curFloor();
+    if (wf){
+      if (wf.bossEv) wf.bossEv.done=true;
+      const wi=(wf.events||[]).findIndex(e=>e.type==="warden");
+      if (wi>=0) wf.events.splice(wi,1);
+    }
   }
   if (c.e.tree){
     /* the tree is out of arguments: one fruit comes down whole and
@@ -5384,6 +5491,11 @@ const FLOOR_BOSSES=[
   intro:["The sixtieth floor smells of carbolic soap and, under it, older, of meat. It is a clean room. It is the cleanest room you have seen below.",
     "Something tall and soft in a surgical coat turns from a table of laid-out instruments and brightens - the way a vet brightens, at a good animal.",
     "\"There you are,\" it says. \"Look at the state of you. Up, on the table. We will have you right in no time, and then we will find you somewhere warm to stay.\"" ] },
+  { id:"warden", name:"The Pest-Warden of the Sixty-Fifth", kind:"beast", minTier:1, band:13, milestone:true, warden:true,
+    hp:[46,66,92], atk:[7,9,11], lore:"warden",
+    intro:["The sixty-fifth quarter keeps its old pest-house, and the pest-house keeps its old warden. You will not see it arrive. You will see the light's edge bend around something that was not there.",
+      "It does not hunt the living. It hunts the opened - and the floor of this quarter is generous with wounds.",
+      "It has been at the rim of your light since you came in, exactly as far away as it was then. It is waiting for the smell."] },
   { id:"flesh", name:"The Fleshsmith", kind:"beast", minTier:1, band:7, milestone:true, flesh:true,
     hp:[30,45,65], atk:[4,6,8], lore:null,
     intro:["It is vast and it is busy: something like a smith bent double over an anvil made of people laid end to end, hammering a workpiece that is still moving.",
@@ -5471,7 +5583,9 @@ const LORE_FRAG=[
   { id:"taxman", church:"Doctrine says: the assessors sent to Jericho were taken by the dark on the road, and their ledgers found burned.",
     truth:"Three assessors went down and none was taken. They ran out of road, and the deep has no currency - so they kept collecting, and everything they collected kept them: gold, deeds, teeth, names, one another. The collector on the fifty-fifth is not rich. It is what it collected. The receipt it honors is the only law it still obeys, because it is the only proof that anything was ever paid in full." },
   { id:"doctor", church:"Doctrine says: the deep's physician was a healer above, who fell doing good.",
-    truth:"It was never a healer above. It was a keeper - the kind the city gives its strays to, and the strays never came back out. It has changed quarters, not trades. The deep is not under the city; it is the city, walked inward, and the living streets are only its newest rooms. It has never once harmed anything, which is the problem: harm ends. Care does not. Nothing down here has ever been discharged." }
+    truth:"It was never a healer above. It was a keeper - the kind the city gives its strays to, and the strays never came back out. It has changed quarters, not trades. The deep is not under the city; it is the city, walked inward, and the living streets are only its newest rooms. It has never once harmed anything, which is the problem: harm ends. Care does not. Nothing down here has ever been discharged." },
+  { id:"warden", church:"Doctrine says the pest-house kept a warden at its door, to keep the sick in and the well out, and that it died at its post.",
+    truth:"The pest-house kept a warden to eat what the cures could not save - that was the mercy, and it was cheaper than graves. The cures ran out, the house ran out, the warden did not. It still works. It still eats only what bleeds first. It is the last honest employee the city ever kept." }
 ];
 /* the fiftieth crew: nine names, nine trades, one coat. each tale is a
    piece of lore about one of the other landlords, told in a voice that
@@ -6343,6 +6457,7 @@ const BESTIARY_DESC = {
   "The Home-Seeking Rot":"It asks everything it meets if they have found home, and it has been counting the distance for a very long time. It has never once been told yes kindly.",
   "The Hermit of the Fiftieth":"It rules this floor with its crew. There is always room at the fire, and the crew knows things about every landlord below. Watch the seams. Count the voices. It is not aggressive - it is worse: it is hospitable.",
   "The Tax Collector of the Fifty-Fifth":"It sits at a desk on the fifty-fifth floor, and everything on every floor is in arrears, including you, including the dark. It does not rob - it assesses. Every blow you land knocks its own body loose in coins, and it will bill you for the damage. Its scales weigh everything twice and settle nothing. Passage can be bought. It honors the receipt, because the receipt is the only thing that was ever paid in full.",
+  "The Pest-Warden of the Sixty-Fifth":"It does not hunt the living - it hunts the opened. It will hold the rim of your light for hours and never once close the distance, because it is not hungry for you: it is hungry for the wound. The floor of this quarter is generous with wounds. Mind where you bleed.",
   "The Good Doctor of the Sixtieth":"It considers you an animal, and it is not wrong - everything down here is. The care is real: it will fix what is wrong with you better than anyone above ever could. But no animals are allowed in the city, and it has never once harmed anything, which is worse. Watch the instrument cloth: the instruments are laid out in the order they will be used.",
   "The Lamp-Bearer Below":"It worships your lantern. Humans, to it, are sacred animals that carry small suns and refuse to share.",
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
@@ -6731,6 +6846,18 @@ const BOSS_SPR={
        "hhbbbbbbbbbbbbhh",
        ".bb.b.b..b.b.bb."],
     m:{ b:"#6a5648", h:"#b98a6f", e:"#1a1016" } },
+  warden:{ s:1,  /* low, gaunt, all legs and hide - two lit eyes at the verge */
+    a:["................",
+       "...k.......k....",
+       "..kg.......gk...",
+       "..kgg.....ggk...",
+       "...kgggggggk....",
+       "...kgegggeggk...",
+       "...kgggggggk....",
+       "....kg...gk.....",
+       "....kk...kk.....",
+       "...k.k...k.k...."],
+    m:{ k:"#2a222b", g:"#8d8578", e:"#b03434" } },
   choir:{ s:1,   /* three of the ten, close enough to count the stitches */
     a:[".ff....ff....ff.",
        ".xx....xx....xx.",
@@ -6931,17 +7058,19 @@ function drawBosses(f,camX,camY){
   const d=game.dungeon;
   for (const ev of f.events){
     const isJ= ev.type==="justice";
-    if (ev.type!=="boss" && !isJ) continue;
-    if (ev.done) continue;
-    const B= isJ? null : BOSS_BY_ID[ev.boss];
-    if (!isJ && !B) continue;
+    const isW= ev.type==="warden";
+    if (ev.type!=="boss" && !isJ && !isW) continue;
+    if (ev.done || ev.dead) continue;
+    const B= (isJ||isW)? null : BOSS_BY_ID[ev.boss];
+    if (!isJ && !isW && !B) continue;
     let bx, by, face;
     if (isJ){ bx=ev.jx; by=ev.jy; face=ev.jface||"lf"; }
+    else if (isW){ bx=ev.x; by=ev.y; face=ev.face||"lf"; }
     else { bossLive(ev,f); bx=ev.bx; by=ev.by; face=ev.bface; }
     if (bx<camX-2 || bx>camX+VWz+1 || by<camY-2 || by>camY+VHz+1) continue;
     if (!f.seen.has(bx+","+by)) continue;
     if (!isJ && ev.boss==="choir" && !choirRoomLit(f,ev)) continue;   /* the choir is only ever seen by torchlight */
-    const spr=BOSS_SPR[isJ? "justice" : ev.boss]||BOSS_SPR.gnaw;
+    const spr=BOSS_SPR[isJ? "justice" : isW? "warden" : ev.boss]||BOSS_SPR.gnaw;
     const dim=clamp(1-(Math.hypot(bx-d.px,by-d.py)-1.5)/7.4,0.24,1);
     const x=(bx-camX)*T, y=(by-camY)*T, s=spr.s;
     const w=spr.a[0].length, h=spr.a.length;

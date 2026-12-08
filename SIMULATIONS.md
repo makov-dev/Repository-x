@@ -3080,3 +3080,94 @@ frame: THE DEEP IS NOT UNDER THE CITY. IT IS THE CITY, WALKED INWARD.
   counting word); the narrative no longer claims direction.
 Rig: bossrig 184/184 (asserts re-aimed to the city phrasing), battery
 266 green on rebuilt derived copies, smoke green on the spliced file.
+
+## 65 - Floor 65: the pest-warden (it hunts the opened)
+
+**Ruling (user's brief):** "let's do a beastial one, stalking you if it
+spots you and avoiding you if you try to go to it just barely on verge
+of your visibility, it will only attack player when they get a damage
+from a trap." The thirteenth milestone joins the book -
+`BOSS_BY_ID.warden`, "The Pest-Warden of the Sixty-Fifth",
+`kind:"beast"`, band 13, band-locked to floor 65, struck from the
+wandering pool, flagged `warden:true` through `bossFoe` (the hermit
+lesson: copied explicitly). It is a beast, so the generic
+sentient-speak gate never opens for it; its voice is four legs and a
+held silence.
+
+- **It roams, it does not wait:** floor 65 keeps `floor.bossEv` for
+  bookkeeping, but the static boss event is NOT pushed to the floor's
+  events - `placeWarden(evs, floor)` instead adds a roaming entity at
+  the farthest room center from the entrance, drawn by `drawBosses`
+  (16x10 sprite: a low gaunt quadruped, hide like worn stone #2a222b
+  and #8d8578, eyes #b03434). `updateBosses` steps it every 50 ticks
+  (`wardenStepEvery()`), skipping when ui.mode or combat holds the
+  frame.
+- **The verge law:** the warden spots the player at manhattan distance
+  <= 5, once - "Something breaks the light's edge. Low. Still. It does
+  not look away." After that it holds itself at the edge of your
+  visibility: closer than 4 and it retreats a step, farther than 5 and
+  it closes a step, 4-5 and it holds. `wardenMove` walks toward or
+  away from the player along `Math.sign(d.px-ev.x)*dir` - and this
+  sign was the round's one real bug: inverted at first write
+  (`Math.sign(ev.x-d.px)`), approach stepped away and retreat stepped
+  toward, masked by the cornered-slip behavior satisfying the press
+  test. Caught by the wardenblock drift assert, fixed to the player-
+  relative sign, re-rigged green.
+- **Cornered beasts slip:** if the warden is pressed into a pocket
+  (retreat blocked, player adjacent), `wardenSlip` relocates it to a
+  random tile at distance 5-7, clears `spotted`, and the player gets
+  "It is gone from the edge of the light, and the light does not
+  follow." Unspotted wardens ignore distant players (the drift test
+  taught the rig to re-set `spotted` after any slip).
+- **The blood law:** the warden never starts a fight on sight. All
+  seven `hurt(` calls inside `obstacleEvent` now route through
+  `trapHurt(n, msg)`, which calls `hurt` and then, ONLY if the player
+  is in the dungeon, out of combat, alive, on floor 65 with the boss
+  unresolved, starts the fight: `startCombat(wardenFoe())`. Baiting
+  the fight is therefore a choice - you must take trap damage, dark
+  and deliberate, to ever fight it at all. Clean play never bleeds and
+  never meets it.
+- **The feed:** `wardenFoe()` is `bossFoe` scaled plus `e.agi=7`. In
+  `combatEnemyTurn` its pre-line is "It comes in low and quiet - it
+  was never going to fight you, only to feed." Two mechanics live on
+  the same wound: (1) SCENT - if the player carries any wound, its
+  damage for the round is +2, announced once ("It puts its work into
+  the wounds it can smell. (+2)"); (2) DISENGAGE - if the player is at
+  full hp, four rounds in ten it loses interest: "You are whole again,
+  and a whole animal is not food. It loses interest..." and
+  `endCombat()` - the fight is "keep fighting wounded and take the
+  kill, or heal and lose it", and healing to full mid-fight risks
+  talking it out of you entirely. Balance judged acceptable at
+  floor-65 stats (hp ~178, agi 7): wounded = +2 on its blows, whole =
+  maybe no fight at all.
+- **The kill:** winCombat's warden branch - "It goes down the way it
+  did everything: quietly." / "The end of a very long shift." Loot:
+  **The Warden's Collar** (v:85, own item-book entry: heavy, buckled,
+  the old good-Warden's stamp still on the tag; "something in the deep
+  is one employee short") and the WARDEN lore fragment (church: "the
+  pest-house kept a warden at its door... it died at its post"; truth:
+  "kept a warden to eat what the cures could not save - that was the
+  mercy, and it was cheaper than graves... It still eats only what
+  bleeds first. It is the last honest employee the city ever kept.").
+  The kill marks `bossEv.done` and splices the roaming entity from
+  the floor's events.
+- **Bestiary:** "It is not hungry for you: it is hungry for the
+  wound. Mind where you bleed."
+
+**Rig:** bossrig 203/203 (19 new warden asserts: thirteenth milestone
+band-locked and flagged, pool filter and floor-65 mapping, wardenFoe
+agi 7, the verge law (spot at <=5 with the one-time say; hold at 4;
+retreat when pressed; approach when drifting, with spotted re-set
+after slips), the cornered slip, the blood law (`hurt` starts nothing,
+`trapHurt` starts the fight with e.warden true), the scent bonus (+2
+line once, on a wounded player with the disengage safely out of
+reach), the disengage-on-whole (healed to full, endCombat and the
+loses-interest line inside six enemy turns), the kill (honest
+loadout, collar + lore + events emptied + bossEv.done), sprite 16x10
+with eye pixels, book/item/truth present in source). One real game bug
+found and fixed this round (the wardenMove sign inversion, masked by
+the slip behavior - the rig found it because the press test asserted
+the DIRECTION, not just the outcome). Battery green on rebuilt derived
+copies: combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2
+6, carpetrig 1 - 285 asserts total. Library tools: list_tools empty
+again this round.
