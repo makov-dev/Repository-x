@@ -3560,3 +3560,83 @@ where the `c` getter lives on the debug tail) cost one false FAIL -
 the detection, not the game, was wrong. Battery green on rebuilt
 derived copies: combatrig 27, rulesrig 21, lootrig 15, humanrig 12,
 growrig2 6, carpetrig 1 - 393 asserts total.
+
+## 70 - Floor 85: the King's Guard, Remaining (the rotation is the fight)
+
+The seventeenth milestone, band-locked to the eighty-fifth floor
+(`band:17`, `milestone:true`, `guards:true`, kind "beast" - mindless,
+so no speak-gate and no pact), mapped in the MSB chain as
+`d.depth===85? BOSS_BY_ID.guards`. Built from the brief: "the
+guardians, there are multiple enemies that are swapping if one of them
+is hurt so they can heal. They are former king's guard their tactical
+mindset remained with them despite their mutations, but they are
+mindless, you are an intruder for them."
+
+- **The patrol.** `placeGuards()` - the warden's placement (farthest
+  room center, roaming, `floor.guard`, bossEv bookkeeping only): one
+  `{type:"guard"}` ev, drawn as THREE figures in step
+  (`BOSS_SPR.guards`, 16x7, pikes, visor slits that flicker on three
+  accessories). Off-duty hours they patrol at random (55% of steps,
+  40-tick cadence); sighted at distance 5 they say their one thing
+  once (`ev.greeted`): they do not challenge you, they do not speak at
+  all - you are in the king's house, and you are not the king. At
+  distance 6 they advance in step; at contact they start the fight
+  themselves (`guardiansFoe()`: per-guard hp 24/36/50, atk 5/7/9,
+  depth-scaled, agi 6 - drilled).
+- **The formation.** One combat foe, three bodies: `e.units=[hp,hp,hp]`,
+  `e.front`, `e.members=3`, `e.hp` is the FRONT guard's hp (hud and
+  death checks ride it unchanged).
+- **The wound law.** All three strike-path wound sites now route
+  through `hurtFoe(e,dmg)` (a no-op wrapper for every other foe: raw
+  `e.hp-=dmg; shedGold; treeTook`, then `guardWound(e)` for the
+  formation only). `guardWound` syncs `units[front]`, marks
+  `game.combat.guardHit`, and on a dead front: no rotation saves a
+  dead one - the unit is spliced, `down` counts, the next steps into
+  the gap ("the formation closes around the gap - which is the
+  discipline's one mercy: it does not grieve"), and when the pool is
+  empty `e.hp=0` so the combat resolves on its own check.
+- **The rotation.** On the guards' turn: the back rank heals +2 each
+  (wounded only; the front does not heal - it holds the line); if the
+  front took a wound and a reserve is healthier by 3+, the wounded one
+  gives ground and the fresher one steps in, shield first - and the
+  rotation is the whole round: `afterEnemyTurn()`, no swing. A
+  tactical withdrawal costs them the attack, and that is the player's
+  opening; the addFloat says ROTATE. When no fresher reserve exists,
+  the rotation is over (`c.rotOver`, said once): the formation stands,
+  and holds, and pays for it - and swings.
+- **The leavings.** The last one down in the stance it was posted in:
+  **The King's Last Orders** (value 90, guaranteed, book line written)
+  + `findLore("guards")` (new fragment: the guard outlasted the king by
+  a hundred years because nothing told them he was gone - the
+  discipline was the man); the patrol ev is spliced off the floor; a
+  patrol fled from regroups (`endCombat` clears `fighting` for guard
+  evs beside husks).
+- **Books:** ITEM_DESC "The King's Last Orders" (the seal is unbroken;
+  nobody left to break it for); bestiary intro three lines;
+  LORE_FRAG "guards".
+
+**Rig:** bossrig 311 -> 336 (25 new guard asserts: the milestone and
+band law, real-floor generation with the roaming patrol and the
+bookkeeping-only bossEv, the sighting said once and not a challenge,
+contact combat with the formation intact, the wound law landing in the
+front and marking the combat, the rotation swapping to a fresher guard
+and costing the swing (no dice armed), the back rank healing while the
+front holds, no rotation saving a dead one with the gap closed and the
+down-count right, the pool emptying to hp 0 and the combat resolving,
+the rotation's end said once with the swing that follows, the win
+paying the warrant and the truth and splicing the patrol, hurtFoe
+staying a no-op wrapper for ordinary foes, the book line, the truth
+line, the sprite, the gen/tick/draw wiring, and the three wound sites
+counted in source). Rig lessons on record: (1) the two-state bug the
+first run caught was real game code, not rig friction - guardWound set
+`guardHit` on the FOE while the enemy turn read it off the COMBAT, and
+never synced `units[front]`, so the rotation never fired and the hud
+showed a front that had already been replaced; the rig asserted the
+sync, the fix is one line, and this is exactly what the wound law
+assert was for. (2) the two-state bug the SECOND run caught was the
+rig's: the last-guard test killed one front and asserted the formation
+spent - the loop now grinds the pool down honestly. (3) the source
+assert for the wound sites had to COUNT (`===1` raw line, inside
+hurtFoe itself) - a plain indexOf found the wrapper's own body.
+Battery green on rebuilt derived copies: combatrig 27, rulesrig 21,
+lootrig 15, humanrig 12, growrig2 6, carpetrig 1 - 418 asserts total.

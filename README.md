@@ -751,6 +751,26 @@ not know any other way to be close to her — and none of the husks hunt
 you after, and **The First Swaddle** is yours: still warm, and whatever
 it was wrapped in first is still in it, in the way families keep things.
 
+Floor eighty-five keeps **the King's Guard, Remaining** — three of what
+the household guard is now, marching in step where no king has marched
+for a hundred years — and they are the deep's purest soldiers: mutated
+past their own mothers' recognition, mindless, with no questions and no
+challenge, because "you are in the king's house and you are not the
+king" is the whole of what survived. They patrol in formation, they
+advance in step, and they fight the way they were drilled, which is the
+problem: **every wound you deal lands in the front guard, and the
+wounded one gives ground** — the one behind steps into its place,
+shield first, and the wounded one heals in the back rank (+2 a round),
+and they rotate as long as there is a rotation. The rotation costs them
+the swing — a tactical withdrawal is a round where nobody hits you —
+but it also means you are never hitting anyone fresh for long, and the
+back rank keeps stitching itself up. **No rotation saves a dead one:**
+kill the front guard outright and the formation just closes around the
+gap, which is the discipline's one mercy — it does not grieve. Outlast
+the rotation and the last one goes down in the stance it was posted in,
+leaving **The King's Last Orders**: a sealed warrant, still carried on
+duty a hundred years past the end of the duty.
+
 ## The loop
 
 1. **The city (your base).** Jericho's drizzly streets hold the facilities:
