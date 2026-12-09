@@ -770,7 +770,6 @@ function updTownfolk(){
       wk.path=null;
       if (wk.toId==="fire") faceFire(wk);
     } else {
-      game.flags.lastArrived=wk.name;
       if (wk.toId) wk.atId=wk.toId;
       wk.inside=140+irnd(220);
       if (Math.random()<0.12){
@@ -1634,11 +1633,6 @@ function autoEquip(n){
   const ix=p.inv.findIndex(i2=>i2.n===n && (i2.kind==="weapon"||i2.kind==="armor"));
   if (ix<0) return;
   equipItem(ix);
-}
-function tryGearBuy(cost){
-  const p=game.player;
-  if (p.gold<cost){ sharkTrigger(); say(["Not enough coin."], ()=>gearMenu()); return false; }
-  p.gold-=cost; return true;
 }
 
 function openClinic(){
@@ -4250,7 +4244,6 @@ function bossEvent(ev){
             const spent=fl.pop();
             game.flags.lore=fl;
             ev.done=true; if (curFloor() && curFloor().bossEv) curFloor().bossEv.done=true;
-            game.flags.queuePassed=1;
             saveGame();
             const fr=LORE_BY_ID[spent];
             say(["You tell the First Refused a truth the city forgot"+(fr? ": \""+fr.truth.slice(0,58)+"...\"" : "."),
@@ -4762,15 +4755,16 @@ function resolvePlayerAction(a,v1,v2){
     }
     }
   } else if (a==="flee"){
-    const agility=d10()+game.player.agi+(sixes===1?2:0);
+    const fm=fleeMod();
+    const agility=d10()+game.player.agi+fm+(sixes===1?2:0);
     if (sixes===2 || agility>=9){
       clog(sixes===2? "Both crowns - you are gone before it finishes turning."
-                    : "You run like the city raised you to.");
+                    : "You run like the city raised you to."+(fm>0? " The light kit rides well on you.":fm<0? " The steel comes off you in clanking stages.":""));
       if (game.dungeon) stepBack();
       endCombat();
       return;
     }
-    clog("It reads your weight shift. No escape this beat.");
+    clog("It reads your weight shift. No escape this beat."+(fm>0? " Only the quilted light almost carries you.":fm<0? " The harness hangs its weight on every stride.":""));
   }
   if ((a==="strike"||a==="special") && wProp("first") && !c.fsUsed && game.state==="combat" && c.e.hp>0){
     c.fsUsed=true;
@@ -5317,7 +5311,7 @@ function masonSkullEvent(ev){
     showMenu("THE SKULL", [
       { t:"Speak your name to it (Will)", fn:()=>{
           check("wll",10,(ok)=>{
-            if (ok){ ev.guest=true; game.flags.masonGuest=true;
+            if (ok){ ev.guest=true;
               for (const g of f.events){ if (g.type==="bonegate") g.h=true; }
               let dirLine="it lies somewhere in the house, and the house is not large";
               if (f.masonDoor){
@@ -5923,7 +5917,7 @@ function resolveDefense(raw,v1,v2,swarm){
                animal goes back to the streets, and no animal is kept either */
             p.wounds.splice(0,p.wounds.length);
             p.hp=p.maxhp;
-            game.flags.docTreated=true; game.flags.docNaughty=true;
+            game.flags.docTreated=true;
             endCombat();
             const dd=game.dungeon;
             dd.depth=Math.max(1, dd.depth-5);
@@ -6175,7 +6169,6 @@ function winCombat(){
     clog("\"Finally,\" they say. \"A release.\" And that is the whole of the eulogy, and it is enough, and it is true.");
     l.push({ n:"A Half-Written Letter Home", v:100, kind:"loot", qty:1 });
     findLore("keeper","the keeper, released at the foot of the door");
-    game.flags.keeperReleased=1;
     const kf=curFloor();
     if (kf){ const ki=(kf.events||[]).findIndex(e2=>e2.type==="keeper"); if (ki>=0) kf.events.splice(ki,1); }
   }
@@ -7200,7 +7193,6 @@ function placeStranger(){
   }
   if (!best) return;
   game.flags.stranger={ x:best[0], y:best[1], cd:20, talk:0 };
-  game.flags.strangerPending=0;
 }
 function kindCatalog(){
   const s=new Set();
@@ -7282,7 +7274,6 @@ function startDream(){
   wipeSave();
   newGame();
   game.flags.ngplus=tier;
-  game.flags.dream=1;
   const p=game.player;
   if (stat0){ p.str=Math.max(3,stat0.str); p.agi=Math.max(3,stat0.agi); p.wit=Math.max(3,stat0.wit); p.wll=Math.max(3,stat0.wll); }
   if (best) p.bestiary=best;
@@ -7313,8 +7304,6 @@ function startKeeperLine(){
   wipeSave();
   newGame();
   game.flags.ngplus=tier;
-  game.flags.dream=1;
-  game.flags.keeperLine=1;
   if (prior) game.flags.priorKeeper=prior;
   const p=game.player;
   p.str=5; p.agi=5; p.wit=5; p.wll=5;
@@ -7541,17 +7530,18 @@ function thresholdMenu(){
 }
 function openCodex(){
   const fl=game.flags.lore||[];
-  const recent=fl.slice(-2).map(id=>LORE_BY_ID[id]).filter(Boolean);
-  const lines=["What the Church sings, and what you have read in the dark. "+fl.length+" of "+LORE_FRAG.length+" fragments."];
+  const known=fl.map(id=>LORE_BY_ID[id]).filter(Boolean);
+  const dark=LORE_FRAG.length-fl.length;
+  const lines=["What the Church sings, and what you have read in the dark. "+fl.length+" of "+LORE_FRAG.length+" fragments."+(dark>0? " "+dark+" still sing only one verse.":"")];
   if (!fl.length) lines.push("\"The Lights are good,\" the Holy Gate teaches. You have no reason to doubt it. Yet.");
-  for (const fr of recent){
-    lines.push("The Holy Gate sings: "+fr.church.slice(0,100));
-    lines.push("The dark says: "+fr.truth.slice(0,100));
+  for (const fr of known){
+    lines.push("The Holy Gate sings: "+fr.church);
+    lines.push("The dark says: "+fr.truth);
   }
   const rh=game.flags.rh||[];
   if (rh.length){
     lines.push("What the kingdom believes: "+rh.length+" of "+LORE_KINGDOM.length+" scraps of decree, gossip, and paperwork.");
-    for (const id2 of rh.slice(-3)){ const r=RH_BY_ID[id2]; if (r) lines.push("The crown's version: "+r.text.slice(0,110)); }
+    for (const id2 of rh){ const r=RH_BY_ID[id2]; if (r) lines.push("The crown's version: "+r.text); }
   }
   say(lines, ()=>{ if (fl.length>=4) thresholdMenu(); });
 }
@@ -7570,7 +7560,6 @@ function openTheGate(afterBoss){
           p.gatekeeper=true; p.maxhp+=12; p.hp=p.maxhp;
           for (const s of ["str","agi","wit","wll"]) p[s]=Math.min(12, Math.max(p[s],9));
           game.flags.lore=LORE_FRAG.map(f=>f.id);
-          game.flags.gatekept=true;
           earnTitle("the Gatekeeper");
           setBanner(["THE GATE IS KEPT","Jericho prays on, unaware of who is listening."]);
           sfx("bell"); setTimeout(()=>sfx("bell"),700); setTimeout(()=>sfx("bell"),1400);
@@ -9381,7 +9370,6 @@ const BANDS=[
 const DEPTH100=100;
 function bandOf(dep){ return Math.max(0, Math.min(BANDS.length-1, Math.floor((((dep||1))-1)/5))); }
 function tierForDepth(dep){ return 1+Math.min(2, Math.floor(bandOf(dep)/7)); }
-function depthAir(dep){ return BANDS[bandOf(dep)].air; }
 
 /* ---------- band dressing: what each floor is made of ---------- */
 function bandTile(band, px, py, wx, wy, hsc, inR){

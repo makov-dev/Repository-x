@@ -4050,3 +4050,69 @@ keyed on standing at depth 100 - the heir's claim had to move to
 the descent (fd+1). Battery green on rebuilt derived copies:
 combatrig 27, rulesrig 21, lootrig 15, humanrig 12, growrig2 6,
 carpetrig 1 - 515 asserts total.
+
+## 75 - The dots join: flee armor arithmetic, a codex that reads whole, dead code buried
+
+Request: "all three" (the audit's fixes - wire the flee armor bonus, prune
+the dead code, let the codex show every known fragment). Rebased onto the
+Queue and Gate Hall rounds, which the audit's base predated.
+
+- **Flee armor arithmetic wired.** The audit found `fleeMod()` defined and
+  never called: the Quilted Jerkin was sold as "+2 on the run" and the
+  Wall-Sergeant's Harness as "-1 to flee", both effects sat in APROPS and
+  were copied onto equipped gear by normGear, and neither touched the flee
+  roll - players paid gold for a property that did nothing. The flee branch
+  now reads `const fm=fleeMod(); agility=d10()+agi+fm+(sixes===1?2:0)`
+  against the same 9. Kit clauses ride INSIDE the same clog by concat: on a
+  successful run the jerkin adds "The light kit rides well on you." and the
+  harness adds "The steel comes off you in clanking stages."; on a failed
+  one the jerkin says "Only the quilted light almost carries you." and the
+  harness "The harness hangs its weight on every stride." - nothing replaces
+  the old lines. Both-crowns auto-escape is untouched, so heavy plate still
+  never traps you on a crowned pair.
+- **Dead code buried.** Removed: `tryGearBuy` (a buy path superseded by
+  tryBuy - its only behaviour was the shark-visit on short coin, which the
+  live paths already do), `depthAir` (an unused helper; the band air is read
+  directly where it is used), and five write-only flags - `flags.dream` (x2,
+  startDream and startKeeperLine), `flags.keeperLine`, `flags.gatekept`
+  (NG+ keys off ngplus/p.echo instead), `flags.strangerPending`, and
+  `flags.lastArrived`. After the prune (and again after the rebase onto the
+  Queue/Gate Hall code, which re-carried the gatekept write in its
+  openTheGate plus four new write-only flags of its own - queuePassed,
+  masonGuest, docNaughty, keeperReleased, all bookkeeping whose features
+  key off event state instead) the set-without-read scan returns empty;
+  taxPaid is the scanner's one false positive, read twice via ===.
+- **Codex reads whole.** openCodex showed only the LAST TWO known fragments
+  (church vs truth, truncated at 100 chars) and the last three crown scraps
+  (110 chars) - for the Gate's six-truths goal the player could not
+  review what they knew (the merged table carries 21 entries after the
+  Queue round restored the long form; the codex counts against whatever
+  the table holds, so it reads "3 of 21 fragments." and "18 still sing
+  only one verse." today). It now recites every known fragment in full, all
+  collected kingdom scraps in full, counts the collection and names what remains.
+  showText paginates (4 rows a page), so the whole codex is readable, page
+  by page; the threshold menu still waits behind dismissal when four or
+  more truths are held. The queue's truth-spend (one fragment gone to pass
+  the front) is now visible in the codex too - the ledger shows the cost.
+- **Rigs rebuilt after the wipe:** /tmp/rig was lost to a sandbox wipe; a
+  fresh stub.js (canvas/document/AudioContext/localStorage stubs, rAF
+  frozen) + rig.js drives the real combat resolution - not a re-implementation:
+  resolvePlayerAction("flee") end-to-end with Math.random pinned (d10=2):
+  agi 6 unarmoured fails at 8, the same roll with the jerkin escapes at 10,
+  stepBack moved the delver back exactly one tile, the harness at agi 5
+  fails at 6 with its drag clause in the log; fleeMod unit values (0 / +2 /
+  -1 / harness+mail = +1); dead-code and orphan-flag source scans; codex
+  asserts (all 3 known truths shown, not the last 2; 3-of-10 header; verse
+  hint; all 4 crown scraps; empty-codex lines). smoke.js boots the spliced
+  file. splice round-trip exact; node --check green.
+- **Audit context:** the round began as a connections audit - the truths
+  economy (21 entries in the merged table - the Queue/Gate Hall rounds restored
+  the long form, with the warden id duplicated again; that merge is the
+  PARKED offer, not done this round - 6 needed, guaranteed depths 5/7/9
+  + the three apex kills + the sentinel's free word), the
+  kingdom arc (weekly news ids mirroring the LORE_KINGDOM decree ids by
+  design), the gate conditions' feeding systems, and the NG+/cosmos chain
+  all verify as connected; the three threads above were the only genuine
+  disconnections found. The rebase onto 5d07501 (Queue + Gate Hall) merged
+  clean at the code level: both their features and these fixes verified
+  present in the spliced file.

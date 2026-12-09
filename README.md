@@ -332,6 +332,12 @@ the item's own description:
   The bag shows WEARING and UNDER and the armor total.
 - **Quilted Jerkin — light on the feet.** Armor 1 and +2 on the run for it.
 - **Wall-Sergeant's Harness — heavy.** Armor 4, but -1 on the run for it.
+
+And those run bonuses are real arithmetic now: fleeing rolls
+**d10 + agi + your kit's run bonus against 9** — the jerkin has talked
+more than one diver out of a grave, and the harness has weighed more than
+one into one. The combat log says which kit you were wearing when the dice
+read your weight shift.
 - **Yes-Plate — refuses one death.** Armor 3; once a fight, a blow that
   would drop you holds you at 1 HP instead. It has never said no.
 
@@ -1277,6 +1283,11 @@ sung again. (And if your own heir holds the door when you arrive ready
    them, *what the kingdom says*, which is mostly mistold, self-serving,
    and — here is the cruelty of it — **almost all of it true**. None of
    it advances what the Gate asks of you. The Gate does not deal in paper.
+   And the codex is a whole codex now, not a scrap: it recites **every
+   fragment you know**, full church-line against full dark-line, all the
+   crown's scraps you have collected, and counts what still sings only
+   one verse — because six truths is a collection, and collections need
+   reading.
 
 10. **The Threshold.** When the dark has told you enough — six truths,
     the three great horrors of the deep given their deaths, the ninth
