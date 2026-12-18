@@ -363,6 +363,21 @@ warden's wound-scent, all of it — because down here, being predictable
 is just another way of paying.
 
 The Iron Shard and the Balanced Hand Axe stay honest, opinionless iron.
+
+**Nothing you are meant to read can leave the screen.** Every
+free-floating number and verdict clamps by its own measured width, the
+combat log wraps a character tighter off its right edge, the wounds,
+fevers and mind-wounds in the HUD shrink to fit instead of running off
+into the dark, and the hint line at the top of the screen wraps to three
+rows instead of silently dropping its third. The stat-check die — the
+one the thief's fingers and the liar's Wits swing on — now catches on a
+tap anywhere, the same law the combat dice always kept: space, Z, or
+mouse. And people introduce themselves now: stand beside anyone who
+waits on a floor — a landlord, a member of the Queue, the Gatekeeper,
+the King's Remaining, a Husk — and their description starts at the top
+of the screen, once per approach, non-blocking, in the same dry voice
+the bestiary keeps. The floor's own introductions (the Queue's warning,
+the meetings, the stalks) still speak first.
 Old saves keep their gear: properties attach by name on load, and a spear
 carried for weeks suddenly keeps the reach it always promised.
 

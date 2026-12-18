@@ -193,7 +193,7 @@ function drawSteerMark(){
   ctx.beginPath(); ctx.moveTo(hp[0],hp[1]); ctx.lineTo(steer.x,steer.y); ctx.stroke();
 }
 let hintMsg=null, hintT=0;
-function showHint(m){ hintMsg=m; hintT=130; }
+function showHint(m,t){ hintMsg=m; hintT=t||130; }
 function cornerChips(){
   chip("BAG", W-178, 2, 32, ()=>{ if (game && !game.combat && !game.ui.mode) openBag(); else if (game && game.ui.mode==="menu") showHint("Finish here first."); });
   chip(sndOn? "SND":"MUTE", W-142, 2, 32, toggleSnd);
@@ -2932,14 +2932,14 @@ function tryMove(dx,dy){
     const cut= (Math.abs(nx-front.x)+Math.abs(ny-front.y)) < (Math.abs(qv.x-front.x)+Math.abs(qv.y-front.y));
     if (cut && !game.flags.queueCounted){
       if (!qv.warned){
-        qv.warned=true;
+        qv.warned=true; qv._descT=worldTick;   /* the line speaks for itself here; no description over it */
         say(["The thing in the line turns its head too far around to watch you pass. \"There is a queue,\" it says. \"There IS a queue.\" It does not look kindly at you."]);
       } else {
         qv.fighting=true;
         startCombat(queueFoe());
       }
     } else if (game.flags.queueCounted && !qv.murmured){
-      qv.murmured=true;
+      qv.murmured=true; qv._descT=worldTick;   /* the member's own line just played; the description waits for the next approach */
       showHint("It checks your number, and shuffles half a step aside. You are in the line. The line knows it.");
     }
   }
@@ -2959,6 +2959,7 @@ function tryMove(dx,dy){
       startCombat(justiceFoe(false));
     }
   }
+  personProximity(f);
   choirProximity(f);
   hiveProximity(f);
   treeProximity(f);
@@ -3855,6 +3856,48 @@ const CHOIR_SING=[
   "You can hear the stitching creak when they sway. The hymn has not paused for breath."
 ];
 function choirLvl(dist){ return dist<=2? 3 : dist<=5? 2 : dist<=9? 1 : dist<=14? 0 : -1; }
+/* ----- near people: stand beside a person and their description starts.
+   Non-blocking (the hint line at the top of the screen), once per approach
+   per person, and never over the floor's own introductions - the meeting
+   menus, the queue's warning and the warden's stalk keep their own words. */
+const PERSON_EVTS={ boss:1, queued:1, keeper:1, warden:1, mother:1, guard:1, husk:1, justice:1 };
+function personName(ev){
+  if (ev.type==="boss"){ const B=BOSS_BY_ID[ev.boss]; return B? B.name : null; }
+  if (ev.type==="queued") return "One of the Queue";
+  if (ev.type==="keeper") return "The Gatekeeper";
+  if (ev.type==="warden"){ const B=BOSS_BY_ID.warden; return B? B.name : null; }
+  if (ev.type==="mother"){ const B=BOSS_BY_ID.mother; return B? B.name : null; }
+  if (ev.type==="guard") return "The King's Guard, Remaining";
+  if (ev.type==="husk") return "A Husk of a Child";
+  if (ev.type==="justice") return "Justice";
+  return null;
+}
+function personDesc(nm){
+  return BESTIARY_DESC[nm] || BESTIARY_DESC[nm.replace(/^The /,"")] || PEOPLE_DESC[nm] || null;
+}
+function personProximity(f){
+  if (!f || game.combat || game.ui.mode || game.state!=="dungeon") return;
+  const d=game.dungeon;
+  let best=null, bd=9;
+  for (const ev of f.events){
+    if (!PERSON_EVTS[ev.type] || ev.done || ev.fighting) continue;
+    /* the live position, wherever the floor keeps it: bosses walk (bx/by),
+       justice carries its own ledger-coordinates (jx/jy), everything else
+       moves its own x/y */
+    let ex= ev.type==="justice"? ev.jx : ev.x, ey= ev.type==="justice"? ev.jy : ev.y;
+    if (ev.type==="boss"){ const be=bossLive(ev,f); ex=be.bx; ey=be.by; }
+    if (ex==null) continue;
+    const dist=Math.max(Math.abs(ex-d.px), Math.abs(ey-d.py));
+    if (dist===1 && dist<bd){ bd=dist; best=ev; }
+  }
+  if (!best) return;
+  if (worldTick-(best._descT||-999)<90) return;   /* once per approach, not every step */
+  const nm=personName(best);
+  const desc= nm? personDesc(nm) : null;
+  if (!desc) return;
+  best._descT=worldTick;
+  showHint(nm+" - "+desc, 280);
+}
 function choirProximity(f){
   if (!f || game.combat || game.ui.mode || game.state!=="dungeon") return;
   const cev=(f.events||[]).find(e=>e.type==="boss"&&e.boss==="choir"&&!e.done);
@@ -7864,6 +7907,25 @@ const BESTIARY_DESC = {
   "The Long Mother":"Fifty hands, a warmth at the end of the corridor, and a story about both. Do not go to the warmth.",
   "Crown Commando":"The kingdom's answer to the dark: drilled, sheeted in it-armor, lamps rated for inferiors. Not here for the city's sake - here to bring something back for a dying king, and now perhaps for whoever wears his seals.",
 };
+/* PEOPLE_DESC: the persons who stand on the map and wait for you, named
+   exactly as their fights name them (BESTIARY_DESC is consulted first, so
+   these are only the ones the bestiary never met) */
+const PEOPLE_DESC={
+  "Samsa":"A son who woke one morning as vermin and was never let out. It has wings now, and the wingbeat sounds like an apology nobody asked for.",
+  "The Bruder":"A monk of the true rooms. He lights torches the way other men argue - and down here, fire makes whatever it touches honest.",
+  "The Judge":"A court that never adjourns and does not hate you. It has simply read your file, and the file is not favorable.",
+  "The Gilt Colossus":"Wealth that learned to walk. Every coin it sheds is still warm, and it sheds them the way a fever sheds heat.",
+  "The Hive of Bodies":"Not one creature but an arrangement of them, patient and fed. The feeding is the whole of its politics.",
+  "The Confessor of the Seventy-Fifth":"It hears everything twice: once as sin, once as material. Absolution down here is a procedure, and it brings its own instruments.",
+  "The Frozen Queen of the Ninetieth":"She has been mid-scream for a hundred years, welded shut by the cold. The ice does her fighting for her, and it does it well.",
+  "The King's Guard, Remaining":"What is left of an honor guard that outlived its king by refusing to. The formation is the last thing it still believes.",
+  "The First Refused":"First in a queue a hundred years long, still waiting to be counted. It does not blame you. It blames the arithmetic.",
+  "The Gatekeeper":"A regular person, bound by paperwork older than the gods it serves. It is not your enemy. It is tired, and it is waiting.",
+  "One of the Queue":"One body in a line a century long. It wants what everyone in the line wants: to be counted, once, in the right order.",
+  "A Husk of a Child":"The deep keeps what wanders in too young. It reaches with small patient hands, because that is all it remembers how to do.",
+  "Justice":"The blind law of the fifteenth, walking its floor with a ledger. It only knows what bumps it - and then it knows you entirely.",
+  "The Long Mother of the Eightieth":"She is the room's weather and the room's god. The family ignores you. She ignores you. Nothing about that is mercy."
+};
 
 /* ============================================================
    RENDER
@@ -9276,11 +9338,11 @@ function drawBase(){
   }
   const p=game.player;
   box(0,0,148,game.flags.loan? 48:38,"rgba(8,6,10,0.92)");
-  txt(p.name+"  "+Math.floor(game.week/52)+"y  "+fmt(p.gold),3,3,PAL.gold);
+  txtFit(p.name+"  "+Math.floor(game.week/52)+"y  "+fmt(p.gold),3,3,PAL.gold,136);   /* a long name ends where the corner chips begin */
   txt("HP "+p.hp+"/"+p.maxhp+" STAM "+Math.round(p.stam)+(p.stam<0?" DEBT":""),3,14, p.stam<0? PAL.bloodHi : PAL.bone);
-  if (p.wounds.length) txt("wounds: "+p.wounds.join(","),3,25,PAL.bloodHi);
-  if (p.ills && p.ills.length) txt("unwell: "+p.ills.join(","),3,36,"#8faf7a");
-  if (p.mad && p.mad.length) txt("mind: "+p.mad.join(","),3,47,"#a08cc0");
+  if (p.wounds.length) txtFit("wounds: "+p.wounds.join(","),3,25,PAL.bloodHi,310);
+  if (p.ills && p.ills.length) txtFit("unwell: "+p.ills.join(","),3,36,"#8faf7a",310);
+  if (p.mad && p.mad.length) txtFit("mind: "+p.mad.join(","),3,47,"#a08cc0",310);
   else if (p.titles.length) txt("\""+p.titles[p.titles.length-1]+"\"",3,25,"#a89762");
   if (game.flags.loan) txt("the Fellows are owed "+game.flags.loan.owe+"g",3,47,"#c97a4a");
   cornerChips();
@@ -9772,9 +9834,9 @@ function drawDungeon(){
     if (dd>0 && dd<stn){ stn=dd; st=[x2,y2]; }
   }
   if (st && stn<30) txt("\u25bc "+(st[0]>d.px? (st[0]-d.px)+"E":(d.px-st[0])+"W")+" "+(st[1]>d.py? (st[1]-d.py)+"S":(d.py-st[1])+"N"), 204,3, PAL.gold);
-  if (p.wounds.length) txt("wounds: "+p.wounds.join(","),3,25,PAL.bloodHi);
-  if (p.ills && p.ills.length) txt("unwell: "+p.ills.join(","),3,36,"#8faf7a");
-  if (p.mad && p.mad.length) txt("mind: "+p.mad.join(","),3,47,"#a08cc0");
+  if (p.wounds.length) txtFit("wounds: "+p.wounds.join(","),3,25,PAL.bloodHi,310);
+  if (p.ills && p.ills.length) txtFit("unwell: "+p.ills.join(","),3,36,"#8faf7a",310);
+  if (p.mad && p.mad.length) txtFit("mind: "+p.mad.join(","),3,47,"#a08cc0",310);
   else if (p.stam<=-25) txt("DEATH ROLLS EVERY STEP",3,25,PAL.bloodHi);
   const onUp = f.grid[d.py][d.px]==="<", onDown = f.grid[d.py][d.px]===">";
   if (!game.combat){
@@ -9798,7 +9860,7 @@ function drawDungeon(){
 function drawMinimap(){
   const d=game.dungeon, f=curFloor();
   box(20,14,280,150,"rgba(6,4,9,0.96)",PAL.rust);
-  txt("- "+d.opening.name+" . floor "+d.depth+" of "+DEPTH100+" -",26,18,PAL.gold);
+  txtFit("- "+d.opening.name+" . floor "+d.depth+" of "+DEPTH100+" -",26,18,PAL.gold,268);
   txt(BANDS[bandOf(d.depth)].n,26,25,"#9a8f7a");
   const s=3, ox=Math.floor((280-f.w*s)/2)+20, oy=Math.floor((128-f.h*s)/2)+16;
   for (let y=0;y<f.h;y++) for (let x=0;x<f.w;x++){
@@ -10083,6 +10145,10 @@ function checkFxDraw(){
     txt(String(d.v),bx+14+ox,by+20,"#1c141f");
     drawDie(bx+36,by+15,1+worldTick%6,false);
     txt(d.eff+" + die",bx+66,by+21,"#8c8494");
+    /* a tap anywhere catches the check die - the same law the combat dice
+       keep (they always took space and mouse; this one had the mouse missing) */
+    hit(0,0,W,H,()=>{ if (!d.st) d.st=true; });
+    txt("space or tap",bx+14,by+42,"#726a7c");
     return;
   }
   const age=worldTick-f.t0;
@@ -10123,7 +10189,9 @@ function drawJuice(){
   ctx.font="bold 9px 'Courier New',monospace"; ctx.textBaseline="top";
   for (const f of floats){
     ctx.globalAlpha=clamp(1-f.t/90,0,1);
-    txt(f.s, clamp(f.x,2,308), clamp(f.y,2,172), f.col);
+    /* the clamp reads the string's own width: a long float can never run
+       off the right edge, it only sits closer to it */
+    txt(f.s, clamp(f.x,2,W-2-ctx.measureText(f.s).width), clamp(f.y,2,172), f.col);
   }
   ctx.globalAlpha=1;
   for (const sp2 of sparks){
@@ -10195,7 +10263,7 @@ function renderCombat(){
   }
   box(0,74,320,42,"rgba(8,6,10,0.88)");
   let logRows=[];
-  for (const l of c.log.slice(-3)) logRows=logRows.concat(wrap(String(l),58));
+  for (const l of c.log.slice(-3)) logRows=logRows.concat(wrap(String(l),56));   /* 58 rode the right edge with no margin for a wider monospace fallback */
   logRows=logRows.slice(-4);
   let y=79;
   for (const l of logRows){ txt(l,5,y,"#cfc6b4"); y+=9; }
@@ -10641,9 +10709,9 @@ function frame(){
   if (hintT>0 && hintMsg){
     hintT--;
     ctx.font="bold 9px 'Courier New',monospace"; ctx.textBaseline="top";
-    const hrows=wrapPx(hintMsg,300,9).slice(0,2);
+    const hrows=wrapPx(hintMsg,300,9).slice(0,3);   /* three rows: a long line is wrapped, never silently dropped */
     let hw=0; for (const r of hrows) hw=Math.max(hw,ctx.measureText(r).width);
-    ctx.fillStyle="rgba(8,6,10,0.92)"; ctx.fillRect(W/2-hw/2-3, 1, hw+6, hrows.length>1? 24:14);
+    ctx.fillStyle="rgba(8,6,10,0.92)"; ctx.fillRect(W/2-hw/2-3, 1, hw+6, hrows.length>2? 34:(hrows.length>1? 24:14));
     let hy=3;
     for (const r of hrows){ txt(r, W/2-ctx.measureText(r).width/2, hy, "#e0b95a"); hy+=10; }
   }

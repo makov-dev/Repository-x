@@ -4238,3 +4238,72 @@ the old dice.
   PARRY arming the slip while keeping stagger, and both shop entries
   priced and named. bossrig 41/41 unchanged, smoke green on the
   spliced file, splice round-trip exact, node --check green.
+
+## 78 - Nothing unreadable: text bounds, the catchable check die, near people
+
+Round request: "look at texts as well there should be no situation where
+text is unreadable due to being out of bounds, also check dice should be
+also stoppable by mouse and spacebar, near people should start their
+description."
+
+- **The bounds audit, surface by surface.** Dialogs (wrap 56 at x=6 =
+  308 < 320), the new-foe intro (wrap 52), the dead screen (wrap 56 at
+  x=12 = 314), menus and every dynamic label (txtFit: shrink, then
+  ellipsize), the banner (txtFit in a 210-wide box), hints (measured,
+  centered) - all already held. The four real offenders, fixed:
+  1. **the combat log wrapped at 58** - 5 + 58x5.4 = 318, riding the
+     right edge with no margin for a wider monospace fallback; now 56
+     (the dialog's own law).
+  2. **floats clamped position but not width** - a long float at the
+     old x-clamp 308 could run ~40px off the right edge; the clamp now
+     reads the string's own measured width (W-2-width).
+  3. **the HUD status rows were unbounded** - "wounds: ...", "unwell:
+     ..." and "mind: ..." join raw limb, fever and mind-wound names at
+     x=3; three mind-wounds alone overflow. Both HUDs (base and
+     dungeon) now txtFit them to 310. The base name/gold row txtFits to
+     136 (it ends where the corner chips begin), and the opening-name
+     line txtFits to 268.
+  4. **the hint line silently dropped its third row** - wrapPx(...).slice(0,2)
+     just discarded the rest; now three rows with the box height
+     following (34/24/14).
+- **Dice stoppable by mouse and spacebar.** Verified against the
+  source: combat dice already take space/Z/enter/X and a tap anywhere
+  (the full-screen catch zone plus per-die zones), and the Bones Game
+  takes both. The gap was the **stat-check die**: rollCheckFrame took
+  space/Z/enter but checkFxDraw registered no hit zones at all - mouse
+  players watched a die they could not catch. Fixed: a tap anywhere
+  catches it (full-screen hit, last-registered so it wins dispatch
+  during the die's stillness), with a "space or tap" hint under the
+  box. The full-screen zone cannot collide with tap-to-walk: steer-hold
+  needs 12 ticks of hold, and while the die is in the air the world
+  holds still.
+- **Near people start their description.** The map's persons are its
+  events - bosses, the Queue's members, the keeper, the warden, the
+  mother, the guards, the husks, justice. A new personProximity pass
+  rides the move tail (beside choirProximity's precedent): 8-way
+  adjacency to the nearest person, and their description starts on the
+  hint line - name and text, non-blocking, 280 ticks (the ordinary
+  hint's 130 was a 2-second read for a 3-row line), once per approach
+  (a per-event throttle, so walking past never spams; leave and return
+  and they say it again). Resolution order: BESTIARY_DESC[name], then
+  the strip-"The" alias (the choir was always in the bestiary under a
+  shorter name), then a new PEOPLE_DESC table for the fifteen persons
+  the bestiary never met - Samsa, the Bruder, the Judge, the Gilt
+  Colossus, the Hive, the Confessor, the Frozen Queen, the King's
+  Guard Remaining, the First Refused, the Gatekeeper, One of the
+  Queue, A Husk of a Child, Justice, the Long Mother of the
+  Eightieth. Live positions honored where the floors keep them:
+  bosses on bx/by through bossLive, justice on jx/jy, everything else
+  on its own x/y. The floor's own introductions keep precedence: the
+  meeting menus open over the description, and the queue's warning and
+  murmured lines mark their member as just-spoken-to so the description
+  waits for the next approach.
+- **Rig - uirig.js, 26 asserts**: names and descriptions for all 29
+  person names (none missing), bestiary-first and strip-The resolution,
+  the hint firing on adjacency with the 280 duration, the throttle
+  holding within an approach and re-firing after leaving and returning,
+  the walking boss followed by live position, non-persons and
+  done/fighting events silent, the check die registering a full-screen
+  catch zone that fires like a pointerdown, and the wrap margins
+  asserted as arithmetic. reactrig 38/38, bossrig 41/41, smoke green,
+  splice round-trip exact, node --check green.
