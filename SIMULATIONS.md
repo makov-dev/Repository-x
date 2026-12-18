@@ -4116,3 +4116,50 @@ Queue and Gate Hall rounds, which the audit's base predated.
   disconnections found. The rebase onto 5d07501 (Queue + Gate Hall) merged
   clean at the code level: both their features and these fixes verified
   present in the spliced file.
+
+## 76 - The landlord law: bosses read as the floor's verdict, not its average tenant
+
+Request: "bosses need to be a bit more challenging than other creatures on
+their levels".
+
+- **The audit first.** The old numbers already gave bosses ~1.5-3x the HP
+  of their floor's rank-and-file (boss depth scale 0.045/floor against the
+  regulars' 0.022), but the DAMAGE was nearly identical: bosses took
+  floor((dep-1)/10) on attack where the regulars take floor((dep-1)/12) -
+  one point apart by the thirtieth floor - and neither side had agility
+  unless a special law set it. A boss that soaks but hits like a tenant is
+  a sponge, not a landlord.
+- **Three levers, all in bossFoe, all "a bit":** the flesh takes
+  **x1.2** on top of the old depth scale; the blow takes
+  **max(1, round(15% of the boss's own attack))** on top of the depth bump
+  (+1 for most landlords, +2 for the strongest tier-3 base attacks); and
+  every boss gets **agi 2** where no special law sets it - the unseen
+  dodge target moves from (1)+1+d6 to (2)+1+d6, one shade harder to catch.
+  At depth 5 Samsa goes 19/2 to 23/3; at depth 90 the tier-3 landlords
+  carry ~20% more flesh, hit for ~2 more, and dodge one step better than
+  anything else on the level. Cumulative fight length runs about a third
+  longer, incoming pressure about a quarter heavier - "a bit", as asked.
+- **The special laws keep their own words.** The choir still fights as ten
+  bodies in one hud (hp 10, atk 1 - the premium is overridden, not
+  stacked); the Tree of Echoes keeps its deeper shade (agi 6, its own
+  unseen reach); the Gatekeeper of the hundredth is untouched (hp 9, atk
+  2, they do not oppose - keeperFoe never goes through bossFoe); the judge's
+  hostile court, the hive's fed arithmetic, the gilded shedding and the
+  Bruder's torch theology all stack on top of the premium, unchanged in
+  kind. The First Refused (queueBossFoe) rides the same law: 885 at the
+  ninety-fifth, behind a line that still heals +3 a round uncounted.
+- **Rig - bossrig.js, 41 asserts**, built fresh (the sandbox wiped /tmp
+  mid-round for the second time this session; stub.js and the rig were
+  rebuilt from the committed source): exact arithmetic on Samsa at floor 5
+  (hp = base x miniFoe roll x depth scale x 1.2, atk = base + depth bump +
+  premium, agi 2, bossRef set, new hp strictly above the old-law hp); the
+  landlord-vs-floor sweep at ten depths (5..99) - the strongest eligible
+  landlord (choir and the state-fed hive excluded) beats every rolled
+  regular's MAXIMUM hp and every roll's mean, out-attacks the rank-and-
+  file's max attack at every depth, and sits within 2 of the apex elites'
+  attack (the Hundred-Handed Host and kin are near-boss by design);
+  specials (choir 10/1, tree agi 6, keeper untouched, First Refused
+  premium with the intermediate miniFoe round accounted); NG+ bosses still
+  above their base (the deep grows to meet you, on top of the premium).
+  Splice round-trip exact, node --check green, smoke boots a live game and
+  builds a premium'd Samsa.

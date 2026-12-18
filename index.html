@@ -3967,8 +3967,12 @@ function bossFoe(B,ev){
   const e=miniFoe(B,game.dungeon.tierNow);
   const dep=(curFloor()&&curFloor().depth)||game.dungeon.depth||1;
   const sc=1+0.045*(dep-1);   /* every five floors down, the landlord is a fifth again */
-  e.hp=e.mhp=Math.max(8,Math.round(e.hp*sc));
-  e.atk+=Math.floor((dep-1)/10);
+  /* the landlord is not the floor's average tenant: a fifth again the flesh,
+     a hand's weight more behind the blow, and one shade harder to catch -
+     the floor's other creatures are the weather, this is the storm */
+  e.hp=e.mhp=Math.max(8,Math.round(e.hp*sc*1.2));
+  e.atk+=Math.floor((dep-1)/10)+Math.max(1,Math.round(e.atk*0.15));
+  if (!e.agi) e.agi=2;
   if (B.gilded) e.gilded=true;
   if (B.fly){ e.samsaFly=true; e.flyCd=3; e.airborne=false; e.samsaLedger=samsaCalm(); }
   if (B.moth){ /* fire is a theology: every lit torch on the floor is an arm

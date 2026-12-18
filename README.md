@@ -411,7 +411,12 @@ deeper than drifters, but they thin out too. Meet someone far down and
 they say so themselves: nobody stands eighteen floors down by choice.
 
 **The milestones keep their own floors.** Every fifth floor has a
-landlord, and the first three have names. On **floor 5, Samsa** hangs
+landlord, and the first three have names. And every landlord, named or
+not, is built to read as the floor's verdict rather than its average
+tenant: **a fifth again the flesh, a hand's weight more behind the blow,
+and one shade harder to catch** than anything else walking that level —
+the floor's other creatures are the weather; the landlord is the storm.
+On **floor 5, Samsa** hangs
 from the beams on six human arms — a person-sized bug with mandibles and
 wings, and its legs are somebody's legs. Three turns it fights on the
 ground; then it takes the wing for one turn and no melee weapon can
