@@ -4163,3 +4163,78 @@ their levels".
   above their base (the deep grows to meet you, on top of the premium).
   Splice round-trip exact, node --check green, smoke boots a live game and
   builds a premium'd Samsa.
+
+## 77 - The reactive deep: readers, crushers, and gear that answers
+
+Round request: "we need equipment and bosses and monsters that react to
+some aspects like eg, if you dodge then they use a specific attack next
+or if you block they still cause some harm." Mapped onto the living
+combat law - the dodge moment is the EVADE/PARRY branch of
+resolveDefense, the block moment is the dmg<=0 BLOCKED branch - because
+the law must stay one law: no new verbs, only new consequences riding
+the old dice.
+
+- **Readers (`e.reader`) - "if you dodge, they use a specific attack
+  next."** When the player evades or parries a blow, the defense branch
+  sets `c.playerEvaded`. A reader, on its next swing turn (a check just
+  before the generic swing arm in combatEnemyTurn), consumes the slip:
+  `c.playerEvaded=false; c.readerStrike=true;` and the log says "It read
+  the slip - the answer was already loaded for exactly that miss.
+  (weighted +3)". The weighted blow resolves inside resolveDefense's
+  damage branch: `eDmg` gains +3, "The practiced answer lands - it had
+  this blow loaded for exactly your slip. (+3)", and the read is spent
+  whether it lands or is blocked (a full block stops the loaded answer
+  too - the read was real, the answer just wasn't through). A no-swing
+  turn (a parry's stagger, a special branch like the doctor's table or
+  the mother's feeding) leaves the slip waiting - the read happens on
+  the next swing, which is its own small dread. Assignment: every boss
+  through bossFoe, and tier-3 regulars. A PARRY arms the same slip -
+  a parry is a slip a reader reads too, and the stagger only delays the
+  answer by one turn.
+- **Crushers (`e.crusher`) - "if you block they still cause some
+  harm."** In the BLOCKED branch, non-swarm: a crusher leans 1-2 damage
+  through the held guard ("The guard holds - and it leans its weight
+  through the shield anyway. (-N)"), heartJolt, addFloat, and a death
+  check - "Broken behind your own guard - the blow you stopped was
+  never the one that killed you." The guards' swarm path keeps its own
+  law (the swarm total is the raw branch, untouched). Assignment: every
+  boss, and tier-2 regulars.
+- **Tier pedagogy.** tierEnemy builds its return as a value now:
+  tier 1 creatures carry neither habit (still only weather, teaching
+  the basics), tier 2 learns to crush guards, tier 3 learns to read
+  slips. The queue's rank-and-file and other bespoke foes keep their
+  own constructions - no habit leaks in uninvited.
+- **Reactive gear.** Two new shop items on the Ironmonger's pegs, via
+  the existing props-by-name machinery (WPROPS/APROPS + normGear, so
+  old saves resolve):
+  - **Feintblade, dmg 4, 95g - `WPROPS.punish`**: on EVADE with the
+    blade in hand, `c.punishArmed=true` ("The Feintblade was never
+    guarding - it was waiting for exactly that. (+3 on your next
+    strike)"); the next landed strike consumes it (+3, "The Feintblade
+    comes due - the answer it owed for your slip"). Plain steel arms
+    nothing.
+  - **Bristlecorse, armor 2, 85g - `APROPS.thorns`**: on a full block,
+    the armor leans back - `(p.armor.thorns||0)+(p.mail.thorns||0)`
+    off the presser ("The bristles answer the press - N of it sticks
+    to the thing that leaned on your guard"), mail under armor
+    counting both layers; a presser killed by the bristles wins the
+    fight from inside the defense (winCombat from the blocked branch).
+- **Interactions verified, not assumed.** The weighted read stacks
+  additively with the taxman's levy (+3) inside the same eDmg line;
+  the Tree of Echoes (a boss, therefore a reader) returns your blow
+  weighted +3 after a slip - its echo, its read, one blow; the choir's
+  cold-hands block line keeps its words. No old clog line was replaced
+  anywhere - every new line rides beside the old ones (the standing
+  text law).
+- **Rig - reactrig.js, 38 asserts**, driving the real resolveDefense/
+  combatEnemyTurn/resolvePlayerAction end to end on stubbed dice
+  (c.dice.onDone invoked directly): assignment on boss and tiers 1-3,
+  the read consumed and announced and weighted, non-readers ignoring
+  the slip, the read spent on block, crusher through-damage exact at
+  pin (2), non-crushers stopped clean, the guard-death (epilogue
+  recited), thorns 2 and the mail-stacked 4, the bristle-kill settling
+  the win, normGear resolving both props by name, punish armed on
+  evade and cashed (+3 riding the carve line, exact arithmetic),
+  PARRY arming the slip while keeping stagger, and both shop entries
+  priced and named. bossrig 41/41 unchanged, smoke green on the
+  spliced file, splice round-trip exact, node --check green.

@@ -1604,6 +1604,8 @@ function gearMenu(){
     { t:"Widow's Mail, armor 2 - worn UNDER other armor (60g)", d:"The widow sold it gladly. Cinch it beneath the plate; both layers count.", fn:()=>buyArmor("Widow's Mail",2,60) },
     { t:"Yes-Plate, armor 3 - refuses one death (140g)", d:"It has never said no. Once a fight, it will not let you fall.", fn:()=>buyArmor("Yes-Plate",3,140) },
     { t:"Wall-Sergeant's Harness, armor 4 - heavy (-1 to flee) (230g)", d:"Steel over leather. Stops what it stops. You will not run far in it.", fn:()=>buyArmor("Wall-Sergeant's Harness",4,230) },
+    { t:"Feintblade, dmg 4 - PUNISH (95g)", d:"A thin blade for a thin lie. Every blow you slip entirely, it remembers - and your next cut carries the answer it owed (+3).", fn:()=>buyWeapon("Feintblade",4,95) },
+    { t:"Bristlecorse, armor 2 - BRISTLES (85g)", d:"Boiled hide set with quarry spikes. A blow you turn aside entirely leans on the points, and the points do not care whose weight it is (-2 to it).", fn:()=>buyArmor("Bristlecorse",2,85) },
     { t:"Back", fn:openMarket }
   ], openMarket);
 }
@@ -2821,7 +2823,13 @@ function tierEnemy(){
   } else base= game.dungeon.opening.undead? UNDEAD[irnd(UNDEAD.length)] : HORRORS[tier][irnd(HORRORS[tier].length)];
   const deepMul=1+0.022*(dep-1);   /* a hundred floors: the same horror, three floors deeper, is a worse horror */
   const hp=ngHp(Math.max(3,Math.round(base.hp*(0.85+Math.random()*0.3)*deepMul)));
-  return { n:base.n, mhp:hp, hp:hp, atk:base.atk+ngAtkBump()+Math.floor((dep-1)/12), tr:base.tr, artSeed:irnd(2147483647), human:false };
+  const e={ n:base.n, mhp:hp, hp:hp, atk:base.atk+ngAtkBump()+Math.floor((dep-1)/12), tr:base.tr, artSeed:irnd(2147483647), human:false };
+  /* the deep's rank-and-file learns the floor's lessons too, one tier at a
+     time: tier 2 leans through a full guard, tier 3 reads your slips -
+     tier 1 is still only weather, teaching the basics */
+  if (tier>=2) e.crusher=true;
+  if (tier>=3) e.reader=true;
+  return e;
 }
 function markSeen(){
   const d=game.dungeon, f=curFloor();
@@ -3973,6 +3981,11 @@ function bossFoe(B,ev){
   e.hp=e.mhp=Math.max(8,Math.round(e.hp*sc*1.2));
   e.atk+=Math.floor((dep-1)/10)+Math.max(1,Math.round(e.atk*0.15));
   if (!e.agi) e.agi=2;
+  /* the landlord has seen every trick the floor teaches: slip its blow and
+     its next answer is already loaded (+3); lean a full block on it and it
+     leans its weight back through the shield */
+  e.reader=true;
+  e.crusher=true;
   if (B.gilded) e.gilded=true;
   if (B.fly){ e.samsaFly=true; e.flyCd=3; e.airborne=false; e.samsaLedger=samsaCalm(); }
   if (B.moth){ /* fire is a theology: every lit torch on the floor is an arm
@@ -4497,13 +4510,15 @@ const WPROPS={
   "Surgeon's Scalpel":{ precise:1 },  /* a crowned die reads +4 instead of +2 on the edge */
   "Tanner's Gouge":{ sp:{ n:"Gouge", d:"+2 to hit, paid in blood (-2 HP)", tohit:2, hp:2 } },
   "Choir Cleaver":{ sp:{ n:"Requiem", d:"+4 damage, paid in blood (-3 HP)", dmg:4, hp:3 } },
-  "Bride's Bodkin":{ sp:{ n:"The Vow", d:"+3 to hit; the grip shreds your armor's hold (+1 shred this fight)", tohit:3, armor:1 } }
+  "Bride's Bodkin":{ sp:{ n:"The Vow", d:"+3 to hit; the grip shreds your armor's hold (+1 shred this fight)", tohit:3, armor:1 } },
+  "Feintblade":{ punish:1 }            /* it was never guarding: slip a blow and the next strike carries the answer (+3) */
 };
 const APROPS={
   "Widow's Mail":{ under:1 },           /* a second slot: worn UNDER whatever else you wear */
   "Quilted Jerkin":{ fleebonus:2 },     /* light: +2 on the run for it */
   "Wall-Sergeant's Harness":{ fleepenalty:-1 }, /* heavy: -1 on the run for it */
-  "Yes-Plate":{ lastStand:1 }           /* once a fight, refuses to let you fall */
+  "Yes-Plate":{ lastStand:1 },          /* once a fight, refuses to let you fall */
+  "Bristlecorse":{ thorns:2 }           /* a guard fully held leans back: 2 of the presser sticks to it */
 };
 function normGear(){
   const p=game.player;
@@ -4740,6 +4755,7 @@ function resolvePlayerAction(a,v1,v2){
       clog((c.seams===1? "The shell cracks - a seam opens where the cold welded her shut." : "The seam widens - the ice is learning where it is weak.")+" (seams: "+c.seams+", +"+c.seams+" damage)");
     }
     if (c.edge){ dmg+=c.edge; clog("The edge you caught rides the steel. (+"+c.edge+")"); c.edge=0; }
+    if (c.punishArmed){ dmg+=3; c.punishArmed=false; clog("The Feintblade comes due - the answer it owed for your slip. (+3)"); }
     if (sixes===1){ const b=wProp("precise")?4:2; dmg+=b; clog(wProp("precise")? "The surgeon's edge reads the crowned die with unsettling skill. (+"+b+")" : "A crowned die blesses the edge. (+"+b+")"); }
     if (v1===6&&v2===6){
       dmg*= hasManeuver("cleave")? 3:2;
@@ -4976,6 +4992,12 @@ function combatEnemyTurn(){
     armDice("def", total);
     c.dice.onDone=(v1,v2)=>resolveDefense(total,v1,v2,true);
     return;
+  }
+  if (e.reader && c.playerEvaded){
+    /* it watched you slip, and loaded the answer while you were still off balance */
+    c.playerEvaded=false;
+    c.readerStrike=true;
+    clog("It read the slip - the answer was already loaded for exactly that miss. (weighted +3)");
   }
   /* the creature's own dice roll behind the screen: an unseen to-hit and an
      unseen blow (armDice stows them on c); only YOUR dice are shown */
@@ -5865,6 +5887,7 @@ function resolveDefense(raw,v1,v2,swarm){
   if (v1===6&&v2===6){
     /* PARRY: both dice crown - the thing cannot swing next turn */
     c.stagger=true;
+    c.playerEvaded=true;   /* a parry is a slip too, and readers read it the same */
     c.edge=Math.min(3,(c.edge||0)+1);
     addFloat("PARRY", PAL.coin, W/2, 100);
     sfx("dodge"); sparkBurst(W/2, 96, "#cfc6b4", 14, 1.2);
@@ -5878,8 +5901,10 @@ function resolveDefense(raw,v1,v2,swarm){
             +eHit+")" : "You slip "+(e.choir? "one set of hands":"the blow entirely")+". ("+p.agi+"+"+v2+" over its unseen "+eHit+")");
       addFloat("EVADE", PAL.coin, W/2, 100);
       sfx("dodge");
+      c.playerEvaded=true;
+      if (wProp("punish")){ c.punishArmed=true; clog("The Feintblade was never guarding - it was waiting for exactly that. (+3 on your next strike)"); }
     } else {
-      const eDmg= swarm? raw : ((c.eDmg!=null? c.eDmg : e.atk+1+irnd(6))+(c.taxKind?3:0));
+      const eDmg= swarm? raw : ((c.eDmg!=null? c.eDmg : e.atk+1+irnd(6))+((c.taxKind?3:0)+(c.readerStrike?3:0)));
       c.lastEnemyBlow=eDmg;   /* the fruit remembers: your riposte may answer
                                  with the blow it just heard */
       const red= swarm? p.agi+v1 : p.agi+playerDef()+v1;
@@ -5889,7 +5914,28 @@ function resolveDefense(raw,v1,v2,swarm){
             +(swarm? p.agi+"+"+v1 : p.agi+"+"+playerDef()+"+"+v1)+" against its unseen strength.");
         addFloat("BLOCKED", "#cfc6b4", W/2, 100);
         sfx("dodge");
+        if (!swarm){
+          c.readerStrike=false;   /* the loaded answer was stopped with the rest */
+          if (e.crusher){
+            /* some weight does not care that the guard held: it leans through
+               the shield anyway - a little, but into YOU */
+            const through=1+irnd(2);
+            p.hp-=through; heartJolt();
+            addFloat("-"+through, PAL.bloodHi, W/2+(irnd(24)-12), 100);
+            sfx("hurt");
+            clog("The guard holds - and it leans its weight through the shield anyway. (-"+through+")");
+            if (p.hp<=0){ die("Broken behind your own guard - the blow you stopped was never the one that killed you."); return; }
+          }
+          const th=((p.armor&&p.armor.thorns)||0)+((p.mail&&p.mail.thorns)||0);
+          if (th>0){
+            e.hp-=th;
+            clog("The bristles answer the press - "+th+" of it sticks to the thing that leaned on your guard. (-"+th+" to it)");
+            addFloat("-"+th, PAL.coin, W/2+(irnd(24)-12), 108);
+            if (e.hp<=0){ winCombat(); return; }
+          }
+        }
       } else {
+        if (c.readerStrike){ c.readerStrike=false; clog("The practiced answer lands - it had this blow loaded for exactly your slip. (+3)"); }
         if (e.doctor){
           if (c.putDown){
             /* you hurt it too much, and now there is no suture in its hand */
@@ -10643,7 +10689,6 @@ window.__openings={
   get pacts(){ return game && game.flags? (game.flags.pacts||{}) : {}; },
   get errands(){ return game && game.flags? (game.flags.errands||{}) : {}; }
 };
-
 
 </script>
 </body>

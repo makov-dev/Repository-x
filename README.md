@@ -341,6 +341,27 @@ read your weight shift.
 - **Yes-Plate — refuses one death.** Armor 3; once a fight, a blow that
   would drop you holds you at 1 HP instead. It has never said no.
 
+The deep, meanwhile, has learned to watch you. Two new habits ride the
+same old law of dodge and block:
+
+- **Feintblade — PUNISH.** A thin blade (dmg 4, 95g) that was never
+  guarding, only waiting: every blow you slip entirely arms it, and your
+  next landed strike carries the answer it owed (+3).
+- **Bristlecorse — BRISTLES.** Boiled hide set with quarry spikes (armor
+  2, 85g): a blow you turn aside entirely leans on the points, and the
+  points do not care whose weight it is (−2 to the thing that pressed).
+
+And the creatures study you back. Tier-2 horrors have learned to **lean
+their weight through a full guard** — the block holds, and 1–2 damage
+comes through anyway, into you; a guard held at 1 HP is a place you can
+die behind your own shield. Tier-3 horrors, and every landlord on the
+milestone floors, also **read the slip**: evade or parry a reader's blow
+and its next swing comes already loaded for exactly that miss (+3, and
+the log says so). Tier-1 creatures are still only weather. The habits
+stack with everything else a landlord carries — the Queue's line, the
+warden's wound-scent, all of it — because down here, being predictable
+is just another way of paying.
+
 The Iron Shard and the Balanced Hand Axe stay honest, opinionless iron.
 Old saves keep their gear: properties attach by name on load, and a spear
 carried for weeks suddenly keeps the reach it always promised.
