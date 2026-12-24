@@ -446,6 +446,19 @@ crown's soldiers, with their mail and discipline and warrants, dare
 deeper than drifters, but they thin out too. Meet someone far down and
 they say so themselves: nobody stands eighteen floors down by choice.
 
+**A delver's deal is a question, not a law.** When another delver takes
+a piece of your loot into the lantern light and names a price, the
+price waits for your word: THE OFFER - take the coin or keep the piece -
+and a declined offer is declined without complaint; down here
+everything keeps. And the news they trade for a shared ration is the
+deep's own news now: always about what is actually ahead - the next
+milestone landlord on its own floor (all nineteen, from Samsa on the
+fifth to the First Refused on the ninety-fifth, each carrying a verse
+of its description) and a named horror from the tier you are climbing
+into for the walk between, the Opening's own dead included when it
+keeps them. Past the ninetieth the rumor says so plainly: no more
+landlords, only the floors themselves, and what walks them.
+
 **The milestones keep their own floors.** Every fifth floor has a
 landlord, and the first three have names. And every landlord, named or
 not, is built to read as the floor's verdict rather than its average

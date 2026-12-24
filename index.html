@@ -3328,6 +3328,50 @@ function deepStrain(who){
 }
 
 /* ----- adventurer encounters ----- */
+/* the deep's rumor economy: a delver who shares news shares news of what is
+   actually ahead - the next milestone landlord on its own floor, and what
+   walks the floors between - never idle weather from the surface */
+const MS_AHEAD=[[5,"samsa"],[10,"bruder"],[15,"judge"],[20,"auditor"],[25,"choir"],[30,"hive"],[35,"flesh"],[40,"tree"],[45,"rot"],[50,"hermit"],[55,"taxman"],[60,"doctor"],[65,"warden"],[70,"mason"],[75,"priest"],[80,"mother"],[85,"guards"],[90,"queen"],[95,"queue"]];
+function descForName(nm){
+  return BESTIARY_DESC[nm] || BESTIARY_DESC[nm.replace(/^The /,"")] || PEOPLE_DESC[nm] || PEOPLE_DESC[nm.replace(/^The /,"")] || null;
+}
+function firstVerse(d){ const s=(d||"").split(". ")[0]; return s? s+"." : ""; }
+function aheadRumorLines(){
+  const dep=(curFloor()&&curFloor().depth)||game.dungeon.depth||1;
+  const ms=MS_AHEAD.find(x=>x[0]>dep);
+  const B=ms? BOSS_BY_ID[ms[1]] : null;
+  const t=(game.dungeon&&game.dungeon.tierNow)||tierForDepth(dep);
+  let pool=(HORRORS[t]||[]).concat(t>=3? APEX_HORRORS:[]);
+  if (game.dungeon&&game.dungeon.opening&&game.dungeon.opening.undead) pool=pool.concat(UNDEAD);
+  const foe=pool.length? pick(pool) : null;
+  const L=[];
+  if (B){
+    const d=descForName(B.name);
+    L.push("\"Floor "+ms[0]+" belongs to "+B.name+". "+(d? firstVerse(d):"Nobody who met it climbed back to price it.")+"\"");
+    if (foe && foe.n!==B.name){
+      const fd=descForName(foe.n);
+      L.push("\"And the walk there is "+foe.n+". "+(fd? firstVerse(fd):"Count your lamp oil; the walk is the long part.")+"\"");
+    }
+  } else if (foe){
+    const fd=descForName(foe.n);
+    L.push("\"No more landlords past the ninetieth - only the floors themselves, and what walks them. "+foe.n+". "+(fd? firstVerse(fd):"The deep restocks; nothing down here ever leaves.")+"\"");
+  }
+  return L;
+}
+/* a delver's offer is a question, not a law: the deal closes only on your
+   word - the offer is named, then it waits for an answer */
+function confirmDelverOffer(who,it,val){
+  const p=game.player;
+  if (p.inv.indexOf(it)<0) return;
+  showMenu("THE OFFER", [
+    { t:"Take the "+fmt(val)+"g", fn:()=>{
+        p.gold+=val; p.inv.splice(p.inv.indexOf(it),1);
+        say(["The coin is counted out slow, palm to palm.",
+             who+" pays "+fmt(val)+" for your "+it.n+". \"Ward 6 collectors. Don't ask.\""], ()=>saveGame()); } },
+    { t:"Keep the "+it.n, fn:()=>{
+        say([who+" wraps it back in its cloth without complaint. \"Suit yourself. It'll keep. Down here everything keeps.\""]); } }
+  ]);
+}
 function meetAdventurer(){
   const p=game.player;
   const who=pick(ADV_NAMES);
@@ -3339,17 +3383,23 @@ function meetAdventurer(){
       showMenu(who.toUpperCase(), [
         ...(countItem("Ration")? [{ t:"Share a ration & trade news", fn:()=>{
             useFromInv("Ration",1); p.stam=clamp(p.stam+10,0,maxStam());
-            const hint=pick(OPENINGS);
-            say(["You split a ration in the dark. "+who+" trades you a rumor about "+hint.name+".",
-                 "Good company. Rare down here."]);
+            const rl=aheadRumorLines();
+            if (rl.length){
+              say(["You split a ration in the dark. "+who+" trades you a rumor, and the rumor is about the floor you are climbing toward:"]
+                  .concat(rl).concat(["Good company. Rare down here."]));
+            } else {
+              const hint=pick(OPENINGS);
+              say(["You split a ration in the dark. "+who+" trades you a rumor about "+hint.name+".",
+                   "Good company. Rare down here."]);
+            }
             saveGame(); } }]:[]),
         { t:"Trade - sell loot at a good price", fn:()=>{
             const lo=p.inv.filter(i=>i.kind==="loot");
             if (!lo.length){ say(["Nothing worth a trade."]); return; }
             const it=lo[0]; const val=Math.round(it.v*1.3);
-            p.gold+=val; p.inv.splice(p.inv.indexOf(it),1);
-            say([who+" pays "+fmt(val)+" for your "+it.n+". \"Ward 6 collectors. Don't ask.\""]);
-            saveGame(); } },
+            say([who+" takes the "+it.n+", turns it over twice in the lantern light, and names a price.",
+                 "\"Ward 6 collectors pay for these. I can go "+fmt(val)+" for it. Yes or no - the dark doesn't haggle.\""],
+                ()=>confirmDelverOffer(who,it,val)); } },
         { t:"Part ways", fn:()=>{} }
       ]);
     });

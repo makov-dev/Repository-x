@@ -4307,3 +4307,62 @@ description."
   catch zone that fires like a pointerdown, and the wrap margins
   asserted as arithmetic. reactrig 38/38, bossrig 41/41, smoke green,
   splice round-trip exact, node --check green.
+
+## 79 - The delver's word: an offer that waits, a rumor that points ahead
+
+Round request: "When selling loot to another delver it should be
+confirmed whether you want to accept the offer or not, when theu share a
+rumor it should be related to the next boss or enemies on the floors."
+
+- **The offer is a question now.** The kind-delver trade branch
+  (meetAdventurer, the sub-0.45 roll) used to close the deal the moment
+  the option was tapped: first loot item priced at 1.3x pack value, gold
+  added, item spliced out, done - the player never saw the price before
+  it was taken. Now the delver names the offer as text first (turns the
+  piece over twice in the lantern light, "Ward 6 collectors pay for
+  these. I can go N g for it. Yes or no - the dark doesn't haggle."),
+  and only then opens THE OFFER - a confirm menu in the baitEvent
+  pattern ("Reach for it"/"Hands off" is the game's canonical
+  confirm pair): "Take the N g" / "Keep the <item>". The deal closes
+  only on the explicit accept, which pays, splices, and keeps the old
+  payment line verbatim beside a new counted-out-slow line. Decline
+  keeps the loot and the gold and closes the meeting politely ("Suit
+  yourself. It'll keep. Down here everything keeps."), no hostility, no
+  penalty. The nothing-to-sell refusal line and confirmDelverOffer's
+  guard (item no longer in the pack closes nothing) both ride on.
+- **The rumor points ahead.** Sharing a ration & trading news used to
+  pick from OPENINGS - a rumor about a surface opening while standing
+  thirty floors down, useless by construction. Now aheadRumorLines()
+  reads the deep: the next milestone landlord strictly ahead of the
+  current depth (MS_AHEAD, the nineteen-point table mirroring genFloor's
+  MSB chain: floor 5 Samsa through floor 95 the First Refused), named
+  on its own floor with the first verse of its description resolved
+  descForName-style (BESTIARY_DESC -> strip-"The" alias -> PEOPLE_DESC,
+  the same resolver personProximity keeps), plus a second line naming
+  what walks the floors between - a horror from HORRORS[tierNow]
+  (APEX_HORRORS joins at tier 3, the Opening's UNDEAD join when it
+  keeps its dead) with its own first verse. Past the ninetieth the
+  landlord line is replaced by the plain truth ("No more landlords past
+  the ninetieth - only the floors themselves, and what walks them") and
+  the enemy line stays. Every new line rides INSIDE the same say() call
+  between the kept opener ("You split a ration in the dark.") and the
+  kept closer ("Good company. Rare down here."); the old OPENINGS pick
+  remains verbatim as the fallback path and is never deleted.
+- **Verified:** delverrig.js 42/42 built fresh (rumor table sweep at
+  nine depths hitting the right landlord, the no-landlord tail at
+  95/97/100, all 19 landlord names and every HORRORS/APEX/UNDEAD name
+  resolving a description, firstVerse arithmetic, undead pool, the
+  offer as text-then-menu with gold/loot untouched until the accept,
+  exact +72g arithmetic on the accept with the old line kept, decline
+  keeping everything, the no-loot refusal, the closed-guard, and the
+  ration flow riding the rumor inside the kept say() frame). The
+  battery rebuilt from committed source after the sandbox wiped /tmp a
+  fourth time: stub.js, splice.js (round-trip now asserts index.html
+  was exactly at HEAD before splicing), smoke 5/5, reactrig 36/36,
+  bossrig 49/49 (the old sweep's "within 2 of the apex" claim was
+  dropped as not true of the current apex table at shallow depths; the
+  two rank-and-file laws hold at ten depths against the floor's own
+  milestone landlord), uirig 19/19; splice round-trip exact, node
+  --check green, smoke green on the spliced file.
+- Docs: README "A delver's deal is a question" paragraph, SIMULATIONS
+  79, session addendum 20.
